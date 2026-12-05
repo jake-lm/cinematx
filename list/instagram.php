@@ -2252,7 +2252,7 @@ function ig_november($date) {
 }
 
 // December: winter and the holidays, theme by theme, on the same terms as November.
-const IG_DECEMBER_ANIMATED = ['paper'];
+const IG_DECEMBER_ANIMATED = ['paper', 'neon'];
 function ig_december($date) {
     return (int) date('n', $date) === 12;
 }
@@ -3868,6 +3868,222 @@ function ig_build_list_page_newsprint(array $films, $date, $moreCount = 0, $anim
     return $im;
 }
 
+// ── December's neon: a rainy night as a small cool front comes through ───────
+// Everything here is a function of $u, how far through the 24-second loop (0..1), and closes on
+// itself. Steady rain; a flash of lightning at about 8s; then the front arrives, the rain leans
+// over, leaves tear past and the umbrella is blown inside out until the gust lets go.
+const IG_RAIN_GROUND = 1214;   // where the wet pavement begins
+
+function ig_rain_smooth($x) { $x = max(0.0, min(1.0, $x)); return $x * $x * (3 - 2 * $x); }
+function ig_rain_hash($i, $salt) { $v = sin($i * 12.9898 + $salt * 78.233) * 43758.5453; return $v - floor($v); }
+
+// How hard the front is blowing, 0 to 1.
+function ig_rain_gust($u) {
+    $t = $u * 24;
+    $g = ig_rain_smooth(($t - 9.0) / 1.5) * (1 - ig_rain_smooth(($t - 14.8) / 2.2));
+    return max(0.0, min(1.0, $g * (0.9 + 0.1 * sin(2 * M_PI * 1.25 * $t))));
+}
+
+// How far the rain leans: pixels sideways (toward the left) for each pixel it falls.
+function ig_rain_slant($u) { return 0.13 + 0.47 * ig_rain_gust($u) + 0.015 * sin(2 * M_PI * 3 * $u); }
+
+function ig_rain_flash($u) { return [100 => 1.0, 101 => 0.35, 103 => 0.7, 104 => 0.25][(int) round($u * 288) % 288] ?? 0.0; }
+
+// The umbrella's attitude: [lean in radians, how far inside out (0..1)].
+function ig_rain_umbrella_pose($u) {
+    $t = $u * 24; $g = ig_rain_gust($u);
+    $lean = -0.30 * $g - 0.035 * sin(2 * M_PI * 5 * $u) - 0.07 * $g * sin(2 * M_PI * 2.2 * $t);
+    // over it goes at 11.2s, with a bounce; back at 15.3s
+    $flip = ig_rain_smooth(($t - 11.2) / 0.25) * (1 - ig_rain_smooth(($t - 15.3) / 0.3));
+    if ($t > 11.45 && $t < 12.6) $flip -= 0.22 * exp(-($t - 11.45) * 4) * abs(sin(($t - 11.45) * 14));
+    if ($flip > 0.9 && $t > 12.4) $flip -= 0.06 * (0.5 + 0.5 * sin(2 * M_PI * 3.1 * $t));
+    return [$lean, max(0.0, min(1.0, $flip))];
+}
+
+// A neon umbrella, $R px from the shaft to the edge of the canopy, whose rim is at ($cx, $cy).
+function ig_neon_umbrella($im, $cx, $cy, $R, $lean = 0.0, $flip = 0.0) {
+    $hy = 0.72 * $R;
+    $at = function ($x, $y) use ($cx, $cy, $hy, $lean) {   // turned about the hand
+        $dy = $y - $hy;
+        return [$cx + $x * cos($lean) - $dy * sin($lean), $cy + $hy + $x * sin($lean) + $dy * cos($lean)];
+    };
+    $edge = function ($v, $which) use ($R, $flip) {
+        $s = abs(sin(2 * M_PI * ($v + 1)));
+        $up = $which === 'top' ? -0.62 * $R * sqrt(max(0.0, 1 - $v * $v)) : -0.11 * $R * $s;
+        $dn = $which === 'top' ? -0.62 * $R - 0.60 * $R * pow(abs($v), 1.25) : -1.02 * $R - 0.20 * $R * pow(abs($v), 1.25) + 0.09 * $R * $s * (1 - abs($v) ** 4);
+        return [$v * $R * (1 - 0.12 * $flip), $up + ($dn - $up) * $flip];
+    };
+    $top = []; $rim = [];
+    for ($i = 0; $i <= 40; $i++) {
+        $v = -1 + $i / 20;
+        [$x, $y] = $edge($v, 'top'); $top[] = $at($x, $y);
+        [$x, $y] = $edge($v, 'rim'); $rim[] = $at($x, $y);
+    }
+    $poly = [];
+    foreach (array_merge($top, array_reverse($rim)) as [$x, $y]) { $poly[] = (int) round($x); $poly[] = (int) round($y); }
+    imagefilledpolygon($im, $poly, imagecolorallocatealpha($im, 0x7A, 0x14, 0x5A, 58));
+    $apex = $at(0, -0.62 * $R);
+    foreach ([-0.5, 0.0, 0.5] as $v) { [$x, $y] = $edge($v, 'rim'); ig_neon_tube($im, [$apex, $at($x, $y)], [150, 96, 235], false, 2); }
+    ig_neon_tube($im, $top, [255, 46, 154], false, 3);
+    ig_neon_tube($im, $rim, [255, 46, 154], false, 2);
+    if ($flip > 0.6) foreach ([-1, 1] as $m) {                      // rib ends poking out of it
+        [$x, $y] = $edge($m, 'top');
+        ig_neon_tube($im, [$at($x, $y), $at($x + $m * 0.17 * $R * $flip, $y - 0.02 * $R)], [150, 96, 235], false, 2);
+    }
+    ig_neon_tube($im, [$at(0, -0.80 * $R), $apex], [45, 226, 230], false, 3);
+    ig_neon_tube($im, [$apex, $at(0, $hy)], [45, 226, 230], false, 3);
+    $crook = [];
+    foreach (ig_neon_arc(-0.13 * $R, $hy, 0.13 * $R, 0.13 * $R, 0, 180, 12) as [$x, $y]) $crook[] = $at($x, $y);
+    ig_neon_tube($im, $crook, [255, 184, 74], false, 3);
+}
+
+// Rain splashing off the top of the canopy.
+function ig_rain_canopy_splashes($im, $u, $cx, $cy, $R) {
+    [$lean, $flip] = ig_rain_umbrella_pose($u);
+    if ($flip > 0.3) return;
+    $col = imagecolorallocatealpha($im, 0xC8, 0xF4, 0xFF, 38);
+    $hy = 0.72 * $R;
+    for ($i = 0; $i < 11; $i++) {
+        $p = fmod(ig_rain_hash($i, 31) + (30 + $i % 7) * $u, 1.0);
+        if ($p > 0.45) continue;
+        $q = $p / 0.45;
+        $v = -0.85 + 1.7 * ig_rain_hash($i, 32);
+        $x = $v * $R; $y = -0.62 * $R * sqrt(1 - $v * $v) - 5;
+        $dy = $y - $hy;
+        $sx = $cx + $x * cos($lean) - $dy * sin($lean); $sy = $cy + $hy + $x * sin($lean) + $dy * cos($lean);
+        foreach ([-1, 1] as $m) {
+            $px = $sx + $m * (3 + 15 * $q); $py = $sy - 12 * sin(M_PI * $q * 0.8);
+            imagesetthickness($im, 2);
+            imageline($im, (int) round($px), (int) round($py), (int) round($px + $m * 5), (int) round($py - 4 + 9 * $q), $col);
+            imagesetthickness($im, 1);
+        }
+    }
+}
+
+// The wet pavement along the foot: broken neon in it, and the umbrella upside down.
+function ig_rain_pavement($im, $u, $umb) {
+    $g = IG_RAIN_GROUND;
+    $base = [0x0A, 0x0E, 0x22];
+    imagefilledrectangle($im, 26, $g, 1054, 1324, imagecolorallocate($im, ...$base));
+    imageline($im, 26, $g, 1054, $g, imagecolorallocatealpha($im, 0x96, 0x60, 0xEB, 76));
+    for ($i = 0; $i < 26; $i++) {
+        $x = 60 + 960 * ig_rain_hash($i, 11); $y = $g + 8 + 100 * ig_rain_hash($i, 12);
+        $rgb = [[255, 46, 154], [45, 226, 230], [150, 96, 235]][$i % 3];
+        $len = (18 + 60 * ig_rain_hash($i, 13)) * (0.65 + 0.35 * sin(2 * M_PI * ((9 + $i % 8) * $u + ig_rain_hash($i, 14))));
+        $x += 5 * sin(2 * M_PI * ((14 + $i % 5) * $u + ig_rain_hash($i, 15)));
+        imagefilledrectangle($im, (int) ($x - $len / 2), (int) $y, (int) ($x + $len / 2), (int) $y + 2, imagecolorallocatealpha($im, $rgb[0], $rgb[1], $rgb[2], 90));
+    }
+    if (!$umb) return;
+    [$ux, $uy, $R] = $umb;
+    [$lean, $flip] = ig_rain_umbrella_pose($u);
+    $W = (int) (3.0 * $R); $H = (int) (2.4 * $R);
+    $T = imagecreatetruecolor($W, $H); imagealphablending($T, true);
+    imagefill($T, 0, 0, imagecolorallocate($T, ...$base));
+    ig_neon_umbrella($T, $W / 2, (int) (1.35 * $R), $R, $lean, $flip);
+    $foot = (int) (1.35 * $R + 0.9 * $R);
+    for ($d = 0; $d < 104; $d++) {
+        $sy = (int) ($foot - $d * 1.9 * $R / 104);
+        if ($sy < 0 || $d % 6 === 5) continue;
+        $dx = (int) round((1.5 + $d * 0.07) * sin($d * 0.43 + 2 * M_PI * 30 * $u) + $d * 0.03 * sin($d * 0.11 - 2 * M_PI * 17 * $u));
+        imagecopymerge($im, $T, (int) ($ux - $W / 2) + $dx, $g + 3 + $d, 0, $sy, $W, 1, (int) round(82 - 48 * $d / 104));
+    }
+    imagedestroy($T);
+}
+
+// Rings where drops land in the standing water.
+function ig_rain_ripples($im, $u) {
+    for ($i = 0; $i < 22; $i++) {
+        $k = 22 + $i % 11;
+        $p = fmod(ig_rain_hash($i, 21) + $k * $u, 1.0);
+        $x = 55 + 970 * ig_rain_hash($i, 22); $y = IG_RAIN_GROUND + 14 + 90 * ig_rain_hash($i, 23);
+        $rx = 5 + 40 * $p;
+        $col = imagecolorallocatealpha($im, 0x9C, 0xDC, 0xFF, min(125, (int) round(58 + 66 * $p) + ($x < 520 && $y > 1245 ? 32 : 0)));
+        imageellipse($im, (int) $x, (int) $y, (int) round($rx), max(2, (int) round($rx * 0.27)), $col);
+    }
+}
+
+// The rain itself, two depths of it. Draw it before anything that has to be read.
+function ig_rain_fall($im, $u, $umb = null) {
+    $g = ig_rain_gust($u); $s = ig_rain_slant($u);
+    [, $flip] = ig_rain_umbrella_pose($u);
+    //        [drops, falls per loop, length, thickness, colour, alpha, lands from, spread]
+    $layers = [[250, 19, 24, 1, [120, 165, 245], 82, 1214, 50], [112, 29, 52, 2, [165, 228, 255], 78, 1248, 74]];
+    foreach ($layers as $L => [$n, $k, $len, $thick, $rgb, $alpha, $land, $spread]) {
+        $col = imagecolorallocatealpha($im, $rgb[0], $rgb[1], $rgb[2], $alpha);
+        $hit = imagecolorallocatealpha($im, $rgb[0], $rgb[1], $rgb[2], 58);
+        imagesetthickness($im, $thick);
+        for ($i = $L * 500; $i < $L * 500 + $n; $i++) {
+            if (ig_rain_hash($i, 5) > 0.66 + 0.34 * $g) continue;     // it comes down harder in the gust
+            $y = -150 + 1500 * fmod(ig_rain_hash($i, 1) + $k * $u, 1.0);
+            $x0 = 1950 * ig_rain_hash($i, 2);
+            $ground = $land + $spread * ig_rain_hash($i, 3);
+            if ($y > $ground) {
+                $past = ($y - $ground) / 120;
+                $gx = $x0 - $s * $ground;
+                if ($past < 1 && $gx > 30 && $gx < 1050) {
+                    $r = 3 + 8 * $past;
+                    imageline($im, (int) ($gx - $r), (int) ($ground - 2 - 5 * (1 - $past)), (int) ($gx - $r / 3), (int) $ground, $hit);
+                    imageline($im, (int) ($gx + $r), (int) ($ground - 2 - 5 * (1 - $past)), (int) ($gx + $r / 3), (int) $ground, $hit);
+                }
+                continue;
+            }
+            $x = $x0 - $s * $y;
+            if ($x < 20 || $x > 1075) continue;
+            if ($umb && $flip < 0.5) {                                    // dry under the umbrella
+                [$ux, $uy, $R] = $umb;
+                $roof = $uy - 0.3 * $R;
+                if ($y > $roof - 0.2 * $R && $y < $uy + 1.15 * $R && abs($x + $s * ($y - $roof) - $ux) < $R) continue;
+            }
+            imageline($im, (int) round($x), (int) round($y), (int) round($x + $s * $len), (int) round($y - $len), $col);
+        }
+    }
+    imagesetthickness($im, 1);
+}
+
+// Leaves torn through by the front.
+function ig_rain_leaves($im, $u) {
+    $t = $u * 24;
+    $palette = [[0xD9, 0x9A, 0x2B], [0xC0, 0x6A, 0x2C], [0x9C, 0x47, 0x2E], [0xBC, 0x9E, 0x38]];
+    // [comes in at, height there, length, colour, speed across, sink, spin]
+    foreach ([[9.5, 300, 27, 0, 430, 105, 5.1], [9.9, 690, 22, 2, 520, 70, -6.4], [10.5, 150, 24, 1, 470, 135, 4.2],
+              [11.1, 470, 30, 3, 560, 60, -4.8], [11.9, 880, 25, 1, 450, 95, 5.8], [12.6, 250, 21, 2, 500, 150, -5.3],
+              [13.5, 590, 28, 0, 380, 120, 4.4], [14.6, 390, 23, 3, 300, 140, -3.9]] as $i => [$when, $y0, $len, $c, $vx, $sink, $spin]) {
+        $a = $t - $when;
+        if ($a < 0) continue;
+        $x = 1110 - $vx * $a; $y = $y0 + $sink * $a + 30 * sin(5.5 * $a + $i) - 14 * $a * (3 - $a);
+        if ($x < -40 || $y > 1330) continue;
+        [$r, $gn, $b] = $palette[$c];
+        ig_autumn_leaf($im, $x, $y, $len * 1.3, $spin * $a + $i, abs(cos(3.7 * $a + $i)), imagecolorallocate($im, $r, $gn, $b), imagecolorallocatealpha($im, 255, 225, 160, 70));
+    }
+}
+
+// A fork of lightning behind the header, only for the frames of the flash.
+function ig_rain_bolt($im, $level) {
+    if ($level < 0.6) return;
+    $main = [[742, 26], [712, 84], [734, 92], [690, 168], [712, 172], [668, 258]];
+    ig_neon_tube($im, $main, [190, 205, 255], false, 3, $level);
+    ig_neon_tube($im, [[690, 168], [656, 196], [662, 214], [634, 240]], [190, 205, 255], false, 2, $level * 0.8);
+}
+
+// The night behind a December neon card: sky (lit by the flash), pavement, rain, rings, leaves
+// and the umbrella, whose rim is at $umb = [x, y, size]. Everything that has to be read goes on top.
+function ig_rain_scene($im, $u, array $umb, $leaves = true) {
+    $flash = ig_rain_flash($u);
+    ig_rain_pavement($im, $u, $umb);
+    ig_rain_fall($im, $u, $umb);
+    ig_rain_ripples($im, $u);
+    if ($leaves) ig_rain_leaves($im, $u);
+    [$lean, $flip] = ig_rain_umbrella_pose($u);
+    ig_neon_umbrella($im, $umb[0], $umb[1], $umb[2], $lean, $flip);
+    ig_rain_canopy_splashes($im, $u, $umb[0], $umb[1], $umb[2]);
+}
+
+// December's night sky: deeper and bluer than the rest of the year's, paling for the lightning.
+function ig_rain_sky($im, $flash = 0.0) {
+    $mix = fn($a, $b) => (int) round($a + ($b - $a) * 0.75 * $flash);
+    return imagecolorallocate($im, $mix(0x0F, 0x46), $mix(0x13, 0x58), $mix(0x30, 0x9A));
+}
+
 // A video-store rental card at closing time: deep purple-navy, dual neon
 // accents (cyan for identity/titles, pink for the wordmark and call-outs),
 // posters left in full color rather than tinted — unlike Zine/Newsprint,
@@ -3889,7 +4105,25 @@ function ig_build_list_page_neon(array $films, $date, $moreCount = 0, $anim = nu
     $muted       = ig_hex($im, '#8B7FA8');
     $placeholder = ig_hex($im, '#241243');
 
+    $dec = ig_december($date);
+    $u = $anim !== null ? $anim['frame'] / $anim['frames'] : 0.0;
+    if ($dec) {
+        $bg = ig_rain_sky($im, ig_rain_flash($u));
+        $stripe = imagecolorallocatealpha($im, 0x7C, 0x96, 0xFF, 119);
+        $muted = ig_hex($im, '#9097BC');
+        $placeholder = ig_hex($im, '#1C2350');
+    }
+
     imagefill($im, 0, 0, $bg);
+
+    if ($dec) {
+        // The rows' bands go down first, so that the rain falls in front of them and behind
+        // every word.
+        $rowH = ig_list_row_geometry(min(count($films), 10))['rowHeight'];
+        for ($i = 1; $i < min(count($films), 10); $i += 2) imagefilledrectangle($im, 80, 301 + $i * $rowH - 15, $w - 80, 301 + ($i + 1) * $rowH - 16, $stripe);
+        ig_rain_bolt($im, ig_rain_flash($u));
+        ig_rain_scene($im, $u, [866, 183, 86]);
+    }
 
     $cyanGlow = imagecolorallocatealpha($im, 0x2D, 0xE2, 0xE6, 105);
     ig_neon_border($im, 24, 24, $w - 24, $h - 24, $cyanGlow, $cyan);
@@ -3928,6 +4162,11 @@ function ig_build_list_page_neon(array $films, $date, $moreCount = 0, $anim = nu
     }
     if ($season) ig_neon_dying_title($im, 34, $margin, 108, IG_FONT_NEON_TITLE, $pink, $pinkGlow, $titleSt);
     else         ig_neon_text($im, 34, $margin, 108, IG_FONT_NEON_TITLE, 'CINEMA, TX', $pink, $pinkGlow);
+    // December: the sign stutters after the lightning.
+    if ($dec && $anim !== null) {
+        if (in_array($anim['frame'], [106, 107, 110], true)) imagefilledrectangle($im, $margin - 8, 60, $margin + 250, 122, imagecolorallocatealpha($im, 0x0F, 0x13, 0x30, 38));
+        $recOn = fmod($u * 12, 1.0) < 0.55;
+    }
 
     // A recording-light dot — the one place this theme borrows red, since
     // nothing else reads "REC" like it does.
@@ -3969,7 +4208,7 @@ function ig_build_list_page_neon(array $films, $date, $moreCount = 0, $anim = nu
         // behind it, the same trick a spreadsheet uses to keep a dense list
         // readable. No separate rule line between rows any more; the bands
         // themselves are the divider.
-        if ($i % 2 === 1) {
+        if ($i % 2 === 1 && !$dec) {
             imagefilledrectangle($im, $margin, $y - 15, $w - $margin, $y + $rowHeight - 15, $stripe);
         }
 
@@ -4941,9 +5180,11 @@ function ig_wrap_lines($text, $font, $size, $maxWidth, $maxLines) {
         $last     = count($lines) - 1;
         $withDots = $lines[$last] . '…';
         $bbox     = imagettfbbox($size, 0, $font, $withDots);
-        $lines[$last] = ($bbox[2] - $bbox[0] <= $maxWidth)
-            ? $withDots
-            : ig_fit_text($lines[$last], $font, $size, $maxWidth);
+        while ($bbox[2] - $bbox[0] > $maxWidth && preg_match('/^(.*\S)\s+\S+…$/u', $withDots, $m)) {
+            $withDots = rtrim($m[1], ' ,;:.') . '…';
+            $bbox     = imagettfbbox($size, 0, $font, $withDots);
+        }
+        $lines[$last] = ($bbox[2] - $bbox[0] <= $maxWidth) ? $withDots : ig_fit_text($withDots, $font, $size, $maxWidth);
     }
 
     return $lines;
@@ -5608,11 +5849,161 @@ function ig_build_feature_page_newsprint(array $film, $date) {
     return $im;
 }
 
+// December's neon spotlight, laid out like Paper's: the title leading the page, who made it, the
+// whole poster with the day's times and place beside it, the synopsis at the foot; behind it all
+// the same rainy night as the list page, caught at a different moment for each film.
+//
+// Where the umbrella stands depends on how far down the page the column beside the poster comes,
+// which is only known once it has been set: the page is laid out once to find out ($umb null),
+// then drawn again with the night painted in to suit.
+function ig_build_feature_page_neon_rain(array $film, $date, $umb = null) {
+    $w = 1080;
+    $h = 1350;
+    $im = imagecreatetruecolor($w, $h);
+    imagealphablending($im, true);
+
+    $bg          = ig_rain_sky($im);
+    $cyan        = ig_hex($im, '#2DE2E6');
+    $pink        = ig_hex($im, '#FF2E9A');
+    $ink         = ig_hex($im, '#F5F0FF');
+    $muted       = ig_hex($im, '#9097BC');
+    $divider     = ig_hex($im, '#33407A');
+    $placeholder = ig_hex($im, '#1C2350');
+    $cyanGlow    = imagecolorallocatealpha($im, 0x2D, 0xE2, 0xE6, 105);
+    $pinkGlow    = imagecolorallocatealpha($im, 0xFF, 0x2E, 0x9A, 100);
+
+    imagefill($im, 0, 0, $bg);
+    $u = (crc32((string) $film['title']) % 90) / 288;     // somewhere in the steady rain before the front
+    ig_rain_scene($im, $u, $umb ?? [940, 112, 60], false);
+    ig_neon_border($im, 24, 24, $w - 24, $h - 24, $cyanGlow, $cyan);
+    $spot = [940, 112, 60];                               // top right, unless the column leaves room
+
+    $margin = 80;
+    $maxW = $w - $margin * 2;
+    $width = function ($text, $font, $size) { $b = imagettfbbox($size, 0, $font, $text); return $b[2] - $b[0]; };
+
+    imagettftext($im, 26, 0, $margin, 84, $cyan, IG_FONT_BODY, 'TODAY IN AUSTIN');
+    imagettftext($im, 22, 0, $margin, 122, $muted, IG_FONT_BODY, date('l, F j', $date));
+
+    $titleFit = ig_fit_title_wrapped(mb_strtoupper($film['title']), IG_FONT_NEON_TITLE, 56, $maxW - ig_print_tag_reserve($film, 56), 2, 84, 36);
+    $y = 164 + (int) round($titleFit['size'] * 1.05);
+    foreach ($titleFit['lines'] as $i => $line) {
+        if ($i > 0) $y += $titleFit['lineHeight'];
+        ig_neon_text($im, $titleFit['size'], $margin, $y, IG_FONT_NEON_TITLE, $line, $cyan, $cyanGlow);
+        if ($i === count($titleFit['lines']) - 1) ig_format_tag_title($im, $film, $margin, $y, $titleFit['size'], $line, IG_FONT_NEON_TITLE, 'top');
+    }
+
+    $director = !empty($film['director']) ? 'Directed by ' . $film['director'] : '';
+    $facts = [];
+    if (!empty($film['year']))    $facts[] = $film['year'];
+    if (!empty($film['runtime'])) $facts[] = round($film['runtime']) . ' min';
+    if (!empty($film['genres']))  $facts[] = $film['genres'];
+    $factLine = implode('   ·   ', $facts);
+    $one = implode('   ·   ', array_filter([$director, $factLine]));
+    $metaLines = [];
+    if ($one !== '') $metaLines = $width($one, IG_FONT_BODY, 24) <= $maxW ? [$one] : array_values(array_filter([$director, $factLine]));
+    $y += 22;
+    foreach ($metaLines as $line) {
+        $y += 38;
+        imagettftext($im, 24, 0, $margin, $y, $muted, IG_FONT_BODY, ig_fit_text($line, IG_FONT_BODY, 24, $maxW));
+    }
+    $y += 28;
+    imagefilledrectangle($im, $margin, $y, $w - $margin, $y + 1, $divider);
+    $top = $y + 36;
+
+    $synSize = 24; $synStep = 38; $synLast = 1184;
+    $syn = !empty($film['overview']) ? ig_wrap_lines($film['overview'], IG_FONT_BODY, $synSize, $maxW, 5) : [];
+    $synFirst = $syn ? $synLast - (count($syn) - 1) * $synStep : $synLast + 50;
+    $synRule = $synFirst - 54;
+    $room = $synRule - 32 - $top;
+
+    $url     = ig_hero_url($film['poster'] ?? null);
+    $wide    = ig_paper_poster_aspect($url) > 1.15;
+    $times   = array_values(array_filter($film['timestamps'] ?? [$film['timestamp'] ?? null]));
+    $label   = strtoupper(date('D · M j', $date));
+    $venue   = (string) ($film['venue'] ?? '');
+    $where   = (string) ($film['location'] ?? '');
+    $billing = (string) ($film['billing'] ?? '');
+
+    $column = function ($x, $cw, $cy, $dry = false) use ($im, $times, $label, $venue, $where, $billing, $cyan, $pink, $pinkGlow, $ink, $muted) {
+        $put = function ($size, $px, $py, $col, $font, $text) use ($im, $dry) { if (!$dry) imagettftext($im, $size, 0, $px, $py, $col, $font, $text); };
+        $cy += 24;
+        $put(21, $x, $cy, $cyan, IG_FONT_BODY, $label);
+        $n = count($times);
+        $two = $n > 5;
+        $size = $two ? 28 : ($n > 3 ? 36 : 48);
+        $step = (int) round($size * 1.5);
+        $cy += 8;
+        foreach ($times as $i => $ts) {
+            if (!$two || $i % 2 === 0) $cy += $step;
+            $put($size, $x + ($two && $i % 2 ? (int) ($cw / 2) : 0), $cy, $ink, IG_FONT_NEON_TITLE, date('g:i A', $ts));
+        }
+        $cy += 14;
+        if ($venue !== '') foreach (ig_wrap_lines($venue, IG_FONT_BODY, 26, $cw, 3) as $ln) { $cy += 40; if (!$dry) ig_neon_text($im, 26, $x, $cy, IG_FONT_BODY, $ln, $pink, imagecolorallocatealpha($im, 0xFF, 0x2E, 0x9A, 114)); }
+        if ($where !== '') foreach (ig_wrap_lines($where, IG_FONT_BODY, 21, $cw, 2) as $ln) { $cy += 34; $put(21, $x, $cy, $muted, IG_FONT_BODY, $ln); }
+        if ($billing !== '') { $cy += 6; foreach (ig_wrap_lines($billing, IG_FONT_BODY, 20, $cw, 3) as $ln) { $cy += 32; $put(20, $x, $cy, $pink, IG_FONT_BODY, $ln); } }
+        return $cy;
+    };
+
+    // The picture, in a tube of its own.
+    $picture = function ($px, $py, $pw, $ph, $fit) use ($im, $film, $placeholder, $muted, $cyan, $cyanGlow, $width) {
+        $solid = !$fit || ig_paper_opaque($fit[0]);
+        if ($fit) { imagecopy($im, $fit[0], $px, $py, 0, 0, $pw, $ph); imagedestroy($fit[0]); }
+        else {
+            imagefilledrectangle($im, $px, $py, $px + $pw, $py + $ph, $placeholder);
+            $c = mb_strtoupper(mb_substr($film['title'], 0, 1));
+            ig_neon_text($im, 110, (int) ($px + ($pw - $width($c, IG_FONT_NEON_TITLE, 110)) / 2), (int) ($py + $ph / 2 + 40), IG_FONT_NEON_TITLE, $c, $muted, $cyanGlow);
+        }
+        if ($solid) ig_neon_border($im, $px - 3, $py - 3, $px + $pw + 2, $py + $ph + 2, $cyanGlow, $cyan);
+    };
+
+    $bottom = $top;
+    if (!$wide) {
+        $maxH = max(300, min(660, $room));
+        $fit = ig_paper_poster_fit($url, 440, $maxH);
+        [$pw, $ph] = $fit ? [$fit[1], $fit[2]] : [(int) round($maxH * 2 / 3), $maxH];
+        $picture($margin, $top, $pw, $ph, $fit);
+        $cx = $margin + $pw + 48;
+        $end = $column($cx, $w - $margin - $cx, $top - 6);
+        $bottom = max($top + $ph, $end);
+        // from the canopy's tip to the crook of the handle is about 1.6 times its half-width
+        $free = $top + $ph - $end - 50;
+        $R = (int) min(112, $free / 1.62, ($w - $margin - $cx) / 2.4);
+        if ($R >= 58) $spot = [$cx + (int) (($w - $margin - $cx) * 0.55), $top + $ph - (int) (0.86 * $R) - 6, $R];
+    } else {
+        $tall = $column(0, 400, 0, true);
+        $fit = ig_paper_poster_fit($url, $maxW, max(240, min(520, $room - $tall - 20)));
+        [$pw, $ph] = $fit ? [$fit[1], $fit[2]] : [$maxW, 320];
+        $picture($margin + (int) (($maxW - $pw) / 2), $top, $pw, $ph, $fit);
+        $bottom = $column($margin, 520, $top + $ph + 24);
+    }
+
+    if ($syn) {
+        $rule = min($synRule, $bottom + 34);
+        imagefilledrectangle($im, $margin, $rule, $w - $margin, $rule + 1, $divider);
+        $sy = $rule + 54;
+        foreach ($syn as $line) {
+            imagettftext($im, $synSize, 0, $margin, $sy, $ink, IG_FONT_BODY, $line);
+            $sy += $synStep;
+        }
+    }
+
+    imagettftext($im, 22, 0, $margin, $h - 60, $muted, IG_FONT_BODY, 'Full schedule at cinematx.net');
+    ig_scanlines($im, $w, $h, imagecolorallocatealpha($im, 0, 0, 0, 116));
+
+    if ($umb === null && $spot !== [940, 112, 60]) {
+        imagedestroy($im);
+        return ig_build_feature_page_neon_rain($film, $date, $spot);
+    }
+    return $im;
+}
+
 // Neon's spotlight page: hero stays full color (this theme is about
 // watching it on a CRT, not a print-reproduction tint); showtimes use
 // ig_pill()'s usual rounded, shadowed shape — a lit rounded-corner sign
 // is exactly what a neon pill already looks like.
 function ig_build_feature_page_neon(array $film, $date) {
+    if (ig_december($date)) return ig_build_feature_page_neon_rain($film, $date);
     $w = 1080;
     $h = 1350;
     $im = imagecreatetruecolor($w, $h);
@@ -6483,8 +6874,8 @@ function ig_plan_pages(array $films, $date, array $compose) {
 
     $plan     = [];
     $consumed = 0;
-    // Paper packs its first list page full; the other themes share the films out evenly.
-    foreach (ig_paginate($films, $maxPerPage, $theme === 'paper') as $page) {
+    // Paper, and December's Neon, pack the first list page full; the other themes share the films out evenly.
+    foreach (ig_paginate($films, $maxPerPage, $theme === 'paper' || ($theme === 'neon' && ig_december($date))) as $page) {
         $consumed += count($page);
         $moreCount = count($films) - $consumed; // 0 on the last list page
         $plan[]    = ['type' => 'list', 'films' => $page, 'moreCount' => $moreCount, 'theme' => $theme];

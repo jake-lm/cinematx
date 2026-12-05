@@ -42,7 +42,8 @@ const IG_VIDEO_POLL_SLEEP    = 5;
 // minute: 6 x 8s = 48s, 3 x 6.83s = 20.5s. Darkroom's print develops four
 // pictures, one per 8s cycle (The Scream, Son of Man, Psycho, American Gothic):
 // 4 x 8s = 32s. Marquee's breeze has room for two gusts, and for leaves to fall the whole height of the card: 4 x 8s = 32s.
-function ig_anim_frames($theme) {
+function ig_anim_frames($theme, $date = null) {
+    if ($theme === 'neon' && $date !== null && ig_december($date)) return 3 * IG_ANIM_FRAMES;  // December's rain, and one cool front through it: 24s
     if ($theme === 'paper') return 3 * IG_ANIM_FRAMES;         // the widow's long drop and climb: 24s
     if ($theme === 'marquee') return 4 * IG_ANIM_FRAMES;       // a breeze with two gusts, and the time for its leaves to fall right across the page: 32s
     if ($theme === 'newsprint') return 4 * IG_ANIM_FRAMES;  // small groups of bats drifting behind the list: 32s
@@ -129,7 +130,7 @@ function ig_render_anim(array $item, $date, $i, $wait = true) {
         if ($found !== 0) throw new RuntimeException('ffmpeg is not installed');
 
         mkdir($frames, 0700);
-        $nFrames = ig_anim_frames($item['theme']);
+        $nFrames = ig_anim_frames($item['theme'], $date);
         for ($f = 0; $f < $nFrames; $f++) {
             $im = ig_build_list_page($item['films'], $date, $item['theme'], $item['moreCount'],
                 ['frame' => $f, 'frames' => $nFrames, 'fps' => IG_ANIM_FPS]);
