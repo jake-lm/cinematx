@@ -49,32 +49,42 @@ function paramount_events($typeId, $maxPages = 3) {
     return $out;
 }
 
-// The production-season ids of everything on the Classic Film page. That
-// page is the theatre's own curated film program, and it includes a few
-// things the feed files under "Performance" instead of "Film" — Scream with
-// David Arquette, a live conversation at Bass Concert Hall — whose card
-// link ends in the same id the feed carries as event_production_season_id.
-function paramount_listing_ids() {
+// Everything on the Classic Film page, as production-season id => the room
+// its card names (null when it names none). That page is the theatre's own
+// curated film program, and it includes a few things the feed files under
+// "Performance" instead of "Film" — Scream with David Arquette, a live
+// conversation at Bass Concert Hall. A card links to
+// tickets.austintheatre.org/<season>, sometimes with /<performance> after
+// it; the season is what the feed carries as event_production_season_id.
+function paramount_listing() {
     $html = paramount_http(PARAMOUNT_LISTING);
-    if (!$html) return [];
+    return $html ? paramount_parse_listing($html) : [];
+}
 
+function paramount_parse_listing($html) {
     $dom = new DOMDocument();
     libxml_use_internal_errors(true);
-    $dom->loadHTML($html);
+    $dom->loadHTML('<?xml encoding="utf-8"?>' . $html);
     libxml_clear_errors();
     $xpath = new DOMXPath($dom);
 
-    $ids = [];
-    $links = $xpath->query('//div[contains(concat(" ",normalize-space(@class)," ")," filmCard ")]//a[contains(@class,"links__overlay")]');
-    foreach ($links as $a) {
-        if (preg_match('#/(\d+)/?$#', $a->getAttribute('href'), $m)) $ids[$m[1]] = true;
+    $has  = fn($class) => 'contains(concat(" ",normalize-space(@class)," ")," ' . $class . ' ")';
+    $ids  = [];
+    foreach ($xpath->query('//div[' . $has('filmCard') . ']') as $card) {
+        $a = $xpath->query('.//a[' . $has('links__overlay') . ']', $card)->item(0);
+        if (!$a) continue;
+        $href = $a->getAttribute('href');
+        if (!preg_match('#tickets\.austintheatre\.org/(\d+)#', $href, $m) && !preg_match('#/(\d+)/?$#', $href, $m)) continue;
+        $tag  = $xpath->query('.//div[' . $has('card__tags') . ']', $card)->item(0);
+        $room = $tag ? trim(preg_replace('/\s+/', ' ', $tag->textContent)) : '';
+        $ids[$m[1]] = $room !== '' ? $room : ($ids[$m[1]] ?? null);
     }
     return $ids;
 }
 
 // The production-season ids of every film currently shown at the Bullock
 // Museum IMAX — a second curated page, same reasoning as
-// paramount_listing_ids(). This is what actually resolves the Bullock
+// paramount_listing(). This is what actually resolves the Bullock
 // location now: the feed's own "In IMAX" tag is applied inconsistently
 // (missing on every RyMAX title — La La Land, Blade Runner 2049, Barbie,
 // Project Hail Mary — while present on It and Sinners), and the ticket
@@ -242,7 +252,8 @@ function fetch_paramount_films_scrape() {
     $have = [];
     foreach ($events as $e) $have[$seasonOf($e)] = true;
 
-    $wanted = array_diff_key(paramount_listing_ids(), $have);
+    $listing = paramount_listing();
+    $wanted  = array_diff_key($listing, $have);
     if ($wanted) {
         foreach (paramount_events(PARAMOUNT_TYPE_PERFORMANCE) as $e) {
             if (isset($wanted[$seasonOf($e)])) $events[] = $e;
@@ -280,6 +291,9 @@ function fetch_paramount_films_scrape() {
         // "In IMAX" tag misses every RyMAX title (La La Land, Blade Runner
         // 2049, Barbie, Project Hail Mary), so it's only the last resort.
         $location = $detail['venue'] ?? null;
+        // Next best is the room on its Classic Film card — the only thing
+        // that says a show is in the Texas Spirit Theater.
+        if (!$location && !empty($listing[$season])) $location = preg_replace('/^The (?=State Theatre$)/i', '', $listing[$season]);
         if (!$location && isset($bullockIds[$season])) $location = 'Bullock IMAX';
         if (!$location) {
             if (isset($tags['in-imax']))                $location = 'Bullock IMAX';
