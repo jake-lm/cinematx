@@ -1067,6 +1067,26 @@ function ig_darkroom_print($im, $cx, $cy, $angle, $develop = 1.0, $milk = 0.0, $
     imagecopy($im, $R, (int) ($cx - imagesx($R) / 2), (int) ($cy - imagesy($R) / 2), 0, 0, imagesx($R), imagesy($R));
 }
 
+// November's leaves, falling down the film's edges past the sprocket holes. Each is a
+// function of the frame alone and makes a whole number of falls per loop, so the video
+// joins up; the still is the same scene caught at frame 140.
+function ig_darkroom_leaves($im, $h, $anim) {
+    $T = $anim['frames'] ?? 4 * IG_ANIM_FRAMES; $f = ($anim['frame'] ?? 140) % $T;
+    //        x   falls  phase  len  swings  turns  colour
+    $leaves = [[30, 1, 0.05, 38, 3, 2, 0], [1050, 1, 0.55, 36, 3, 2, 2], [26, 2, 0.30, 32, 5, 3, 1], [1054, 2, 0.80, 32, 5, 3, 0],
+               [34, 1, 0.55, 36, 2, 1, 2], [1046, 1, 0.05, 38, 2, 1, 1], [24, 2, 0.80, 28, 6, 4, 2], [1056, 2, 0.30, 28, 6, 4, 1]];
+    $cols = [[0xE0, 0x8A, 0x3E], [0xB3, 0x3B, 0x1E], [0xF2, 0xB0, 0x4A]];
+    foreach ($leaves as $i => [$x0, $falls, $ph, $len, $swings, $turns, $ci]) {
+        $u = fmod($f / $T * $falls + $ph, 1.0);
+        $y = -30 + $u * ($h + 60);
+        $x = $x0 + 16 * sin(2 * M_PI * ($u * $swings) + $i);
+        $rot = 2 * M_PI * $u * $turns + $i;
+        $flip = 0.45 + 0.55 * abs(cos(2 * M_PI * $u * $turns * 1.5 + $i * 2));
+        [$r, $g, $b] = $cols[$ci];
+        ig_autumn_leaf($im, (int) round($x), (int) round($y), $len, $rot, $flip, imagecolorallocate($im, $r, $g, $b), imagecolorallocate($im, 0x4A, 0x2A, 0x14));
+    }
+}
+
 // A pair of amber slit-pupilled eyes looking out of a sprocket hole centred
 // at ($x, $cy). $level (0..1) fades them in and out of the dark, $open
 // (0..1) is the lid (a blink is a frame or two near 0), $look (-2..2) slides
@@ -1134,7 +1154,7 @@ function ig_reel_hall($im, $ox, $fy, $flicker, $o) {
 
 // Frame $idx of the film, drawn into the $W x $H box at ($fx, $fy) (clipped
 // to $clipX1..$clipX2 horizontally, the part of it that is on the strip).
-function ig_reel_frame($im, $fx, $fy, $W, $H, $idx, $clipX1, $clipX2) {
+function ig_reel_frame($im, $fx, $fy, $W, $H, $idx, $clipX1, $clipX2, $leaf = false) {
     $col  = fn($r, $g, $b, $al = 0) => imagecolorallocatealpha($im, (int) $r, (int) $g, (int) $b, $al);
     $x1 = max($fx, $clipX1); $x2 = min($fx + $W - 1, $clipX2);
     if ($x2 <= $x1) return;
@@ -1151,6 +1171,16 @@ function ig_reel_frame($im, $fx, $fy, $W, $H, $idx, $clipX1, $clipX2) {
         $n = (string) (4 - $idx);
         $b = imagettfbbox(26, 0, IG_FONT_DARKROOM_TITLE, $n);
         imagettftext($im, 26, 0, (int) round($cx - ($b[2] - $b[0]) / 2 - $b[0]), (int) round($cy + ($b[1] - $b[7]) / 2 - $b[1]), $cream, IG_FONT_DARKROOM_TITLE, $n);
+    } elseif ($idx >= 4 && $idx <= 7 && $leaf) {
+        // November: a leaf coming down through the lamplight — high, then
+        // turning over, then low, then on the ground in a little heap.
+        imagefilledellipse($im, (int) round($fx + $W / 2), (int) round($fy + $H / 2), 70, 44, $col(0xE0, 0x8A, 0x3E, 118));
+        $ground = $fy + $H - 7;
+        imagefilledrectangle($im, $fx, $ground, $fx + $W - 1, $fy + $H - 1, $col(0x2A, 0x1C, 0x10));
+        $k = $idx - 4;
+        $pose = [[$W * 0.34, 12, 30, -0.6, 0.95], [$W * 0.6, 22, 30, 0.5, 0.5], [$W * 0.4, 33, 30, -0.3, 0.95], [$W * 0.5, $H - 12, 30, 1.45, 0.45]][$k];
+        if ($k === 3) foreach ([[-22, 0, 0.3], [21, 1, -0.4], [-7, 3, 0.9]] as [$dx, $dy, $rt]) ig_autumn_leaf($im, (int) round($fx + $W / 2 + $dx), $fy + $H - 9 + $dy, 20, $rt, 0.5, $col(0xB3, 0x3B, 0x1E), $col(0x4A, 0x2A, 0x14));
+        ig_autumn_leaf($im, (int) round($fx + $pose[0]), $fy + $pose[1], $pose[2], $pose[3], $pose[4], $col(0xE0, 0x8A, 0x3E), $col(0x4A, 0x2A, 0x14));
     } elseif ($idx >= 4 && $idx <= 7) {
         // The ghost, coming down the hall: small and far, then closer, then
         // right up at the lens with its eyes lit.
@@ -1171,7 +1201,7 @@ function ig_reel_frame($im, $fx, $fy, $W, $H, $idx, $clipX1, $clipX2) {
 // 4, 3, 2, 1 passing through it. The film is a loop, so $p and $p + 8 look
 // the same. The sprocket holes travel with the film.
 // The still shows the film caught with the ghost close.
-function ig_darkroom_reel($im, $x1, $y1, $x2, $y2, $p = 6.0) {
+function ig_darkroom_reel($im, $x1, $y1, $x2, $y2, $p = 6.0, $leaf = false) {
     $bar = imagecolorallocate($im, 0x1D, 0x16, 0x11); $hole = imagecolorallocate($im, 0x12, 0x0D, 0x0A);
     imagefilledrectangle($im, $x1, $y1, $x2, $y2, $bar);
     $fw = ($x2 - $x1 - 10) / 4; $sp = $fw / 6;
@@ -1186,7 +1216,7 @@ function ig_darkroom_reel($im, $x1, $y1, $x2, $y2, $p = 6.0) {
     $fy1 = $y1 + 13; $fy2 = $y2 - 13; $W = (int) round($fw - 4); $H = $fy2 - $fy1 + 1;
     for ($m = (int) floor($p) - 2; $m <= (int) floor($p) + 3; $m++) {
         $X = $x1 + 5 + ($m - $p + 1) * $fw;
-        ig_reel_frame($im, (int) round($X + 2), $fy1, $W, $H, (($m % IG_REEL_FRAMES) + IG_REEL_FRAMES) % IG_REEL_FRAMES, $x1 + 4, $x2 - 4);
+        ig_reel_frame($im, (int) round($X + 2), $fy1, $W, $H, (($m % IG_REEL_FRAMES) + IG_REEL_FRAMES) % IG_REEL_FRAMES, $x1 + 4, $x2 - 4, $leaf);
     }
     imagesetclip($im, $x1, $y1, $x2, $y2);
     $dim = imagecolorallocatealpha($im, 0x0A, 0x07, 0x05, 70);
@@ -1219,10 +1249,10 @@ function ig_rotate($img, $ang, $clear, $guardSmall = false) {
 // frame — a nudge of tilt and position each, as if someone were moving the
 // paper between shots of a stop-motion film. The jitter comes from a hash, not
 // from mt_rand(), so the jumble itself is identical with or without it.
-function ig_zine_ransom($im, $x, $y, $text, $size, $seed, $frame = null, $jit = 1.0) {
+function ig_zine_ransom($im, $x, $y, $text, $size, $seed, $frame = null, $jit = 1.0, $spot = 'FF3D8A') {
     $dir = dirname(__DIR__) . '/assets/fonts/';
     $fonts = ['Anton-Regular.ttf', 'Fraunces-Bold.ttf', 'RobotoSlab-Bold.ttf', 'SpecialElite-Regular.ttf', 'Baloo2-Bold.ttf', 'AllertaStencil-Regular.ttf', 'InstrumentSans-SemiBold.ttf'];
-    $tiles = [['FBF9F2', '161513'], ['161513', 'F0EEE4'], ['FF3D8A', '161513'], ['E3D8BC', '161513'], ['FBF9F2', 'FF3D8A'], ['2A2724', 'FBF9F2']];
+    $tiles = [['FBF9F2', '161513'], ['161513', 'F0EEE4'], [$spot, '161513'], ['E3D8BC', '161513'], ['FBF9F2', $spot], ['2A2724', 'FBF9F2']];
     $hex = fn($T, $h) => imagecolorallocate($T, hexdec(substr($h, 0, 2)), hexdec(substr($h, 2, 2)), hexdec(substr($h, 4, 2)));
     mt_srand($seed);
     $cx = $x; $li = 0;
@@ -1433,6 +1463,86 @@ function ig_zine_rules_front() {
 // Poster $i of the three the flier is replaced with.
 function ig_zine_poster_front($i) {
     return [ig_zine_skull_front(), ig_zine_eye_front(), ig_zine_rules_front()][$i % 3];
+}
+
+// The gust's leaves: five paper leaves swept in from the left edge, one flight each, worked out
+// frame by frame from the leaf's own spawn. The wind drives it sideways (its speed follows
+// ig_zine_wind(), with a little inertia); gravity pulls it down against the leaf's drag, so it
+// accelerates at first and settles into a steady sink, and a leaf in the thick of the gust is
+// tumbled down a little faster. It flutters, and turns over, as it goes. The flight ends the moment
+// the leaf has left the card (off the right edge or the bottom) — nothing fades — and a leaf that
+// would not get out before the cycle ends is sped up until it does, so the loop closes.
+// Sets 'start' (the frame it spawns on) and 'path' (x, y, turn, flip per frame of its life).
+function ig_zine_gust_path($i) {
+    static $cache = [];
+    if (isset($cache[$i])) return $cache[$i];
+    [$s0, $y0, $dir] = [[52, 170, 1], [54, 330, -1], [56, 520, 1], [58, 240, -1], [60, 620, 1]][$i];
+    $k = 1.0;
+    for ($try = 0; $try < 14; $try++) {
+        $x = -50.0; $y = (float) $y0; $vx = 6.0 * $k; $vy = 0.0; $rot = $i * 1.7; $ph = $i * 1.3;
+        $path = []; $exit = null;
+        for ($n = $s0; $n < 96; $n++) {
+            $w = ig_zine_wind($n);
+            $vx += ((10 + 48 * $w) * $k - $vx) * 0.3;
+            $vy += ((17 + 5 * $w) * $k - $vy) * 0.12;
+            $x += $vx; $y += $vy;
+            $rot += $dir * (0.12 + 0.22 * $w);
+            $ph  += 0.35 + 0.3 * $w;
+            $px = $x + 5 * sin($ph);
+            $py = $y + 9 * sin(0.8 * $ph + $i);
+            $path[] = [$px, $py, $rot, 0.4 + 0.6 * abs(cos($ph * 0.7))];
+            if ($px > 1130 || $py > 1400) { $exit = $n; break; }
+        }
+        if ($exit !== null && $exit < 94) break;
+        $k *= 1.12; $path = [];
+    }
+    return $cache[$i] = ['start' => $s0, 'path' => $path];
+}
+
+// The gust's leaves, at frame $f of the 96-frame cycle (posed on twos, like the rest of the page).
+function ig_zine_gust_leaves($im, $f) {
+    $fe = intdiv($f, 2) * 2;
+    $cols = [[0xE5, 0x59, 0x1B], [0xA8, 0x3A, 0x1A], [0xD9, 0xA0, 0x2A], [0xE5, 0x59, 0x1B], [0xA8, 0x3A, 0x1A]];
+    $vein = imagecolorallocate($im, 0x16, 0x15, 0x13);
+    foreach ($cols as $i => [$r, $g, $b]) {
+        $L = ig_zine_gust_path($i);
+        $n = $fe - $L['start'];
+        if ($n < 0 || $n >= count($L['path'])) continue;
+        [$x, $y, $rot, $flip] = $L['path'][$n];
+        ig_autumn_leaf($im, (int) round($x), (int) round($y), [40, 46, 38, 44, 42][$i], $rot, $flip, imagecolorallocate($im, $r, $g, $b), $vein);
+    }
+}
+
+// A string of paper leaves hung from the masthead bar, across the right of the page (clear of
+// the chip and the headline), each swinging on its own thread. $g is the video's frame (the
+// leaves are re-posed on twos, like the rest of the page) out of $T, or null for the still;
+// $wind (0..1) leans every leaf to the right and sets it fluttering. Each leaf makes a whole
+// number of swings per loop, so the video joins up.
+function ig_zine_garland($im, $g, $T, $wind) {
+    $x1 = 540; $x2 = 1042; $y0 = 20; $sag = 62;
+    $pt = fn($u) => [$x1 + ($x2 - $x1) * $u, $y0 + 3 + $sag * 4 * $u * (1 - $u)];
+    $twine = imagecolorallocate($im, 0x6A, 0x54, 0x3A);
+    imagesetthickness($im, 2);
+    [$px, $py] = $pt(0);
+    for ($i = 1; $i <= 40; $i++) { [$x, $y] = $pt($i / 40); imageline($im, (int) round($px), (int) round($py), (int) round($x), (int) round($y), $twine); [$px, $py] = [$x, $y]; }
+    imagesetthickness($im, 1);
+    $cols = [[0xE5, 0x59, 0x1B], [0xA8, 0x3A, 0x1A], [0xD9, 0xA0, 0x2A], [0x16, 0x15, 0x13], [0xFB, 0xF9, 0xF2]];
+    $ink = imagecolorallocate($im, 0x16, 0x15, 0x13);
+    $still = [4, -3, 6, -5, 3, -4, 5];
+    //       along, length, colour, swings per loop
+    foreach ([[0.08, 48, 0, 9], [0.22, 56, 1, 11], [0.36, 46, 2, 10], [0.50, 58, 3, 12], [0.64, 48, 4, 9], [0.78, 56, 0, 11], [0.92, 46, 1, 10]] as $i => [$u, $len, $ci, $sw]) {
+        [$ax, $ay] = $pt($u);
+        if ($g === null) $th = $still[$i];
+        else {
+            $ph = 2 * M_PI * (intdiv($g, 2) * 2 / $T * $sw) + $i * 1.7;
+            $th = 7 * sin($ph) + 24 * $wind + 7 * $wind * sin(3 * $ph + $i);
+        }
+        $rad = deg2rad($th);
+        [$r, $gr, $b] = $cols[$ci];
+        $col = imagecolorallocate($im, $r, $gr, $b);
+        ig_autumn_leaf($im, (int) round($ax + 0.62 * $len * sin($rad)), (int) round($ay + 0.62 * $len * cos($rad)), $len, M_PI / 2 - $rad, 1.0, $col, $ci === 3 ? imagecolorallocate($im, 0xF4, 0xF1, 0xE6) : $ink);
+        imagefilledellipse($im, (int) round($ax), (int) round($ay), 7, 7, $ink);
+    }
 }
 
 // The back of that card: plain paper, same cut.
@@ -1854,9 +1964,13 @@ function ig_poster_crop_write($posterUrl, $bias) {
  * Capped at 10 pages, Instagram's carousel limit — not a real-world case for
  * a single day's screenings, but keeps the resulting API call legal.
  */
-function ig_paginate(array $films, $maxPerPage) {
+function ig_paginate(array $films, $maxPerPage, $fill = false) {
     $n = count($films);
     if ($n === 0) return [];
+    // $fill: each page takes as many as it can and the last has whatever is left, rather than
+    // the films being shared out evenly. The number of pages is the same either way.
+    $maxPerPage = max(1, (int) $maxPerPage);
+    if ($fill && $n <= 10 * $maxPerPage) return array_chunk($films, $maxPerPage);
 
     $pages = min(10, max(1, (int) ceil($n / max(1, $maxPerPage))));
     $base  = intdiv($n, $pages);
@@ -2128,6 +2242,19 @@ function ig_marquee_bulbs($im, $x1, $y1, $x2, $y2, $spacing, $glow, $bulb, $haun
 // will actually post, and every accent drops out on its own on Nov 1.
 function ig_halloween_season($date) {
     return (int) date('n', $date) === 10;
+}
+
+// November: the autumn without the Halloween. A theme joins this list once its
+// November look is drawn (and animated); the rest stay plain until then.
+const IG_NOVEMBER_ANIMATED = ['darkroom', 'zine'];
+function ig_november($date) {
+    return (int) date('n', $date) === 11;
+}
+
+// December: winter and the holidays, theme by theme, on the same terms as November.
+const IG_DECEMBER_ANIMATED = ['paper'];
+function ig_december($date) {
+    return (int) date('n', $date) === 12;
 }
 
 // A corner cobweb: spokes fanning from ($cx,$cy) across a quarter turn,
@@ -2659,6 +2786,304 @@ function ig_path_point(array $pts, $u) {
     return [$x, $y, -$dy / $l, $dx / $l];
 }
 
+// ── December's paper: late fall in Austin ────────────────────────────────
+// Grackles on a wire across the header, and copper bluestem in the bottom corner.
+
+// One great-tailed grackle cut from paper, feet at ($fx, $fy), $s pixels to the unit. $face is
+// -1 to look left, 1 to look right. $p poses it: 'tail' (radians, positive droops), 'bill'
+// (radians, positive tips the head up), 'open' (0..1, the beak as it calls), 'tilt' (the whole
+// bird), and 'flap' (-1..1, wings down..up; absent when perched). Drawn at four times the size
+// and scaled down, over a soft shadow.
+function ig_paper_grackle($im, $fx, $fy, $s, $face, array $p = []) {
+    $p += ['tail' => 0.0, 'bill' => 0.0, 'open' => 0.0, 'tilt' => 0.0, 'flap' => null];
+    $k = 4; $half = (int) ceil(112 * $s); $S = $half * 2 * $k;
+    $T = imagecreatetruecolor($S, $S); imagesavealpha($T, true); imagealphablending($T, false);
+    imagefill($T, 0, 0, imagecolorallocatealpha($T, 0, 0, 0, 127));
+    $ix = (int) floor($fx); $iy = (int) floor($fy); $dx = $fx - $ix; $dy = $fy - $iy;
+
+    $turn = function ($pt, $a, $cx, $cy) {
+        $x = $pt[0] - $cx; $y = $pt[1] - $cy;
+        return [$cx + $x * cos($a) - $y * sin($a), $cy + $x * sin($a) + $y * cos($a)];
+    };
+    $body = fn($pt) => $turn($pt, $p['tilt'], 0, -26);
+    $head = fn($pt) => $body($turn($pt, $p['bill'], -14, -40));
+    $tail = fn($pt) => $body($turn($pt, $p['tail'], 14, -24));
+    $dev  = fn($pt, $ox, $oy) => [(int) round(($half + $dx + ($face < 0 ? $pt[0] : -$pt[0]) * $s + $ox) * $k), (int) round(($half + $dy + $pt[1] * $s + $oy) * $k)];
+
+    $shapes = [];   // [points, colour key]
+    $add = function (array $pts, $c, $map) use (&$shapes) { $shapes[] = [array_map($map, $pts), $c]; };
+    $oval = function ($cx, $cy, $rx, $ry) { $o = []; for ($i = 0; $i < 20; $i++) $o[] = [$cx + $rx * cos($i * M_PI / 10), $cy + $ry * sin($i * M_PI / 10)]; return $o; };
+
+    // wings in flight are hinged at the shoulder; the far one is drawn first, behind everything
+    $wing = null;
+    if ($p['flap'] !== null) {
+        $sh = $body([-6, -36]); $f = $p['flap'];
+        $g = 1 - min(1.0, abs($f));   // mid-stroke, the wing sweeps back rather than vanishing edge-on
+        $wing = fn($ox, $len) => [[$sh[0] - 10 + $ox, $sh[1]], [$sh[0] + $ox, $sh[1] - 38 * $f * $len - 6], [$sh[0] + (22 + 34 * $g) * $len + $ox, $sh[1] - 78 * $f * $len - 3 * $g],
+                                  [$sh[0] + (28 + 22 * $g) * $len + $ox, $sh[1] - 52 * $f * $len + 5 * $g], [$sh[0] + 36 + $ox, $sh[1] - 28 * $f * $len + 9 * $g + 3], [$sh[0] + 23 + $ox, $sh[1] + 10]];
+        $add($wing(9, 0.86), 'deep', fn($q) => $q);
+    }
+    // the long keel of a tail
+    $add([[8, -33], [30, -25], [52, -17], [76, -7], [90, 3], [87, 10], [76, 11], [56, 2], [34, -9], [8, -17]], 'black', $tail);
+    $add([[22, -23], [50, -13], [80, 3], [52, -6], [26, -17]], 'blue', $tail);
+    // body, neck and head
+    $add([[-25, -48], [-12, -48], [2, -43], [15, -34], [24, -24], [18, -17], [6, -13], [-8, -14], [-19, -21], [-25, -31], [-27, -40]], 'black', $body);
+    $add([[-28, -57], [-14, -54], [-4, -43], [-18, -33], [-27, -39]], 'black', fn($q) => $head($q));
+    $add($oval(-23, -53, 11.5, 10.5), 'black', $head);
+    $gap = 0.34 * $p['open'];
+    $up = fn($q) => $head($turn($q, $gap * 0.6, -29, -52));
+    $dn = fn($q) => $head($turn($q, -$gap, -29, -52));
+    $add([[-30, -60], [-42, -58], [-57, -50], [-43, -53], [-30, -52]], 'beak', $up);
+    $add([[-31, -53], [-43, -53], [-55, -50], [-42, -48], [-30, -47]], 'beak', $dn);
+    // sheen: purple on the breast and head, blue on the folded wing
+    $add([[-27, -41], [-20, -49], [-15, -39], [-17, -26], [-24, -32]], 'purple', $body);
+    $add([[-31, -57], [-25, -62], [-17, -60], [-20, -56], [-27, -55]], 'purple', $head);
+    if ($p['flap'] === null) {
+        $add([[-9, -40], [5, -37], [19, -28], [36, -14], [18, -17], [2, -21], [-9, -30]], 'blue', $body);
+        $add([[-3, -30], [14, -22], [33, -15], [14, -19]], 'deep', $body);
+    }
+    $add($oval(-26.5, -55, 3.4, 3.4), 'eye', $head);
+    $add($oval(-27, -55, 1.4, 1.4), 'black', $head);
+    if ($wing) $add($wing(0, 1.0), 'blue', fn($q) => $q);
+
+    // legs, perched only
+    $legs = [];
+    if ($p['flap'] === null) foreach ([-7, 7] as $lx) {
+        $knee = $body([$lx + 1, -15]);
+        $legs[] = [$knee, [$lx - 1, 0]];
+        $legs[] = [[$lx - 1, 0], [$lx - 9, 2]];
+        $legs[] = [[$lx - 1, 0], [$lx + 6, 2]];
+    }
+    $legAt = function ($ox, $oy, $col) use ($T, $legs, $dev, $s, $k) {
+        imagesetthickness($T, max(1, (int) round(3.0 * $s * $k)));
+        foreach ($legs as [$q1, $q2]) { $d1 = $dev($q1, $ox, $oy); $d2 = $dev($q2, $ox, $oy); imageline($T, $d1[0], $d1[1], $d2[0], $d2[1], $col); }
+        imagesetthickness($T, 1);
+    };
+    $paint = function ($ox, $oy, $only) use ($T, &$shapes, $dev) {
+        foreach ($shapes as [$pts, $c]) {
+            $flat = []; foreach ($pts as $q) { $d = $dev($q, $ox, $oy); $flat[] = $d[0]; $flat[] = $d[1]; }
+            imagefilledpolygon($T, $flat, $only ?? $c);
+        }
+    };
+    $cols = [];
+    foreach (['black' => '#17151D', 'deep' => '#0F0E15', 'blue' => '#283260', 'purple' => '#3D2C59', 'beak' => '#121016', 'eye' => '#F2CB3D'] as $name => $hex) $cols[$name] = ig_hex($T, $hex);
+    $shadow = imagecolorallocatealpha($T, 0x4A, 0x36, 0x20, 100);
+    $legAt(3, 4, $shadow); $paint(3, 4, $shadow);
+    $legAt(0, 0, $cols['black']);
+    foreach ($shapes as &$sh) $sh[1] = $cols[$sh[1]];
+    unset($sh);
+    $paint(0, 0, null);
+    imagealphablending($im, true);
+    imagecopyresampled($im, $T, $ix - $half, $iy - $half, 0, 0, $half * 2, $half * 2, $S, $S);
+}
+
+// The wire from under the red rule at the top left, out past the right edge, and its three
+// grackles. $u (0..1) is the position in a 24-second loop, or null for the still. Over a loop:
+// the one on the right takes off and is gone, and later flies back in; the one on the left
+// points its bill at the sky and calls, twice; the middle one hops about to face the other way
+// and, later, back; tails flick; and the wire jumps and settles at every departure and landing.
+function ig_paper_wire($im, $u) {
+    $L = 24.0; $t = $u === null ? 0.0 : $u * $L;
+    $leave = 5.2; $back = 14.0; $flight = 1.7; $land = $back + $flight;
+    $hops = [11.4, 20.6]; $hopLen = 0.45;
+
+    // damped jolts: [when, size in pixels, which way first]
+    $jolt = 0.0;
+    foreach ([[$leave, 9, 1], [$land, 11, 1], [$hops[0], 3, -1], [$hops[0] + $hopLen, 4, 1], [$hops[1], 3, -1], [$hops[1] + $hopLen, 4, 1]] as [$at, $amp, $dir]) {
+        $d = $t - $at;
+        if ($d > 0 && $u !== null) $jolt += $dir * $amp * exp(-$d / 0.75) * sin(2 * M_PI * 2.1 * $d);
+    }
+    $away = $u !== null && $t >= $leave && $t < $land;
+    $breeze = $u === null ? 0.0 : 1.6 * sin(2 * M_PI * 5 * $u) + 0.8 * sin(2 * M_PI * 11 * $u + 1.3);
+    $wire = function ($x) use ($jolt, $breeze) {
+        $q = ($x + 40) / 1170;
+        return 14 + 106 * $q + (34 + $breeze + $jolt) * 4 * $q * (1 - $q) + ($jolt * 0.35) * max(0.0, min(1.0, ($x - 600) / 300));
+    };
+    $k = 3; $H = 220;
+    $T = imagecreatetruecolor(1080 * $k, $H * $k); imagesavealpha($T, true); imagealphablending($T, false);
+    imagefill($T, 0, 0, imagecolorallocatealpha($T, 0, 0, 0, 127));
+    foreach ([[4, imagecolorallocatealpha($T, 0x4A, 0x36, 0x20, 104)], [0, ig_hex($T, '#3A302A')]] as [$off, $col]) {
+        for ($x = 0; $x < 1080; $x += 8) {
+            $y1 = ($wire($x) + $off) * $k; $y2 = ($wire($x + 8) + $off) * $k;
+            imagefilledpolygon($T, [$x * $k, (int) round($y1 - 4), ($x + 8) * $k, (int) round($y2 - 4), ($x + 8) * $k, (int) round($y2 + 4), $x * $k, (int) round($y1 + 4)], $col);
+        }
+    }
+    imagealphablending($im, true);
+    imagecopyresampled($im, $T, 0, 0, 0, 0, 1080, $H, 1080 * $k, $H * $k);
+    imagedestroy($T);
+
+    // a short pulse, 0 → 1 → 0, starting at $at and lasting $len seconds
+    $pulse = fn($at, $len) => ($u !== null && $t > $at && $t < $at + $len) ? sin(M_PI * ($t - $at) / $len) : 0.0;
+    $flicks = function (array $ats) use ($pulse) { $v = 0.0; foreach ($ats as $at) $v += $pulse($at, 0.45) + 0.7 * $pulse($at + 0.5, 0.35); return $v; };
+    $s = 0.9;
+
+    // left: the caller
+    $call = 0.0; $voice = 0.0;
+    foreach ([8.0, 17.4] as $at) {
+        $d = $t - $at;
+        if ($u !== null && $d > 0 && $d < 2.6) {
+            $call = ig_ease(min(1.0, $d / 0.45)) * ig_ease(min(1.0, (2.6 - $d) / 0.45));
+            if ($d > 0.6 && $d < 2.1) $voice = abs(sin(M_PI * ($d - 0.6) / 0.5));
+        }
+    }
+    ig_paper_grackle($im, 640, $wire(640) - 1, $s, -1, [
+        'bill' => 0.98 * $call + 0.22 * $pulse(2.4, 0.9) - 0.30 * $pulse(22.0, 1.0),
+        'open' => $voice, 'tilt' => 0.12 * $call + 0.05 * $voice,
+        'tail' => 0.28 * $call - 0.42 * $flicks([3.6, 12.6, 21.2]) + 0.05 * $jolt / 9,
+    ]);
+
+    // middle: hops round to face the other way, then back
+    $face = ($u !== null && $t >= $hops[0] + $hopLen / 2 && $t < $hops[1] + $hopLen / 2) ? -1 : 1;
+    $up = 0.0; foreach ($hops as $at) $up += $pulse($at, $hopLen);
+    $watch = ($u !== null && $t > $land - 0.6 && $t < $land + 1.6) ? sin(M_PI * ($t - $land + 0.6) / 2.2) : 0.0;
+    ig_paper_grackle($im, 815, $wire(815) - 1 - 24 * $up, $s, $face, [
+        'bill' => 0.30 * $watch + 0.25 * $pulse(1.0, 0.8) + 0.35 * $pulse(6.0, 1.6) - 0.35 * $pulse(18.9, 1.1),
+        'tail' => -0.40 * $flicks([0.3, 7.1, 15.9, 22.6]) - 0.35 * $up + 0.06 * $jolt / 9,
+    ]);
+
+    // right: leaves, and comes back
+    $x = 985.0; $perch = $wire($x) - 1;
+    if (!$away) {
+        $crouch = $pulse($leave - 0.35, 0.70);
+        $settle = ($u !== null && $t >= $land && $t < $land + 0.5) ? 1 - ($t - $land) / 0.5 : 0.0;
+        ig_paper_grackle($im, $x, $perch + 3 * $crouch, $s, -1, [
+            'tilt' => -0.30 * $crouch + 0.22 * $settle * sin(9 * ($t - $land)),
+            'bill' => 0.30 * $pulse(19.3, 0.9),
+            'tail' => -0.50 * $settle - 0.40 * $flicks([2.0, 17.0, 23.0]) + 0.04 * $jolt / 9,
+        ]);
+    } elseif ($t < $leave + 1.0) {
+        $d = $t - $leave;
+        ig_paper_grackle($im, $x + 50 * $d + 230 * $d * $d, $perch - 190 * $d - 30 * $d * $d, $s, 1, [
+            'tilt' => -0.42, 'tail' => 0.10, 'flap' => cos(2 * M_PI * 3 * $d),
+        ]);
+    } elseif ($t >= $back) {
+        $v = ($t - $back) / $flight; $e = 1 - pow(1 - $v, 2.2); $m = 1 - $e;
+        $P = [[1200, 34], [1085, 170], [1018, 62], [$x, $perch]];
+        $bx = $m * $m * $m * $P[0][0] + 3 * $m * $m * $e * $P[1][0] + 3 * $m * $e * $e * $P[2][0] + $e * $e * $e * $P[3][0];
+        $by = $m * $m * $m * $P[0][1] + 3 * $m * $m * $e * $P[1][1] + 3 * $m * $e * $e * $P[2][1] + $e * $e * $e * $P[3][1];
+        $brake = ig_ease(max(0.0, ($v - 0.6) / 0.4));
+        ig_paper_grackle($im, $bx, $by, $s, -1, [
+            'tilt' => -0.62 + 0.62 * $brake, 'tail' => 0.18 - 0.55 * $brake * (1 - $brake) * 4,
+            'flap' => 0.12 * (1 - $brake) + cos(2 * M_PI * 3 * ($t - $back)) * (0.88 + 0.12 * $brake),
+        ]);
+    }
+}
+
+// The odd leaf blowing in from past the right edge. It shares the bluestem's wind (see
+// ig_paper_bluestem()): most come in on the two gusts of a 24-second loop and are carried well
+// across the page, a few drift in during the lulls and come down nearer the right. Each falls,
+// fluttering and flipping, until it is off the page. $u (0..1) is the position in the loop; the
+// still is the loop's first frame, with whatever is in the air then.
+function ig_paper_leaves($im, $u) {
+    $L = 24.0; $now = $u * $L;
+    $gust = fn($x, $at) => pow(0.5 + 0.5 * sin(2 * M_PI * 2 * $at + $x / 300), 6);
+    $palette = ['#D9A22B', '#C9822A', '#B35B2C', '#BFA33A', '#E0B545', '#9C4A2B'];
+    $outline = [[-0.50, 0], [-0.34, -0.21], [-0.12, -0.31], [0.14, -0.28], [0.34, -0.16], [0.50, 0], [0.34, 0.17], [0.12, 0.29], [-0.14, 0.30], [-0.35, 0.20]];
+    // [comes in at (seconds), height there, length, colour, speed it sinks at, sway, beats a
+    // second, spin, phase]. The gusts reach the right edge at about 8 and 20 seconds.
+    $leaves = [
+        [7.0, 300, 29, 1, 128, 24, 0.72,  1.7, 0.4], [7.9, 540, 24, 2, 150, 18, 0.95, -2.2, 2.1], [8.5, 215, 26, 0, 112, 30, 0.62,  1.1, 4.0], [9.4, 420, 31, 5, 142, 22, 0.80, -1.4, 5.2],
+        [12.9, 330, 25, 3, 118, 34, 0.58, 0.8, 1.3], [15.8, 610, 28, 4, 126, 28, 0.66, -0.9, 3.3],
+        [19.0, 380, 27, 2, 134, 22, 0.84, -1.8, 0.9], [19.9, 235, 31, 4, 116, 28, 0.60,  1.3, 2.8], [20.6, 690, 23, 0, 150, 16, 1.02,  2.4, 4.6], [21.5, 470, 28, 1, 124, 26, 0.74, -1.2, 5.9],
+        [0.9, 270, 24, 5, 108, 36, 0.56,  0.7, 3.7], [3.8, 520, 30, 3, 122, 30, 0.68, -1.0, 1.8],
+    ];
+    foreach ($leaves as [$when, $y0, $len, $c, $sink, $sway, $beat, $spin, $ph]) {
+        $age = fmod($now - $when + $L, $L);
+        $px = 1108.0; $py = (float) $y0;
+        $vx = -90.0 - 190 * $gust($px, $when / $L); $vy = -10.0 - 50 * $gust($px, $when / $L);
+        $gone = false; $dt = 1 / 24;
+        for ($t = 0.0; $t < $age; $t += $dt) {
+            $wind = -56 - 260 * $gust($px, fmod(($when + $t) / $L, 1.0));
+            $vx += ($wind - $vx) * $dt / 0.7;
+            $vy += ($sink - $vy) * $dt / 0.65;
+            $px += $vx * $dt; $py += $vy * (1 + 0.5 * sin(4 * M_PI * $beat * $t + 2 * $ph)) * $dt;
+            if ($py > 1385 || $px < -40) { $gone = true; break; }
+        }
+        if ($gone) continue;
+        $ramp = min(1.0, $age / 0.8);
+        $x = $px + $ramp * $sway * sin(2 * M_PI * $beat * $age + $ph); $y = $py;
+        $rot = $ph + $spin * $age + 0.7 * sin(2 * M_PI * $beat * $age + $ph);
+        $squash = max(0.18, 1 - 0.75 * abs(sin(M_PI * $beat * 0.8 * $age + $ph)));
+
+        // each on a little sheet of its own at four times the size, scaled down for a clean edge
+        $half = 30; $k = 4; $S = $half * 2 * $k;
+        $G = imagecreatetruecolor($S, $S); imagesavealpha($G, true); imagealphablending($G, false);
+        imagefill($G, 0, 0, imagecolorallocatealpha($G, 0, 0, 0, 127));
+        $ix = (int) floor($x); $iy = (int) floor($y);
+        $co = cos($rot); $si = sin($rot);
+        $at = fn($qx, $qy, $dx, $dy) => [(int) round(($half + $x - $ix + ($qx * $co - $qy * $squash * $si) * $len + $dx) * $k), (int) round(($half + $y - $iy + ($qx * $si + $qy * $squash * $co) * $len + $dy) * $k)];
+        foreach ([[2.5, 3.5, imagecolorallocatealpha($G, 0x4A, 0x36, 0x20, 106)], [0, 0, ig_hex($G, $palette[$c])]] as [$dx, $dy, $col]) {
+            $pts = []; foreach ($outline as [$qx, $qy]) { [$a, $b] = $at($qx, $qy, $dx, $dy); $pts[] = $a; $pts[] = $b; }
+            imagefilledpolygon($G, $pts, $col);
+        }
+        imagesetthickness($G, 4);
+        [$a, $b] = $at(-0.66, 0, 0, 0); [$e, $f] = $at(0.30, 0, 0, 0); imageline($G, $a, $b, $e, $f, ig_hex($G, '#7A4A22'));
+        imagealphablending($im, true);
+        imagecopyresampled($im, $G, $ix - $half, $iy - $half, 0, 0, $half * 2, $half * 2, $S, $S);
+        imagedestroy($G);
+    }
+}
+
+// Dry bluestem along the foot of the page: copper, rust and straw blades, thick and tall in the
+// bottom right and dwindling leftward to a low fringe under the footer line, some stems carrying
+// their pale seed tufts. A breeze stirs it, and twice a loop a harder gust runs across.
+function ig_paper_bluestem($im, $u, $tall = 1.0) {
+    $k = 3; $top = 1140; $H = 1350 - $top;
+    $T = imagecreatetruecolor(1080 * $k, $H * $k); imagesavealpha($T, true); imagealphablending($T, false);
+    imagefill($T, 0, 0, imagecolorallocatealpha($T, 0, 0, 0, 127));
+    $cols = array_map(fn($h) => ig_hex($T, $h), ['#A9532F', '#8C4428', '#C27B3C', '#CBA45C', '#B58B52', '#7F5738']);
+    $shadow = imagecolorallocatealpha($T, 0x4A, 0x36, 0x20, 106);
+    $seed = ig_hex($T, '#FFF9EA'); $seedEdge = ig_hex($T, '#B79B6E');
+    $q = $u ?? 0.0;
+    $wind = function ($x, $ph) use ($u, $q) {
+        if ($u === null) return 0.0;
+        $gust = pow(0.5 + 0.5 * sin(2 * M_PI * 2 * $q + $x / 300), 6);
+        return 4.5 * sin(2 * M_PI * 7 * $q + $x / 120 + $ph) - $gust * (24 + 7 * sin(2 * M_PI * 17 * $q + $ph));
+    };
+    $blade = function ($bx, $base, $h, $lean, $w0, $col, $bend, $seeds) use ($T, $k, $top, $shadow, $seed, $seedEdge) {
+        $at = fn($p) => [$bx + $lean * pow($p, 1.7) + $bend * $p * $p, $base - $h * $p + abs($lean + $bend) * 0.22 * $p * $p * $p];
+        foreach ([[3, 4, $shadow], [0, 0, $col]] as [$ox, $oy, $c]) {
+            $l = []; $r = [];
+            for ($i = 0; $i <= 10; $i++) {
+                $p = $i / 10; [$x, $y] = $at($p); $hw = $w0 * (1 - $p) / 2 + 0.45;
+                $l[] = [(int) round(($x - $hw + $ox) * $k), (int) round(($y + $oy - $top) * $k)];
+                $r[] = [(int) round(($x + $hw + $ox) * $k), (int) round(($y + $oy - $top) * $k)];
+            }
+            $pts = []; foreach (array_merge($l, array_reverse($r)) as [$x, $y]) { $pts[] = $x; $pts[] = $y; }
+            imagefilledpolygon($T, $pts, $c);
+        }
+        if ($seeds) for ($i = 0; $i < 7; $i++) {
+            $p = 0.56 + $i * 0.068; [$x, $y] = $at($p); $side = $i % 2 ? 1 : -1;
+            foreach ([[1.0, $seedEdge], [0.0, $seed]] as [$o, $c]) {
+                imagefilledellipse($T, (int) round(($x + $side * 3.6 + $o) * $k), (int) round(($y - 3 + $o - $top) * $k), (int) round(5.4 * $k), (int) round(5.4 * $k), $c);
+                imagefilledellipse($T, (int) round(($x + $side * 5.8 + $o) * $k), (int) round(($y - 6 + $o - $top) * $k), (int) round(3.4 * $k), (int) round(3.4 * $k), $c);
+            }
+        }
+    };
+    mt_srand(1205);
+    $R = fn($a, $b) => mt_rand((int) ($a * 100), (int) ($b * 100)) / 100;
+    // clumps, back to front: [middle, height, blades, half-width]
+    foreach ([[1092, 150, 26, 28], [1022, 172, 36, 34], [942, 118, 30, 34], [858, 94, 24, 32], [772, 70, 18, 28], [690, 52, 14, 24], [606, 40, 10, 20], [1060, 84, 24, 46], [896, 54, 18, 44]] as [$cx, $ch, $n, $spread]) {
+        for ($i = 0; $i < $n; $i++) {
+            $off = $R(-1, 1); $h = $ch * $tall * $R(0.48, 1.0); $ph = $R(0, 6.28);
+            $lean = $off * $ch * $tall * 0.42 + $R(-12, 12);
+            $col = $cols[mt_rand(0, 5)];
+            $has = $ch > 60 && $h > $ch * $tall * 0.74 && mt_rand(0, 2) === 0;
+            $w0 = $R(3.4, 6.4);
+            $blade($cx + $off * $spread, 1352, $h, $lean, $has ? 3.0 : $w0, $col, $wind($cx, $ph * 0.25) * $h / 130, $has);
+        }
+    }
+    // the fringe the whole width of the page
+    for ($x = -4; $x < 1090; $x += 6) {
+        $h = $R(10, 27); $lean = $R(-12, 12); $ph = $R(0, 6.28);
+        $blade($x + $R(-3, 3), 1352, $h, $lean, $R(3.0, 5.2), $cols[mt_rand(0, 5)], $wind($x, $ph * 0.3) * $h / 90, false);
+    }
+    mt_srand();
+    imagealphablending($im, true);
+    imagecopyresampled($im, $T, 0, $top, 0, 0, 1080, $H, 1080 * $k, $H * $k);
+    imagedestroy($T);
+}
+
 function ig_build_list_page_paper(array $films, $date, $moreCount = 0, $anim = null) {
     $w = 1080;
     $h = 1350;
@@ -2678,16 +3103,17 @@ function ig_build_list_page_paper(array $films, $date, $moreCount = 0, $anim = n
     // burnt pumpkin orange (the fall half of the seasonal look; the
     // Halloween half is drawn after the top rule below). The variable keeps
     // its $red name — it is "the accent", whichever hue the season makes it.
-    $season  = ig_halloween_season($date);
-    $paper   = ig_hex($im, $season ? '#F6EBD9' : '#F4F1EB');
+    // December's paper is a warm oat, for the tail end of fall; the red stays the brand's own.
+    $season  = ig_halloween_season($date); $dec = ig_december($date);
+    $paper   = ig_hex($im, $season ? '#F6EBD9' : ($dec ? '#F3ECDC' : '#F4F1EB'));
     $red     = ig_hex($im, $season ? '#B8531A' : '#922E32');
     $ink     = ig_hex($im, '#14120F');
-    $muted   = ig_hex($im, $season ? '#76654F' : '#6B6659');
-    $divider = ig_hex($im, $season ? '#E2D3B8' : '#DED7C7');
-    $placeholder = ig_hex($im, $season ? '#EBDCC3' : '#E4DECE');
+    $muted   = ig_hex($im, $season ? '#76654F' : ($dec ? '#6E6252' : '#6B6659'));
+    $divider = ig_hex($im, $season ? '#E2D3B8' : ($dec ? '#DDCFB2' : '#DED7C7'));
+    $placeholder = ig_hex($im, $season ? '#EBDCC3' : ($dec ? '#E6DAC0' : '#E4DECE'));
     // A few points darker than $paper — extremely subtle by design, same
     // idea as Newsprint/Neon's own zebra fill, just tinted for this palette.
-    $stripe  = ig_hex($im, $season ? '#EFE1CA' : '#ECE7DD');
+    $stripe  = ig_hex($im, $season ? '#EFE1CA' : ($dec ? '#ECE2CC' : '#ECE7DD'));
 
     imagefill($im, 0, 0, $paper);
 
@@ -2752,7 +3178,24 @@ function ig_build_list_page_paper(array $films, $date, $moreCount = 0, $anim = n
         ig_spider($im, $small['x'], 16 + $small['len'], $small['len'], 13, $dark, null, 800, $small['phase']);
     }
 
+    // December: grackles on a wire, across the top where the spiders were.
+    $u = $anim !== null ? $t : null;
+    if ($dec) ig_paper_wire($im, $u);
+
     $margin = 80;
+
+    // December: leaves blow across in front of the listings' bands and rules but behind all the
+    // lettering, so those go down first. (336 is where the first row starts.)
+    if ($dec) {
+        $n = min(count($films), 10); $rh = ig_list_row_geometry($n)['rowHeight'];
+        imagefilledrectangle($im, $margin, 296, $w - $margin, 297, $divider);   // the rule under the date
+        for ($i = 0; $i < $n; $i++) {
+            $ry = 336 + $i * $rh;
+            if ($i % 2 === 1) imagefilledrectangle($im, $margin, $ry - 15, $w - $margin, $ry + $rh - 15, $stripe);
+            if ($i < $n - 1) imagefilledrectangle($im, $margin, $ry + $rh - 15, $w - $margin, $ry + $rh - 14, $divider);
+        }
+        ig_paper_leaves($im, $u ?? 0.0);
+    }
 
     // "Cinema, TX" wordmark chip — the same lockup the site header uses,
     // rendered here since a posted image needs its own brand mark.
@@ -2768,7 +3211,7 @@ function ig_build_list_page_paper(array $films, $date, $moreCount = 0, $anim = n
     imagettftext($im, 50, 0, $margin, $y, $ink, IG_FONT_HEADLINE, date('l, F j', $date));
     $y += 50;
 
-    imagefilledrectangle($im, $margin, $y, $w - $margin, $y + 1, $divider);
+    if (!$dec) imagefilledrectangle($im, $margin, $y, $w - $margin, $y + 1, $divider);
     $y += 40;
 
     // Row size adapts to how many are actually on this page — see
@@ -2794,7 +3237,7 @@ function ig_build_list_page_paper(array $films, $date, $moreCount = 0, $anim = n
     foreach ($rows as $i => $film) {
         // Extremely subtle zebra banding — every other row gets a barely
         // darker strip behind it, same technique Newsprint/Neon already use.
-        if ($i % 2 === 1) {
+        if ($i % 2 === 1 && !$dec) {
             imagefilledrectangle($im, $margin, $y - 15, $w - $margin, $y + $rowHeight - 15, $stripe);
         }
 
@@ -2831,7 +3274,7 @@ function ig_build_list_page_paper(array $films, $date, $moreCount = 0, $anim = n
         imagettftext($im, $geo['metaSize'], 0, $textX, $y + $geo['timeOffsetY'], $red, IG_FONT_BODY, $time);
 
         $y += $rowHeight;
-        if ($i < $lastIndex) {
+        if ($i < $lastIndex && !$dec) {
             imagefilledrectangle($im, $margin, $y - 15, $w - $margin, $y - 14, $divider);
         }
     }
@@ -2892,6 +3335,8 @@ function ig_build_list_page_paper(array $films, $date, $moreCount = 0, $anim = n
             ig_draw_arrow($im, $ax, $textY - 12, $ax + 34, $red);
         }
     }
+
+    if ($dec) ig_paper_bluestem($im, $u);
 
     imagettftext($im, 22, 0, $margin, $footerY, $muted, IG_FONT_BODY, 'Full schedule at cinematx.net');
 
@@ -3079,13 +3524,16 @@ function ig_build_list_page_zine(array $films, $date, $moreCount = 0, $anim = nu
     $im = imagecreatetruecolor($w, $h);
     imagealphablending($im, true);
 
-    $paper       = ig_hex($im, '#F0EEE4');
-    $pink        = ig_hex($im, '#FF3D8A');
+    // November swaps the Risograph's ink drum from pink to a burnt orange and warms the
+    // stock; the variable keeps its $pink name, as the page's one loud colour.
+    $nov         = ig_november($date);
+    $paper       = ig_hex($im, $nov ? '#F3E9D6' : '#F0EEE4');
+    $pink        = ig_hex($im, $nov ? '#E5591B' : '#FF3D8A');
     $ink         = ig_hex($im, '#161513');
-    $muted       = ig_hex($im, '#8A8578');
-    $divider     = ig_hex($im, '#C9C2AF');
-    $placeholder = ig_hex($im, '#E3DDD0');
-    $stripe      = ig_hex($im, '#E8E4D6');
+    $muted       = ig_hex($im, $nov ? '#8A7F68' : '#8A8578');
+    $divider     = ig_hex($im, $nov ? '#CDBF9F' : '#C9C2AF');
+    $placeholder = ig_hex($im, $nov ? '#E8DCC4' : '#E3DDD0');
+    $stripe      = ig_hex($im, $nov ? '#EBE0CB' : '#E8E4D6');
 
     imagefill($im, 0, 0, $paper);
 
@@ -3114,14 +3562,17 @@ function ig_build_list_page_zine(array $films, $date, $moreCount = 0, $anim = nu
     // posters is slapped on, and the blood leans and the ransom tiles flutter
     // while the wind blows. Three cycles make the video, one gust and one new
     // poster each, and the last hands back the poster the first began with.
-    $season = ig_halloween_season($date);
+    // November keeps the ransom note, the stop-motion and the gusts, but swaps the blood for a
+    // string of paper leaves hung from the bar, and the flier for leaves the gust blows across.
+    $oct = ig_halloween_season($date); $season = $oct || $nov;
     $zf = null; $zph = null; $zwind = 0.0; $bloodRuns = [];
     $zc = 0;
     if ($anim !== null && $season) { $zf = $anim['frame'] % IG_ANIM_FRAMES; $zph = $zf / IG_ANIM_FRAMES; $zwind = ig_zine_wind($zf); $zc = intdiv($anim['frame'], IG_ANIM_FRAMES) % 3; }
     $y = 180;
     if ($season) {
-        ig_zine_ransom($im, $margin, $y - 6, 'TODAY IN AUSTIN', 30, 21, $zf, 1.0 + 1.4 * $zwind);
-        $bloodRuns = ig_zine_blood($im, 0, $w, 20, 5, 700, 38, 78, $zph, $zwind);
+        ig_zine_ransom($im, $margin, $y - 6, 'TODAY IN AUSTIN', 30, 21, $zf, 1.0 + 1.4 * $zwind, $nov ? 'E5591B' : 'FF3D8A');
+        if ($oct) $bloodRuns = ig_zine_blood($im, 0, $w, 20, 5, 700, 38, 78, $zph, $zwind);
+        else ig_zine_garland($im, $anim['frame'] ?? null, $anim['frames'] ?? 3 * IG_ANIM_FRAMES, $zwind);
     } else {
         imagettftext($im, 28, 0, $margin, $y, $pink, IG_FONT_BODY, strtoupper('Today in Austin'));
     }
@@ -3209,13 +3660,15 @@ function ig_build_list_page_zine(array $films, $date, $moreCount = 0, $anim = nu
 
     // October: the xerox skull, taped down in the bottom-right corner (small
     // enough to clear the last row of a ten-film page).
-    if ($season) {
+    if ($oct) {
         if ($zf === null) ig_zine_skull_card($im, 910, 1252, 0.66, 5.0);
         else {
             ig_zine_flier_anim($im, 910, 1252, 0.66, $zf, $zc);
             ig_zine_whoosh($im, $zf);
             ig_zine_blood_drops($im, $bloodRuns, 20, $zph, 820, $zwind);
         }
+    } elseif ($nov && $zf !== null) {
+        ig_zine_gust_leaves($im, $zf);
     }
 
     return $im;
@@ -3803,7 +4256,10 @@ function ig_build_list_page_darkroom(array $films, $date, $moreCount = 0, $anim 
     // prints, its speed building and easing off, with no relation to the flashes.
     // (The leader mark stays still.) The video ends on the finished pile of
     // four, which the first flash clears.
-    $season = ig_halloween_season($date);
+    // November keeps the film edges and the footer film but not the prints: leaves
+    // drift down the edges instead of eyes watching from them, and a leaf falls through
+    // the lamplight where the ghost came down the hall. (The reel's timing below is shared.)
+    $oct = ig_halloween_season($date); $nov = ig_november($date); $season = $oct || $nov;
     $eyeSt = []; $reelP = 6.0; $flash = 0.0;
     $eyeSpots = [[28, 224, 6, 40, 22], [28, 608, 28, 70, 50], [28, 992, 52, 90, 74], [1052, 416, 14, 56, 38], [1052, 864, 40, 84, 62]];
     foreach ($eyeSpots as $k => $_) $eyeSt[$k] = ['level' => 1.0, 'open' => 1.0, 'look' => 0];
@@ -3852,12 +4308,14 @@ function ig_build_list_page_darkroom(array $films, $date, $moreCount = 0, $anim 
         $ur = fmod($anim['frame'], 2 * IG_ANIM_FRAMES) / (2 * IG_ANIM_FRAMES);
         $reelP = IG_REEL_FRAMES * (0.35 * $ur + 0.65 * ($ur - sin(2 * M_PI * $ur) / (2 * M_PI)));
     }
-    if ($season) {
+    if ($oct) {
         foreach ($stack as $si => [$pi, $pdv, $pmilk, $plift, $ptilt]) {
             [$jx, $jy, $ja] = $pile[$pi];
             ig_darkroom_print($im, 840 + $jx, 165 + $jy + $plift, $ja + $ptilt, $pdv, $pmilk, $si === count($stack) - 1 ? $flash : 0.0, $pics[$pi][0], $pics[$pi][1]);
         }
         foreach ($eyeSpots as $k => [$ex, $ey]) ig_sprocket_eyes($im, $ex, $ey, $eyeSt[$k]['level'], $eyeSt[$k]['open'], $eyeSt[$k]['look']);
+    } elseif ($nov) {
+        ig_darkroom_leaves($im, $h, $anim);
     }
 
     $y = 175;
@@ -3947,7 +4405,7 @@ function ig_build_list_page_darkroom(array $films, $date, $moreCount = 0, $anim 
     imagettftext($im, 22, 0, $margin, $footerY, $muted, IG_FONT_BODY, 'Full schedule at cinematx.net');
 
     if ($season) {
-        ig_darkroom_reel($im, 600, 1226, 980, 1304, $reelP);
+        ig_darkroom_reel($im, 600, 1226, 980, 1304, $reelP, $nov);
     }
 
     return $im;
@@ -4454,7 +4912,10 @@ function ig_hero_url($poster_url) {
  * ig_fit_text()'s single-line truncation to a paragraph.
  */
 function ig_wrap_lines($text, $font, $size, $maxWidth, $maxLines) {
-    $text = trim((string) $text);
+    // Some venues' synopses carry invisible characters (zero-width spaces and the like), which
+    // the fonts draw as a row of empty boxes.
+    $text = (string) preg_replace('/[\x{00AD}\x{200B}-\x{200F}\x{2060}\x{FEFF}]/u', '', (string) $text);
+    $text = trim($text);
     if ($text === '' || $maxLines < 1) return [];
 
     $words   = preg_split('/\s+/', $text);
@@ -4541,10 +5002,67 @@ function ig_fit_title_wrapped($text, $font, $size, $maxWidth, $maxLines, $lineHe
     ];
 }
 
+// The film's poster for Paper's spotlight, as [image, width, height], shown whole: sized to its
+// own shape inside $maxW x $maxH rather than cropped to fill a banner. Anything close to a poster's
+// 2:3 is trimmed the last sliver to exactly that. Null if there is no image to be had.
+function ig_paper_poster_fit($url, $maxW, $maxH) {
+    if (!$url) return null;
+    $probe = ig_fetch_thumb($url, 4, 6);
+    if (!$probe) return null;
+    imagedestroy($probe);
+    $size = @getimagesize(dirname(__DIR__) . '/list/poster_cache/' . md5($url) . '.jpg');
+    $aspect = $size && $size[1] ? $size[0] / $size[1] : 2 / 3;
+    if ($aspect > 0.62 && $aspect < 0.73) $aspect = 2 / 3;
+    $w = min($maxW, (int) round($maxH * $aspect));
+    $h = min($maxH, (int) round($w / $aspect));
+    $img = ig_fetch_thumb($url, $w, $h, ig_poster_crop_bias($url));
+    return $img ? [$img, $w, $h] : null;
+}
+
+// Whether a picture fills its rectangle. A venue's logo on a clear ground does not, and gets no
+// shadow behind it.
+function ig_paper_opaque($img) { return ((imagecolorat($img, 1, 1) >> 24) & 0x7F) < 64; }
+
+// How wide a picture is for its height (see ig_paper_poster_fit()); 2:3 if unknown.
+function ig_paper_poster_aspect($url) {
+    if (!$url) return 2 / 3;
+    $probe = ig_fetch_thumb($url, 4, 6);
+    if (!$probe) return 2 / 3;
+    imagedestroy($probe);
+    $size = @getimagesize(dirname(__DIR__) . '/list/poster_cache/' . md5($url) . '.jpg');
+    return $size && $size[1] ? $size[0] / $size[1] : 2 / 3;
+}
+
+// December's spotlight grackle on a wire that comes out from behind the poster at $x0 and runs off
+// the right edge, through ($bx, $by). $pose picks what the bird is doing, so that the spotlights in
+// one carousel are not all the same drawing. Draw it before the poster.
+function ig_paper_perch($im, $x0, $bx, $by, $pose) {
+    $y = fn($x) => $by + ($x <= $bx ? 14 * ($bx - $x) / max(1, $bx - $x0) * -0.35 : -30 * pow(($x - $bx) / max(1, 1090 - $bx), 1.3));
+    $k = 3; $W = 1090 - $x0; $top = (int) $by - 60; $H = 90;
+    $T = imagecreatetruecolor($W * $k, $H * $k); imagesavealpha($T, true); imagealphablending($T, false);
+    imagefill($T, 0, 0, imagecolorallocatealpha($T, 0, 0, 0, 127));
+    foreach ([[4, imagecolorallocatealpha($T, 0x4A, 0x36, 0x20, 104)], [0, ig_hex($T, '#3A302A')]] as [$off, $col]) {
+        for ($x = $x0; $x < 1090; $x += 8) {
+            $y1 = ($y($x) + $off - $top) * $k; $y2 = ($y($x + 8) + $off - $top) * $k; $xa = ($x - $x0) * $k; $xb = ($x + 8 - $x0) * $k;
+            imagefilledpolygon($T, [$xa, (int) round($y1 - 4), $xb, (int) round($y2 - 4), $xb, (int) round($y2 + 4), $xa, (int) round($y1 + 4)], $col);
+        }
+    }
+    imagealphablending($im, true);
+    imagecopyresampled($im, $T, $x0, $top, 0, 0, $W, $H, $W * $k, $H * $k);
+    imagedestroy($T);
+    $poses = [
+        ['bill' => 0.10, 'tail' => -0.05],
+        ['bill' => 0.95, 'open' => 0.8, 'tilt' => 0.12, 'tail' => 0.24],   // calling
+        ['bill' => 0.30, 'tail' => -0.48],                                  // a flick of the tail
+    ];
+    ig_paper_grackle($im, $bx, $by - 1, 1.08, -1, $poses[$pose % 3]);
+}
+
 /**
- * A single-film spotlight page, in the visual language of the homepage's
- * Journal panel (.lead) — hero, kicker, title, deck, faded overview —
- * redrawn with GD since posted images have no HTML/CSS renderer behind them.
+ * A single-film spotlight page, laid out like the Film Forecast's film cards: the title leading
+ * the page, who made it under that, then the whole poster with the day's showtimes and where
+ * beside it, and the synopsis in its own block at the foot. A wide picture (a still rather than a
+ * poster) runs the width of the page instead, with the times under it.
  *
  * Used to fill remaining carousel slots after the list page(s), one film at
  * a time. A film missing overview/genres (a real TMDB miss) just omits that
@@ -4557,127 +5075,160 @@ function ig_build_feature_page_paper(array $film, $date) {
     $im = imagecreatetruecolor($w, $h);
     imagealphablending($im, true);
 
-    // Same October palette as the list page: warmer paper, the red accent
-    // turned burnt orange. $pr/$pg/$pb is the paper colour as numbers, which
-    // the hero's fade below needs to blend into it without a seam.
-    $season = ig_halloween_season($date);
-    [$pr, $pg, $pb] = $season ? [0xF6, 0xEB, 0xD9] : [0xF4, 0xF1, 0xEB];
-    $paper       = imagecolorallocate($im, $pr, $pg, $pb);
+    // Same seasonal palette as the list page.
+    $season = ig_halloween_season($date); $dec = ig_december($date);
+    $paper       = ig_hex($im, $season ? '#F6EBD9' : ($dec ? '#F3ECDC' : '#F4F1EB'));
     $red         = ig_hex($im, $season ? '#B8531A' : '#922E32');
     $ink         = ig_hex($im, '#14120F');
-    $muted       = ig_hex($im, $season ? '#76654F' : '#6B6659');
-    $divider     = ig_hex($im, $season ? '#E2D3B8' : '#DED7C7');
-    $placeholder = ig_hex($im, $season ? '#EBDCC3' : '#E4DECE');
+    $muted       = ig_hex($im, $season ? '#76654F' : ($dec ? '#6E6252' : '#6B6659'));
+    $divider     = ig_hex($im, $season ? '#E2D3B8' : ($dec ? '#DDCFB2' : '#DED7C7'));
+    $placeholder = ig_hex($im, $season ? '#EBDCC3' : ($dec ? '#E6DAC0' : '#E4DECE'));
 
     imagefill($im, 0, 0, $paper);
-
-    $margin = 80;
-    $heroH  = 700;
-
-    $heroUrl = ig_hero_url($film['poster']);
-    $hero = ig_fetch_thumb($heroUrl, $w, $heroH, ig_poster_crop_bias($heroUrl));
-    if ($hero) {
-        imagecopy($im, $hero, 0, 0, 0, 0, $w, $heroH);
-        imagedestroy($hero);
-    } else {
-        imagefilledrectangle($im, 0, 0, $w, $heroH, $placeholder);
-        $initial = mb_strtoupper(mb_substr($film['title'], 0, 1));
-        $ibox = imagettfbbox(120, 0, IG_FONT_HEADLINE, $initial);
-        $iw = $ibox[2] - $ibox[0];
-        imagettftext($im, 120, 0, (int) (($w - $iw) / 2), (int) ($heroH / 2) + 40, $muted, IG_FONT_HEADLINE, $initial);
-    }
-
-    // Fades the hero into the paper background over its last 120px, rather
-    // than a hard seam — .lead__fade's job, done with alpha-blended bands
-    // since GD has no gradient primitive.
-    $fadeH = 120;
-    for ($i = 0; $i < $fadeH; $i++) {
-        $alpha = (int) round(127 * (1 - $i / $fadeH));
-        $band  = imagecolorallocatealpha($im, $pr, $pg, $pb, $alpha);
-        imagefilledrectangle($im, 0, $heroH - $fadeH + $i, $w, $heroH - $fadeH + $i + 1, $band);
-    }
-
-    // The thin brand rule carries across every page for consistency, but the
-    // "CINEMA, TX" wordmark itself only needs to appear once per carousel —
-    // the list page (always page 1) already establishes it. Its spot here
-    // goes to the thing a spotlight page is actually for: when this is
-    // showing. One pill per showtime, stacked, so a repeat screening (two
-    // showings of the same film in a day) reads as two pills rather than a
-    // single cramped line.
     imagefilledrectangle($im, 0, 0, $w, 14, $red);
 
-    // A spotlight page's Halloween piece — Paper's spider theme, scaled down:
-    // a web in the bottom-right corner, clear of the left-aligned footer and
-    // director lines. The top corners belong to the hero image and its pills.
-    if ($season) {
-        ig_cobweb($im, $w - 46, $h - 46, 118, imagecolorallocatealpha($im, 0x4A, 0x3B, 0x2E, 78), -1, -1);
-    }
+    $margin = 80;
+    $maxW = $w - $margin * 2;
+    $width = function ($text, $font, $size) { $b = imagettfbbox($size, 0, $font, $text); return $b[2] - $b[0]; };
 
-    $pillFont = 30;
-    $pillPadX = 30;
-    $pillH    = 60;
-    $py       = 70;
+    imagettftext($im, 26, 0, $margin, 84, $red, IG_FONT_BODY, 'TODAY IN AUSTIN');
+    imagettftext($im, 22, 0, $margin, 122, $muted, IG_FONT_BODY, date('l, F j', $date));
 
-    foreach (($film['timestamps'] ?? [$film['timestamp'] ?? null]) as $ts) {
-        if (!$ts) continue;
-        $label = date('g:i A', $ts);
-        $box   = imagettfbbox($pillFont, 0, IG_FONT_BODY, $label);
-        $tw    = $box[2] - $box[0];
-        ig_pill($im, $margin, $py, $margin + $tw + $pillPadX * 2, $py + $pillH, $red);
-        imagettftext($im, $pillFont, 0, $margin + $pillPadX, $py + $pillH - 18, $paper, IG_FONT_BODY, $label);
-        $py += $pillH + 14;
-    }
-
-    $textMaxWidth = $w - $margin * 2;
-    $y = $heroH + 50;
-
-    // A spotlight page has the room the compact list rows don't — full venue
-    // and location both, unlike ig_build_list_page()'s own Flick Clique
-    // carve-out above, which drops the venue name for lack of space.
-    $kicker = strtoupper($film['venue'] ?? '');
-    if (!empty($film['location'])) $kicker .= ' - ' . strtoupper($film['location']);
-    if ($kicker !== '') {
-        imagettftext($im, 24, 0, $margin, $y, $red, IG_FONT_BODY, $kicker);
-        // 56px caps reach ~52px above their own baseline — a flat leading
-        // borrowed from the 24px line above it left the title's top edge
-        // drawn back over the kicker. Gapped by the *next* line's ascent,
-        // not the current line's, since it's the line about to be drawn
-        // that determines how far up the pixels reach.
-        $y += 68;
-    }
-
-    $titleFit = ig_fit_title_wrapped(mb_strtoupper($film['title']), IG_FONT_HEADLINE, 56, $textMaxWidth - ig_print_tag_reserve($film, 56), 2, 72);
+    // the title, as large as will go on two lines
+    $titleFit = ig_fit_title_wrapped(mb_strtoupper($film['title']), IG_FONT_HEADLINE, 66, $maxW - ig_print_tag_reserve($film, 66), 2, 92, 40);
+    $y = 156 + (int) round($titleFit['size'] * 1.0);
     foreach ($titleFit['lines'] as $i => $line) {
+        if ($i > 0) $y += $titleFit['lineHeight'];
         imagettftext($im, $titleFit['size'], 0, $margin, $y, $ink, IG_FONT_HEADLINE, $line);
         if ($i === count($titleFit['lines']) - 1) ig_format_tag_title($im, $film, $margin, $y, $titleFit['size'], $line, IG_FONT_HEADLINE, 'top');
-        $y += $titleFit['lineHeight'];
     }
 
-    $deckParts = [];
-    if (!empty($film['year']))    $deckParts[] = $film['year'];
-    if (!empty($film['genres']))  $deckParts[] = $film['genres'];
-    if (!empty($film['runtime'])) $deckParts[] = round($film['runtime']) . ' min';
-    if ($deckParts) {
-        imagettftext($im, 24, 0, $margin, $y, $muted, IG_FONT_BODY, implode('  ·  ', $deckParts));
-        $y += 44;
+    // director, year, running time and genre: one line if it fits, else two
+    $director = !empty($film['director']) ? 'Directed by ' . $film['director'] : '';
+    $facts = [];
+    if (!empty($film['year']))    $facts[] = $film['year'];
+    if (!empty($film['runtime'])) $facts[] = round($film['runtime']) . ' min';
+    if (!empty($film['genres']))  $facts[] = $film['genres'];
+    $factLine = implode('   ·   ', $facts);
+    $one = implode('   ·   ', array_filter([$director, $factLine]));
+    $metaLines = [];
+    if ($one !== '') {
+        if ($width($one, IG_FONT_BODY, 24) <= $maxW) $metaLines = [$one];
+        else $metaLines = array_values(array_filter([$director, $factLine]));
     }
-
     $y += 20;
+    foreach ($metaLines as $line) {
+        $y += 38;
+        imagettftext($im, 24, 0, $margin, $y, $muted, IG_FONT_BODY, ig_fit_text($line, IG_FONT_BODY, 24, $maxW));
+    }
+    $y += 28;
     imagefilledrectangle($im, $margin, $y, $w - $margin, $y + 1, $divider);
-    $y += 36;
+    $top = $y + 36;
 
-    if (!empty($film['overview'])) {
-        foreach (ig_wrap_lines($film['overview'], IG_FONT_BODY, 26, $textMaxWidth, 4) as $line) {
-            imagettftext($im, 26, 0, $margin, $y, $ink, IG_FONT_BODY, $line);
-            $y += 38;
+    // The synopsis is measured first, since it is set from the bottom up and the poster takes
+    // whatever height is left.
+    $synSize = 24; $synStep = 38; $synLast = 1196;
+    $syn = !empty($film['overview']) ? ig_wrap_lines($film['overview'], IG_FONT_BODY, $synSize, $maxW, 5) : [];
+    $synFirst = $syn ? $synLast - (count($syn) - 1) * $synStep : $synLast + 50;
+    $synRule = $synFirst - 54;
+    $room = $synRule - 32 - $top;
+
+    $url    = ig_hero_url($film['poster'] ?? null);
+    $wide   = ig_paper_poster_aspect($url) > 1.15;
+    $times  = array_values(array_filter($film['timestamps'] ?? [$film['timestamp'] ?? null]));
+    $label  = strtoupper(date('D · M j', $date));
+    $venue  = (string) ($film['venue'] ?? '');
+    $where  = (string) ($film['location'] ?? '');
+    $billing = (string) ($film['billing'] ?? '');
+    $shadow = imagecolorallocatealpha($im, 0x4A, 0x36, 0x20, 104);
+
+    // Draws the day, the times and the place down a column at $x, $cw wide, from $cy. $dry measures
+    // without drawing. Returns the y it finished at.
+    $column = function ($x, $cw, $cy, $dry = false) use ($im, $times, $label, $venue, $where, $billing, $red, $ink, $muted) {
+        $put = function ($size, $px, $py, $col, $font, $text) use ($im, $dry) { if (!$dry) imagettftext($im, $size, 0, $px, $py, $col, $font, $text); };
+        $cy += 24;
+        $put(21, $x, $cy, $red, IG_FONT_BODY, $label);
+        $n = count($times);
+        $two = $n > 5;                                  // a long run of showtimes goes two abreast
+        $size = $two ? 28 : ($n > 3 ? 36 : 48);
+        $step = (int) round($size * 1.5);
+        $cy += 8;
+        foreach ($times as $i => $ts) {
+            if (!$two || $i % 2 === 0) $cy += $step;
+            $put($size, $x + ($two && $i % 2 ? (int) ($cw / 2) : 0), $cy, $ink, IG_FONT_HEADLINE, date('g:i A', $ts));
+        }
+        $cy += 14;
+        if ($venue !== '') foreach (ig_wrap_lines($venue, IG_FONT_BODY, 26, $cw, 3) as $ln) { $cy += 40; $put(26, $x, $cy, $red, IG_FONT_BODY, $ln); }
+        if ($where !== '') foreach (ig_wrap_lines($where, IG_FONT_BODY, 21, $cw, 2) as $ln) { $cy += 34; $put(21, $x, $cy, $muted, IG_FONT_BODY, $ln); }
+        if ($billing !== '') { $cy += 6; foreach (ig_wrap_lines($billing, IG_FONT_BODY, 20, $cw, 3) as $ln) { $cy += 32; $put(20, $x, $cy, $red, IG_FONT_BODY, $ln); } }
+        return $cy;
+    };
+
+    $initial = function ($x, $y1, $pw, $ph) use ($im, $film, $placeholder, $muted, $width) {
+        imagefilledrectangle($im, $x, $y1, $x + $pw, $y1 + $ph, $placeholder);
+        $c = mb_strtoupper(mb_substr($film['title'], 0, 1));
+        imagettftext($im, 110, 0, (int) ($x + ($pw - $width($c, IG_FONT_HEADLINE, 110)) / 2), (int) ($y1 + $ph / 2 + 40), $muted, IG_FONT_HEADLINE, $c);
+    };
+
+    $perched = false;
+    $bottom = $top;
+    if (!$wide) {
+        // poster on the left, the column beside it
+        $maxH = max(300, min(660, $room));
+        $fit = ig_paper_poster_fit($url, 440, $maxH);
+        [$pw, $ph] = $fit ? [$fit[1], $fit[2]] : [(int) round($maxH * 2 / 3), $maxH];
+        $cx = $margin + $pw + 48;
+        $cw = $w - $margin - $cx;
+        $end = $column($cx, $cw, $top - 6, true);
+        // December: the grackle, if the column leaves it somewhere to sit
+        if ($dec) {
+            $by = (int) max($end + 124, $top + $ph * 0.74);
+            if ($by <= $top + $ph - 6) {
+                ig_paper_perch($im, $margin + $pw - 30, $cx + (int) min(190, $cw * 0.42), $by, crc32((string) $film['title']) % 3);
+                $perched = true;
+            }
+        }
+        if (!$fit || ig_paper_opaque($fit[0])) imagefilledrectangle($im, $margin + 7, $top + 9, $margin + $pw + 7, $top + $ph + 9, $shadow);
+        if ($fit) { imagecopy($im, $fit[0], $margin, $top, 0, 0, $pw, $ph); imagedestroy($fit[0]); }
+        else $initial($margin, $top, $pw, $ph);
+        $column($cx, $cw, $top - 6);
+        $bottom = max($top + $ph, $end);
+    } else {
+        // a wide picture across the page, the column's contents under it in two halves
+        $tall = $column(0, 400, 0, true);
+        $fit = ig_paper_poster_fit($url, $maxW, max(240, min(520, $room - $tall - 20)));
+        if ($fit) {
+            [$img, $pw, $ph] = $fit;
+            $px = $margin + (int) (($maxW - $pw) / 2);
+            if (ig_paper_opaque($img)) imagefilledrectangle($im, $px + 7, $top + 9, $px + $pw + 7, $top + $ph + 9, $shadow);
+            imagecopy($im, $img, $px, $top, 0, 0, $pw, $ph); imagedestroy($img);
+        } else { $ph = 320; $initial($margin, $top, $maxW, $ph); }
+        $bottom = $column($margin, 520, $top + $ph + 24);
+    }
+
+    if ($syn) {
+        $rule = min($synRule, $bottom + 34);            // the synopsis follows on when there is room to spare
+        imagefilledrectangle($im, $margin, $rule, $w - $margin, $rule + 1, $divider);
+        $sy = $rule + 54;
+        foreach ($syn as $line) {
+            imagettftext($im, $synSize, 0, $margin, $sy, $ink, IG_FONT_BODY, $line);
+            $sy += $synStep;
         }
     }
 
-    $footerY = $h - 60;
-    if (!empty($film['director'])) {
-        imagettftext($im, 22, 0, $margin, $footerY - 34, $muted, IG_FONT_BODY, 'dir. ' . $film['director']);
+    // A spotlight page's Halloween piece — Paper's spider theme, scaled down:
+    // a web in the bottom-right corner, clear of the footer line.
+    if ($season) {
+        ig_cobweb($im, $w - 46, $h - 46, 118, imagecolorallocatealpha($im, 0x4A, 0x3B, 0x2E, 78), -1, -1);
     }
-    imagettftext($im, 22, 0, $margin, $footerY, $muted, IG_FONT_BODY, 'Full schedule at cinematx.net');
+    // December: the bluestem along the foot, a little lower than the list page's, with the grackle
+    // standing in it on any page where it found no wire.
+    if ($dec) {
+        ig_paper_bluestem($im, null, 0.78);
+        if (!$perched) ig_paper_grackle($im, 842, 1322, 1.05, -1, ['bill' => 0.12, 'tail' => -0.22]);
+    }
+
+    imagettftext($im, 22, 0, $margin, $h - 60, $muted, IG_FONT_BODY, 'Full schedule at cinematx.net');
 
     return $im;
 }
@@ -4818,18 +5369,18 @@ function ig_build_feature_page_marquee(array $film, $date) {
 // paper/marquee use. Special Elite's ascent/descent at these sizes measure
 // close enough to Fraunces' that this reuses paper's exact gap constants.
 function ig_build_feature_page_zine(array $film, $date) {
-    $season = ig_halloween_season($date);
+    $oct = ig_halloween_season($date); $nov = ig_november($date); $season = $oct || $nov;
     $w = 1080;
     $h = 1350;
     $im = imagecreatetruecolor($w, $h);
     imagealphablending($im, true);
 
-    $paper       = ig_hex($im, '#F0EEE4');
-    $pink        = ig_hex($im, '#FF3D8A');
+    $paper       = ig_hex($im, $nov ? '#F3E9D6' : '#F0EEE4');
+    $pink        = ig_hex($im, $nov ? '#E5591B' : '#FF3D8A');
     $ink         = ig_hex($im, '#161513');
-    $muted       = ig_hex($im, '#8A8578');
-    $divider     = ig_hex($im, '#C9C2AF');
-    $placeholder = ig_hex($im, '#E3DDD0');
+    $muted       = ig_hex($im, $nov ? '#8A7F68' : '#8A8578');
+    $divider     = ig_hex($im, $nov ? '#CDBF9F' : '#C9C2AF');
+    $placeholder = ig_hex($im, $nov ? '#E8DCC4' : '#E3DDD0');
 
     imagefill($im, 0, 0, $paper);
 
@@ -4859,7 +5410,8 @@ function ig_build_feature_page_zine(array $film, $date) {
     imagefilledrectangle($im, 0, 0, $w, 20, $ink);
     // October: blood running down from the bar over the poster image (short
     // where the showtime pills are, a different pattern for each film).
-    if ($season) ig_zine_blood($im, 0, $w, 20, crc32((string) ($film['title'] ?? '')) % 1000, 330, 38, 0);
+    if ($oct) ig_zine_blood($im, 0, $w, 20, crc32((string) ($film['title'] ?? '')) % 1000, 330, 38, 0);
+    elseif ($nov) ig_zine_garland($im, null, 3 * IG_ANIM_FRAMES, 0.0);
 
     $pillFont = 30;
     $pillPadX = 30;
@@ -4888,7 +5440,7 @@ function ig_build_feature_page_zine(array $film, $date) {
         if ($season) {
             // October: the venue as a ransom note, sized down to fit a long one
             $ksz = (int) max(16, min(26, floor(880 / (mb_strlen($kicker) * 1.15))));
-            ig_zine_ransom($im, $margin, $y - 4, $kicker, $ksz, 21);
+            ig_zine_ransom($im, $margin, $y - 4, $kicker, $ksz, 21, null, 1.0, $nov ? 'E5591B' : 'FF3D8A');
         } else {
             imagettftext($im, 24, 0, $margin, $y, $pink, IG_FONT_BODY, $kicker);
         }
@@ -4931,7 +5483,7 @@ function ig_build_feature_page_zine(array $film, $date) {
     // October: one of the three posters, taped down in the bottom-right corner,
     // a different one for each film (smaller than on the list page, and tucked
     // low, to clear the overview's last line when the title takes two lines).
-    if ($season) {
+    if ($oct) {
         $pi = crc32((string) ($film['title'] ?? '')) % 3;
         ig_zine_poster_card($im, 915, 1264, 0.58, [5.0, 3.5, 6.5][$pi], $pi);
     }
@@ -5392,8 +5944,8 @@ function ig_build_feature_page_darkroom(array $film, $date) {
     ig_sprocket_edge($im, 0, $h, 56, $strip, $bg);
     ig_sprocket_edge($im, $w - 56, $h, 56, $strip, $bg);
     // October: a couple of pairs of eyes watching from the sprocket holes.
-    $season = ig_halloween_season($date);
-    if ($season) foreach ([[28, 32 + 64 * 11], [28, 32 + 64 * 17], [1052, 32 + 64 * 14]] as [$ex, $ey]) ig_sprocket_eyes($im, $ex, $ey);
+    $season = ig_halloween_season($date) || ig_november($date);
+    if (ig_halloween_season($date)) foreach ([[28, 32 + 64 * 11], [28, 32 + 64 * 17], [1052, 32 + 64 * 14]] as [$ex, $ey]) ig_sprocket_eyes($im, $ex, $ey);
 
     // No "CINEMA, TX" wordmark or leader mark here — full-color hero art
     // underneath means no guaranteed contrast for plain text the way the
@@ -5472,7 +6024,7 @@ function ig_build_feature_page_darkroom(array $film, $date) {
     // — so swiping through a carousel is, a little, running the reel.
     if ($season) {
         $frames = [1, 2, 3, 4, 5, 6, 7];
-        ig_darkroom_reel($im, 600, 1226, 980, 1304, (float) $frames[crc32((string) ($film['title'] ?? '')) % count($frames)]);
+        ig_darkroom_reel($im, 600, 1226, 980, 1304, (float) $frames[crc32((string) ($film['title'] ?? '')) % count($frames)], ig_november($date));
     }
 
     return $im;
@@ -5931,7 +6483,8 @@ function ig_plan_pages(array $films, $date, array $compose) {
 
     $plan     = [];
     $consumed = 0;
-    foreach (ig_paginate($films, $maxPerPage) as $page) {
+    // Paper packs its first list page full; the other themes share the films out evenly.
+    foreach (ig_paginate($films, $maxPerPage, $theme === 'paper') as $page) {
         $consumed += count($page);
         $moreCount = count($films) - $consumed; // 0 on the last list page
         $plan[]    = ['type' => 'list', 'films' => $page, 'moreCount' => $moreCount, 'theme' => $theme];

@@ -54,6 +54,8 @@ function ig_anim_frames($theme) {
 
 // Which themes have an animated list page, for a post on $date.
 function ig_theme_animates($theme, $date) {
+    if (ig_november($date)) return in_array($theme, IG_NOVEMBER_ANIMATED, true);
+    if (ig_december($date)) return in_array($theme, IG_DECEMBER_ANIMATED, true);
     return in_array($theme, ['marquee', 'paper', 'neon', 'newsprint', 'darkroom', 'zine', 'austin'], true) && ig_halloween_season($date);
 }
 
