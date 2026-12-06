@@ -2252,7 +2252,7 @@ function ig_november($date) {
 }
 
 // December: winter and the holidays, theme by theme, on the same terms as November.
-const IG_DECEMBER_ANIMATED = ['paper', 'neon', 'newsprint'];
+const IG_DECEMBER_ANIMATED = ['paper', 'neon', 'newsprint', 'darkroom'];
 function ig_december($date) {
     return (int) date('n', $date) === 12;
 }
@@ -4736,6 +4736,275 @@ function ig_build_list_page_terminal(array $films, $date, $moreCount = 0) {
     return $im;
 }
 
+// ── December's darkroom: a night of the Geminids ────────────────────────────
+// A quiet sky of twinkling stars, barely turning about the pole star in the header, with the
+// Geminids going by now and then, over a ridge of Hill Country cedar. The meteors are the event and
+// the stars stay out of their way. Everything is a function of $u, how far through the 48-second
+// loop (0..1), so the loop closes.
+
+const IG_NIGHT_LOOP  = 48.0;
+const IG_NIGHT_STILL = 0.528;                      // a meteor in flight, off to the right of the listings
+const IG_NIGHT_DRIFT = 7.0;                        // degrees a star turns about the pole in one loop
+const IG_NIGHT_TAIL  = 2.4;                        // and the trace of that it leaves behind
+
+// One dab of light, spread over the four pixels around ($x, $y) so that a thin trail stays smooth.
+function ig_night_dab($im, $x, $y, $rgb, $a) {
+    if ($a <= 0.004) return;
+    $ix = (int) floor($x); $iy = (int) floor($y); $fx = $x - $ix; $fy = $y - $iy;
+    if ($ix < 55 || $ix > 1024 || $iy < 0 || $iy > 1348) return;
+    foreach ([[0, 0, (1 - $fx) * (1 - $fy)], [1, 0, $fx * (1 - $fy)], [0, 1, (1 - $fx) * $fy], [1, 1, $fx * $fy]] as [$dx, $dy, $w]) {
+        $al = 127 - (int) round(127 * min(1.0, $a * $w * 1.45));
+        if ($al < 127) imagesetpixel($im, $ix + $dx, $iy + $dy, ($al << 24) | $rgb);
+    }
+}
+
+// A star: a soft round point, placed to the fraction of a pixel so that a slow one does not step.
+function ig_night_point($im, $x, $y, $rad, $rgb, $a) {
+    $reach = $rad + 2.8;
+    for ($iy = (int) floor($y - $reach); $iy <= (int) ceil($y + $reach); $iy++) {
+        if ($iy < 0 || $iy > 1348) continue;
+        for ($ix = (int) floor($x - $reach); $ix <= (int) ceil($x + $reach); $ix++) {
+            if ($ix < 55 || $ix > 1024) continue;
+            $d = hypot($ix - $x, $iy - $y);
+            $al = 127 - (int) round(127 * min(1.0, $a * max(min(1.0, max(0.0, $rad + 0.5 - $d)), 0.22 * max(0.0, 1 - $d / $reach))));
+            if ($al < 127) imagesetpixel($im, $ix, $iy, ($al << 24) | $rgb);
+        }
+    }
+}
+
+// The stars. 'pole' is where they turn about and 'count' how many there are to go round it (most
+// of them off the card). Each has its own place in the loop: it fades up, turns a few degrees and
+// fades out again, never all together.
+function ig_night_stars($im, $u, array $o) {
+    [$px, $py] = $o['pole'];
+    $drift = deg2rad(IG_NIGHT_DRIFT); $tail = deg2rad(IG_NIGHT_TAIL);
+    // cream most often, then amber, now and then rust
+    $tones = [0xF0E6D8, 0xF0E6D8, 0xF0E6D8, 0xF2C58A, 0xE08A3E, 0xC4532E];
+    for ($i = 0; $i < $o['count']; $i++) {
+        $h = fn($salt) => ig_rain_hash($i + 31, $salt);
+        $r = 26 + 1440 * sqrt($h(1));
+        $life = fmod($u + $h(7), 1.0);
+        $a = 2 * M_PI * $h(2) + $drift * ($life - 0.5);
+        $x = $px + $r * cos($a); $y = $py + $r * sin($a);
+        if ($x < -60 || $x > 1140 || $y < -60 || $y > 1410) continue;
+        $there = ig_rain_smooth($life / 0.10) * ig_rain_smooth((1 - $life) / 0.10);
+        if ($there <= 0.01) continue;
+        $mag = pow($h(3), 2.6);
+        $rgb = $tones[(int) ($h(4) * 5.999)];
+        $twinkle = 1 + 0.28 * sin(2 * M_PI * ((int) (14 + 30 * $h(5))) * $u + 7 * $h(6));
+        $n = (int) ceil($r * $tail / 0.9);
+        for ($k = 1; $k <= $n; $k++) {
+            $q = $k / $n; $b = $a - $tail * $q;
+            ig_night_dab($im, $px + $r * cos($b), $py + $r * sin($b), $rgb, 0.17 * (0.35 + 0.65 * $mag) * pow(1 - $q, 1.3) * $there);
+        }
+        ig_night_point($im, $x, $y, 0.7 + 1.4 * $mag, $rgb, (0.38 + 0.52 * $mag) * $there * $twinkle);
+    }
+    // the pole star, which stays where it is
+    imagefilledellipse($im, $px, $py, 15, 15, (108 << 24) | 0xF2C58A);
+    imagefilledellipse($im, $px, $py, 6, 6, 0xF0E6D8);
+    $g = 15 + (int) round(3 * sin(2 * M_PI * 11 * $u));
+    imageline($im, $px - $g, $py, $px + $g, $py, (82 << 24) | 0xF0E6D8);
+    imageline($im, $px, $py - $g, $px, $py + $g, (82 << 24) | 0xF0E6D8);
+}
+
+// A meteor from ($x, $y), heading $deg, $len long: $q is how far through its flight (0..1), $fade
+// how much is left of the train a bright one leaves behind.
+function ig_night_meteor($im, $x, $y, $deg, $len, $q, $bright, $fade = 0.0) {
+    $c = cos(deg2rad($deg)); $s = sin(deg2rad($deg));
+    $stroke = function ($from, $to, $alpha, $wide) use ($im, $x, $y, $c, $s, $len) {
+        $n = max(1, (int) ceil(abs($to - $from) * $len / 0.9));     // either direction: bright at $to
+        for ($k = 0; $k <= $n; $k++) {
+            $p = $k / $n; $d = ($from + ($to - $from) * $p) * $len;
+            $w = $wide * (0.25 + 0.75 * $p);
+            for ($j = -floor($w); $j <= floor($w); $j++) ig_night_dab($im, $x + $c * $d - $s * $j * 0.8, $y + $s * $d + $c * $j * 0.8, 0xFFF3E0, $alpha * $p * (1 - abs($j) / ($w + 1)));
+        }
+    };
+    if ($fade > 0) { $stroke(0.18, 0.55, 0.24 * $fade, 1.0); $stroke(0.88, 0.55, 0.24 * $fade, 1.0); return; }   // the train thins at both ends
+    if ($q <= 0 || $q >= 1) return;
+    $head = min(1.0, $q * 1.25); $tail = max(0.0, $q * 1.5 - 0.5);
+    if ($head <= $tail) return;
+    $out = min(1.0, (1 - $q) * 4);
+    $stroke($tail, $head, 0.95 * $bright * $out, 1.0 + 1.4 * $bright);
+    $hx = (int) round($x + $c * $head * $len); $hy = (int) round($y + $s * $head * $len);
+    if ($hx > 60 && $hx < 1020) {
+        imagefilledellipse($im, $hx, $hy, (int) (15 * $bright), (int) (15 * $bright), ((127 - (int) (34 * $out)) << 24) | 0xF2C58A);
+        imagefilledellipse($im, $hx, $hy, (int) (3 + 3 * $bright), (int) (3 + 3 * $bright), ((127 - (int) (127 * $out)) << 24) | 0xFFF8EE);
+    }
+}
+
+// The Geminids: all of them come away from one point, high on the left.
+function ig_night_geminids($im, $u) {
+    $t = $u * IG_NIGHT_LOOP;
+    // [at (s), from x, y, length, flight (s), brightness]
+    foreach ([[3.8, 520, 430, 250, 0.8, 0.70], [11.2, 300, 760, 210, 0.7, 0.55], [17.6, 330, 250, 620, 1.5, 1.00], [24.9, 690, 620, 230, 0.8, 0.65],
+              [30.4, 180, 560, 300, 0.9, 0.60], [37.7, 560, 880, 260, 0.8, 0.75], [43.1, 430, 330, 200, 0.7, 0.50]] as [$at, $x, $y, $len, $dur, $br]) {
+        $age = fmod($t - $at + IG_NIGHT_LOOP, IG_NIGHT_LOOP);
+        $deg = rad2deg(atan2($y - 40, $x - 40));
+        if ($br >= 1.0 && $age > $dur * 0.7 && $age < $dur + 2.6) ig_night_meteor($im, $x, $y, $deg, $len, 0, $br, 1 - ig_rain_smooth(($age - $dur) / 2.6));
+        if ($age < $dur) ig_night_meteor($im, $x, $y, $deg, $len, $age / $dur, $br);
+    }
+}
+
+// Austin, a long way off: the UT Tower lit orange, the Capitol dome under its floodlights, and a
+// few towers downtown (the Frost's glass crown, the stacked blocks of the Independent). Drawn on
+// the ridge sheet at $k times size, $top down the card, with their feet left for the ridge to hide.
+function ig_night_austin($big, $k, $top) {
+    $col = fn($rgb, $a = 1.0) => imagecolorallocatealpha($big, ($rgb >> 16) & 255, ($rgb >> 8) & 255, $rgb & 255, 127 - (int) round(127 * $a));
+    $X = fn($x) => (int) round($x * $k); $Y = fn($y) => (int) round(($y - $top) * $k);
+    $box0 = $box = function ($x1, $y1, $x2, $y2, $c) use ($big, $X, $Y) { imagefilledrectangle($big, $X($x1), $Y($y1), $X($x2) - 1, $Y($y2) - 1, $c); };
+    $poly0 = $poly = function (array $pts, $c) use ($big, $X, $Y) { $p = []; foreach ($pts as [$x, $y]) { $p[] = $X($x); $p[] = $Y($y); } imagefilledpolygon($big, $p, $c); };
+    $oval0 = $oval = function ($x, $y, $w, $h, $c) use ($big, $X, $Y, $k) { imagefilledellipse($big, $X($x), $Y($y), (int) round($w * $k), (int) round($h * $k), $c); };
+    $b = 1322;
+    for ($i = 12; $i >= 1; $i--) $oval(652, $b - 4, 27 * $i, 13 * $i, $col(0xC4662A, 0.017));     // the city's own light
+
+    // the UT Tower: the broad Main Building first, then the tower stepping up out of it, a clock
+    // stage, an open belfry and a hipped roof, so that it reads as a building and not a column
+    // It stands off to the left of the Capitol and farther back, so it is drawn smaller and a little
+    // dimmer, with the Capitol's wing just overlapping its right foot.
+    $x = 558; $sc = 0.68; $dim = fn($rgb) => $col((((int) (($rgb >> 16 & 255) * 0.84)) << 16) | (((int) (($rgb >> 8 & 255) * 0.84)) << 8) | (int) (($rgb & 255) * 0.84));
+    $box = fn($x1, $y1, $x2, $y2, $c) => $box0($x + ($x1 - $x) * $sc, $b - ($b - $y1) * $sc, $x + ($x2 - $x) * $sc, $b - ($b - $y2) * $sc, $c);
+    $poly = fn(array $pts, $c) => $poly0(array_map(fn($q) => [$x + ($q[0] - $x) * $sc, $b - ($b - $q[1]) * $sc], $pts), $c);
+    $oval = fn($cx, $cy, $w, $h, $c) => $oval0($x + ($cx - $x) * $sc, $b - ($b - $cy) * $sc, $w * $sc, $h * $sc, $c);
+    $stone = $dim(0x8E4410); $lit = $dim(0xC8620F); $dark = $dim(0x3A1D0C); $wall = $dim(0x6A3A1C); $band = $dim(0xA85212);
+    $box($x - 37, $b - 24, $x + 37, $b, $wall); $box($x - 37, $b - 25.4, $x + 37, $b - 24, $stone);
+    for ($dx = -33; $dx <= 33; $dx += 5.5) if (abs($dx) > 17) $box($x + $dx - 0.8, $b - 20, $x + $dx + 0.8, $b - 9, $dark);
+    $box($x - 21, $b - 36, $x + 21, $b - 24, $wall); $box($x - 21, $b - 37.4, $x + 21, $b - 36, $stone);
+    for ($dx = -15; $dx <= 15; $dx += 5) $box($x + $dx - 0.8, $b - 33, $x + $dx + 0.8, $b - 24, $dark);
+    $box($x - 15, $b - 46, $x + 15, $b - 37, $wall); $box($x - 15, $b - 47.4, $x + 15, $b - 46, $stone);
+    $box($x - 11, $b - 82, $x + 11, $b - 47, $stone);                                        // the shaft
+    foreach ([-5.5, 5.5] as $dx) $box($x + $dx - 0.9, $b - 78, $x + $dx + 0.9, $b - 52, $dark);
+    $box($x - 13, $b - 85, $x + 13, $b - 82, $band);
+    $box($x - 11.5, $b - 98, $x + 11.5, $b - 85, $lit);                                      // the clock stage
+    $oval($x, $b - 91.5, 6.4, 6.4, $dim(0xFFE2B8));
+    $box($x - 13, $b - 100, $x + 13, $b - 98, $band);
+    $box($x - 10, $b - 111, $x + 10, $b - 100, $lit);                                        // the belfry
+    foreach ([-6, 0, 6] as $dx) $box($x + $dx - 1.3, $b - 109, $x + $dx + 1.3, $b - 102, $dark);
+    $poly([[$x - 12, $b - 111], [$x - 4, $b - 121], [$x + 4, $b - 121], [$x + 12, $b - 111]], $band);
+    $box($x - 2.6, $b - 126, $x + 2.6, $b - 121, $lit); $box($x - 0.6, $b - 131, $x + 0.6, $b - 126, $lit);
+
+    $box = $box0; $poly = $poly0; $oval = $oval0;
+
+    // the Capitol
+    $x = 636; $rose = $col(0x7E594B); $pale = $col(0x9C7466); $shade = $col(0x3A261F);
+    $box($x - 56, $b - 31, $x + 56, $b, $rose); $box($x - 56, $b - 33, $x + 56, $b - 31, $pale);
+    for ($dx = -50; $dx <= 50; $dx += 7) if (abs($dx) > 20) $box($x + $dx - 1, $b - 28, $x + $dx + 1.4, $b - 18, $shade);
+    $box($x - 19, $b - 40, $x + 19, $b, $pale);
+    $poly([[$x - 20, $b - 40], [$x, $b - 49], [$x + 20, $b - 40]], $pale);
+    for ($dx = -14; $dx <= 14; $dx += 5.6) $box($x + $dx - 0.9, $b - 38, $x + $dx + 1.1, $b - 20, $shade);
+    $box($x - 15, $b - 62, $x + 15, $b - 45, $rose); $box($x - 17, $b - 63, $x + 17, $b - 60, $pale);
+    for ($dx = -11; $dx <= 11; $dx += 4.4) $box($x + $dx - 0.8, $b - 59, $x + $dx + 0.8, $b - 48, $shade);
+    $box($x - 12, $b - 70, $x + 12, $b - 63, $rose);
+    imagefilledarc($big, $X($x), $Y($b - 70), $X(25), $X(40), 180, 360, $pale, IMG_ARC_PIE);
+    foreach ([-6, 0, 6] as $dx) imageline($big, $X($x + $dx), $Y($b - 71), $X($x + $dx * 0.25), $Y($b - 89), $rose);
+    $box($x - 4, $b - 99, $x + 4, $b - 89, $pale); $box($x - 1.2, $b - 97, $x + 1.2, $b - 91, $shade);
+    $oval($x, $b - 99, 8, 6, $pale);
+    $box($x - 0.8, $b - 110, $x + 0.8, $b - 101, $pale); $oval($x, $b - 111, 3.4, 3.4, $col(0xFFE9C8));
+
+    // downtown
+    $glass = $col(0x34272A); $edge = $col(0x5A4546);
+    $windows = function ($x1, $x2, $y1, $y2, $seed) use ($box, $col) {
+        $n = 0;
+        for ($y = $y1; $y < $y2; $y += 5) for ($x = $x1 + 2; $x < $x2 - 2; $x += 4.5) {
+            $r = ig_rain_hash(++$n, $seed);
+            if ($r > 0.66) $box($x, $y, $x + 1.7, $y + 1.9, $col($r > 0.93 ? 0xBFD3E6 : 0xE8A862, 0.45 + 1.4 * ($r - 0.66)));
+        }
+    };
+    foreach ([[698, 714, 46, 3], [767, 782, 62, 11]] as [$x1, $x2, $ht, $seed]) { $box($x1, $b - $ht, $x2, $b, $glass); $box($x1, $b - $ht, $x2, $b - $ht + 1.2, $edge); $windows($x1, $x2, $b - $ht + 4, $b - 14, $seed); }
+    // the Frost: a shaft with its folded crown
+    $box(716, $b - 84, 740, $b, $glass); $windows(716, 740, $b - 78, $b - 14, 5);
+    $poly([[716, $b - 84], [718.5, $b - 102], [728, $b - 92], [737.5, $b - 102], [740, $b - 84]], $col(0x8FA6B8, 0.92));
+    $poly([[722, $b - 84], [728, $b - 110], [734, $b - 84]], $col(0xC4D6E4, 0.95));
+    imageline($big, $X(728), $Y($b - 109), $X(728), $Y($b - 84), $col(0x6D8496));
+    // the Independent: slabs set this way and that
+    foreach ([[746, 765, 0, 46, 7], [742, 761, 46, 70, 8], [748, 767, 70, 96, 9], [744, 760, 96, 114, 10]] as [$x1, $x2, $lo, $hi, $seed]) {
+        $box($x1, $b - $hi, $x2, $b - $lo, $glass); $box($x1, $b - $hi, $x2, $b - $hi + 1.4, $edge); $windows($x1, $x2, $b - $hi + 4, $b - max(14, $lo), $seed);
+    }
+}
+
+// One of Austin's moonlight towers: a thin guyed lattice with its ring of lamps, standing at $x
+// with its foot at $base and $ht tall.
+function ig_night_moontower($big, $k, $top, $x, $base, $ht) {
+    $col = fn($rgb, $a = 1.0) => imagecolorallocatealpha($big, ($rgb >> 16) & 255, ($rgb >> 8) & 255, $rgb & 255, 127 - (int) round(127 * $a));
+    $line = function ($x1, $y1, $x2, $y2, $w, $c) use ($big, $k, $top) {
+        imagesetthickness($big, max(1, (int) round($w * $k)));
+        imageline($big, (int) round($x1 * $k), (int) round(($y1 - $top) * $k), (int) round($x2 * $k), (int) round(($y2 - $top) * $k), $c);
+        imagesetthickness($big, 1);
+    };
+    $oval = function ($cx, $cy, $w, $h, $c) use ($big, $k, $top) { imagefilledellipse($big, (int) round($cx * $k), (int) round(($cy - $top) * $k), (int) round($w * $k), (int) round($h * $k), $c); };
+    $head = $base - $ht; $S = $ht / 114;                                        // drawn for 114, scaled to $ht
+    for ($i = 10; $i >= 1; $i--) $oval($x, $head, 8 * $S * $i, 5.4 * $S * $i, $col(0xB9D2F2, 0.022));       // the "moonlight"
+    $steel = $col(0x8C8A8C); $wire = $col(0x8C8A8C, 0.34);
+    foreach ([-38 * $S, 38 * $S] as $dx) $line($x, $head + 30 * $S, $x + $dx, $base, 0.8, $wire);
+    $half = fn($t) => $S * (2.6 + 5.0 * $t);                                          // half-width, $t from the head down
+    $line($x - $half(0), $head + 4 * $S, $x - $half(1), $base, 1.3, $steel);
+    $line($x + $half(0), $head + 4 * $S, $x + $half(1), $base, 1.3, $steel);
+    $n = max(4, (int) ($ht / 8));
+    for ($i = 0; $i < $n; $i++) {
+        $t0 = $i / $n; $t1 = ($i + 1) / $n; $y0 = $head + 4 * $S + ($base - $head - 4 * $S) * $t0; $y1 = $head + 4 * $S + ($base - $head - 4 * $S) * $t1; $s = $i % 2 ? 1 : -1;
+        $line($x - $s * $half($t0), $y0, $x + $s * $half($t1), $y1, 0.8, $steel);
+        $line($x - $half($t1), $y1, $x + $half($t1), $y1, 0.7, $steel);
+    }
+    $line($x - 15 * $S, $head + 3 * $S, $x + 15 * $S, $head + 3 * $S, 1.3, $steel);
+    $line($x - 15 * $S, $head + 3 * $S, $x, $head - 7 * $S, 0.8, $steel); $line($x + 15 * $S, $head + 3 * $S, $x, $head - 7 * $S, 0.8, $steel);
+    foreach ([[-15, 4.5], [-9, 6.2], [-3.2, 7.2], [3.2, 7.2], [9, 6.2], [15, 4.5]] as [$dx, $dy]) {
+        $oval($x + $dx * $S, $head + $dy * $S, 8.5 * $S, 8.5 * $S, $col(0xCFE2FF, 0.28));
+        $oval($x + $dx * $S, $head + $dy * $S, max(2.6, 4.0 * $S), max(2.6, 4.0 * $S), $col(0xF4F9FF));
+    }
+}
+
+// The ridge the camera looks over: the town's low glow with Austin standing in it, a moonlight
+// tower, then cedar and live oak against it all. It does not move, so it is painted once.
+function ig_night_ridge($im) {
+    static $sheet = null;
+    $top = 1100; $H = 1350 - $top;
+    if ($sheet === null) {
+        $k = 3; $W = 1080;
+        $big = imagecreatetruecolor($W * $k, $H * $k); imagesavealpha($big, true); imagealphablending($big, false);
+        imagefill($big, 0, 0, imagecolorallocatealpha($big, 0x07, 0x05, 0x04, 127));
+        imagealphablending($big, true);
+        for ($y = 1150; $y < 1350; $y += 1) {                            // the glow, warmest at the skyline
+            $a = 0.30 * pow(min(1.0, ($y - 1150) / 170), 2.2);
+            imagefilledrectangle($big, 0, ($y - $top) * $k, $W * $k, ($y - $top + 1) * $k - 1, imagecolorallocatealpha($big, 0xB3, 0x4E, 0x1E, 127 - (int) round(127 * $a)));
+        }
+        ig_night_austin($big, $k, $top);
+        $black = imagecolorallocate($big, 0x08, 0x06, 0x05);
+        $line = fn($x) => 1322 - 30 * ig_rain_smooth(($x - 500) / 420) + 4 * sin($x / 61) + 2.5 * sin($x / 19 + 2);
+        ig_night_moontower($big, $k, $top, 874, $line(874) + 6, 76);
+        $pts = [0, $H * $k];
+        for ($x = 0; $x <= $W; $x += 6) { $pts[] = $x * $k; $pts[] = (int) (($line($x) - $top) * $k); }
+        $pts[] = $W * $k; $pts[] = $H * $k;
+        imagefilledpolygon($big, $pts, $black);
+        $tuft = function ($cx, $cy, $rx, $ry, $seed) use ($big, $black, $k, $top) {       // a ragged mass of foliage
+            $p = [];
+            for ($i = 0; $i < 46; $i++) {
+                $a = 2 * M_PI * $i / 46; $j = 0.72 + 0.44 * ig_rain_hash($i, $seed) + ($i % 2 ? 0.10 : -0.08);
+                $p[] = (int) (($cx + $rx * $j * cos($a)) * $k); $p[] = (int) (($cy - $top + $ry * $j * sin($a)) * $k);
+            }
+            imagefilledpolygon($big, $p, $black);
+        };
+        // cedars: narrow, pointed, heaped up in tiers
+        foreach ([[96, 24, 10], [142, 15, 8], [590, 11, 9], [682, 9, 8], [842, 38, 16], [868, 44, 18], [915, 112, 30], [962, 80, 24], [1004, 58, 20], [752, 20, 9]] as $n => [$x, $ht, $wd]) {
+            $base = $line($x) + 5;
+            for ($t = 0; $t < 5; $t++) $tuft($x + 4 * (ig_rain_hash($t, $n + 3) - 0.5), $base - $ht * (0.12 + 0.19 * $t), $wd * (1.05 - 0.19 * $t), $ht * 0.16, $n * 7 + $t);
+        }
+        // a live oak: wide and low
+        $tuft(792, $line(792) - 28, 42, 19, 91); $tuft(764, $line(764) - 18, 28, 14, 92); $tuft(825, $line(825) - 17, 30, 14, 93);
+        imagefilledrectangle($big, 790 * $k, (int) (($line(792) - 20 - $top) * $k), 797 * $k, (int) (($line(792) + 6 - $top) * $k), $black);
+        $sheet = imagecreatetruecolor($W, $H); imagesavealpha($sheet, true); imagealphablending($sheet, false);
+        imagecopyresampled($sheet, $big, 0, 0, 0, 0, $W, $H, $W * $k, $H * $k);
+        imagedestroy($big);
+    }
+    imagecopy($im, $sheet, 0, $top, 0, 0, 1080, $H);
+}
+
+// The whole night, over whatever is on the page already.
+function ig_night_scene($im, $u, array $o = []) {
+    $o += ['pole' => [806, 192], 'count' => 920, 'meteors' => true];
+    ig_night_stars($im, $u, $o);
+    if ($o['meteors']) ig_night_geminids($im, $u);
+    ig_night_ridge($im);
+}
+
 // A darkroom at safelight — near-black and warm rather than neon's cool
 // purple-black, sprocket-hole filmstrip edges instead of a bordering frame,
 // a stencilled title face like a film can's own lettering, and everything
@@ -4759,16 +5028,34 @@ function ig_build_list_page_darkroom(array $films, $date, $moreCount = 0, $anim 
     $stripe      = ig_hex($im, '#191209');
 
     imagefill($im, 0, 0, $bg);
+
+    $margin = 100;
+    $dec = ig_december($date);
+
+    // December: the zebra stripes go down first, then the night sky over them, and all that is
+    // written goes on top of both.
+    if ($dec) {
+        $g = ig_list_row_geometry(min(count($films), 10));
+        foreach (array_slice($films, 0, 10) as $i => $_) {
+            if ($i % 2 === 1) { $sy = 301 + $i * $g['rowHeight']; imagefilledrectangle($im, $margin, $sy - 15, $w - $margin, $sy + $g['rowHeight'] - 15, $stripe); }
+        }
+        ig_night_scene($im, $anim !== null ? ($anim['frame'] % $anim['frames']) / $anim['frames'] : IG_NIGHT_STILL);
+    }
+
     ig_sprocket_edge($im, 0, $h, 56, $strip, $bg);
     ig_sprocket_edge($im, $w - 56, $h, 56, $strip, $bg);
 
-    $margin = 100;
+    if ($dec) {
+        ig_cold_halo($im, 28, $margin, 110, IG_FONT_DARKROOM_TITLE, 'CINEMA, TX', $bg);
+        ig_cold_halo($im, 24, $margin, 175, IG_FONT_BODY, strtoupper("Today's Reel"), $bg);
+        ig_cold_halo($im, 44, $margin, 225, IG_FONT_DARKROOM_TITLE, date('l, F j', $date), $bg, 5);
+    }
 
     imagettftext($im, 28, 0, $margin, 110, $ink, IG_FONT_DARKROOM_TITLE, 'CINEMA, TX');
     $stampBox = imagettfbbox(28, 0, IG_FONT_DARKROOM_TITLE, 'CINEMA, TX');
     imagefilledrectangle($im, $margin, 122, $margin + ($stampBox[2] - $stampBox[0]), 124, $amber);
 
-    ig_leader_mark($im, $w - $margin - 30, 70, 28, $amber);
+    if (!$dec) ig_leader_mark($im, $w - $margin - 30, 70, 28, $amber);   // December: the pole star has the corner
 
     // October: spirit photography. Prints pile up in the header's empty right
     // side, each landing on the last at its own angle, and slit-eyed pairs watch
@@ -4870,7 +5157,7 @@ function ig_build_list_page_darkroom(array $films, $date, $moreCount = 0, $anim 
     foreach ($rows as $i => $film) {
         // Zebra banding, same technique as every other theme — a strip a
         // couple RGB points off the background, behind every other row.
-        if ($i % 2 === 1) {
+        if (!$dec && $i % 2 === 1) {
             imagefilledrectangle($im, $margin, $y - 15, $w - $margin, $y + $rowHeight - 15, $stripe);
         }
 
@@ -4888,8 +5175,6 @@ function ig_build_list_page_darkroom(array $films, $date, $moreCount = 0, $anim 
         }
 
         $title = ig_fit_text(mb_strtoupper($film['title']), IG_FONT_DARKROOM_TITLE, $geo['titleSize'], $textMaxWidth - ig_print_tag_reserve($film, $geo['titleSize']));
-        imagettftext($im, $geo['titleSize'], 0, $textX, $y + $geo['titleOffsetY'], $amber, IG_FONT_DARKROOM_TITLE, $title);
-        ig_format_tag_title($im, $film, $textX, $y + $geo['titleOffsetY'], $geo['titleSize'], $title, IG_FONT_DARKROOM_TITLE);
 
         // Flick Clique names the monthly series, not a place — same reasoning
         // as the website's own poster card (list/index.php): the location is
@@ -4900,11 +5185,19 @@ function ig_build_list_page_darkroom(array $films, $date, $moreCount = 0, $anim 
             ? $film['location']
             : ($film['location'] ? "{$film['venue']} — {$film['location']}" : $film['venue']);
         if ($film['director']) $venue .= '  ·  dir. ' . $film['director'];
-        $meta  = ig_fit_text($venue, IG_FONT_BODY, $geo['metaSize'], $textMaxWidth);
-        imagettftext($im, $geo['metaSize'], 0, $textX, $y + $geo['metaOffsetY'], $muted, IG_FONT_BODY, $meta);
-
+        $meta = ig_fit_text($venue, IG_FONT_BODY, $geo['metaSize'], $textMaxWidth);
         $time = ig_fit_text(ig_format_times($film['timestamps'] ?? [$film['timestamp']]), IG_FONT_BODY, $geo['metaSize'], $textMaxWidth);
-        imagettftext($im, $geo['metaSize'], 0, $textX, $y + $geo['timeOffsetY'], $rust, IG_FONT_BODY, $time);
+
+        if ($dec) {   // a margin of the row's own dark about the type, every line's before any of it
+            $ground = $i % 2 === 1 ? $stripe : $bg;
+            ig_cold_halo($im, $geo['titleSize'], $textX, $y + $geo['titleOffsetY'], IG_FONT_DARKROOM_TITLE, $title, $ground);
+            ig_cold_halo($im, $geo['metaSize'], $textX, $y + $geo['metaOffsetY'], IG_FONT_BODY, $meta, $ground);
+            ig_cold_halo($im, $geo['metaSize'], $textX, $y + $geo['timeOffsetY'], IG_FONT_BODY, $time, $ground);
+        }
+        imagettftext($im, $geo['titleSize'], 0, $textX, $y + $geo['titleOffsetY'], $amber, IG_FONT_DARKROOM_TITLE, $title);
+        ig_format_tag_title($im, $film, $textX, $y + $geo['titleOffsetY'], $geo['titleSize'], $title, IG_FONT_DARKROOM_TITLE);
+        imagettftext($im, $geo['metaSize'], 0, $textX, $y + $geo['metaOffsetY'], $dec ? ig_hex($im, '#A89A89') : $muted, IG_FONT_BODY, $meta);
+        imagettftext($im, $geo['metaSize'], 0, $textX, $y + $geo['timeOffsetY'], $dec ? ig_hex($im, '#D4552F') : $rust, IG_FONT_BODY, $time);
 
         $y += $rowHeight;
         if ($i < $lastIndex) {
@@ -4917,6 +5210,7 @@ function ig_build_list_page_darkroom(array $films, $date, $moreCount = 0, $anim 
         $label = "+{$totalMore} MORE";
         $midY  = $y + (int) round(($footerY - 30 - $y) / 2);
         $textY = $midY + 8;
+        if ($dec) ig_cold_halo($im, 28, $margin, $textY, IG_FONT_BODY, $label, $bg, 4);
         imagettftext($im, 28, 0, $margin, $textY, $amber, IG_FONT_BODY, $label);
         if ($moreCount > 0) {
             $box = imagettfbbox(28, 0, IG_FONT_BODY, $label);
@@ -4926,7 +5220,7 @@ function ig_build_list_page_darkroom(array $films, $date, $moreCount = 0, $anim 
         }
     }
 
-    imagettftext($im, 22, 0, $margin, $footerY, $muted, IG_FONT_BODY, 'Full schedule at cinematx.net');
+    imagettftext($im, 22, 0, $margin, $footerY, $dec ? ig_hex($im, '#A89A89') : $muted, IG_FONT_BODY, 'Full schedule at cinematx.net');
 
     if ($season) {
         ig_darkroom_reel($im, 600, 1226, 980, 1304, $reelP, $nov);
@@ -6718,6 +7012,151 @@ function ig_build_feature_page_terminal(array $film, $date) {
     return $im;
 }
 
+// December's darkroom spotlight, laid out like Paper's: the day, the title, who made it, the whole
+// poster with the times and place beside it, the synopsis at the foot; behind it all the same night,
+// held still with one meteor in it, over the same ridge.
+function ig_build_feature_page_darkroom_night(array $film, $date) {
+    $w = 1080;
+    $h = 1350;
+    $im = imagecreatetruecolor($w, $h);
+    imagealphablending($im, true);
+
+    $bg          = ig_hex($im, '#120D0A');
+    $strip       = ig_hex($im, '#1D1611');
+    $ink         = ig_hex($im, '#F0E6D8');
+    $amber       = ig_hex($im, '#E08A3E');
+    $rust        = ig_hex($im, '#D4552F');
+    $muted       = ig_hex($im, '#A89A89');
+    $divider     = ig_hex($im, '#6E2A18');
+    $placeholder = ig_hex($im, '#241C15');
+    $amberGlow   = imagecolorallocatealpha($im, 0xE0, 0x8A, 0x3E, 105);
+
+    imagefill($im, 0, 0, $bg);
+    $seed = crc32((string) $film['title']);
+    // each film's page catches the stars at its own moment
+    $u = ($seed % 997) / 997;
+    ig_night_scene($im, $u, ['pole' => [906, 132], 'meteors' => false]);
+    ig_night_meteor($im, 560 + $seed % 90, 96, 17, 230, 0.58, 0.75);
+    ig_sprocket_edge($im, 0, $h, 56, $strip, $bg);
+    ig_sprocket_edge($im, $w - 56, $h, 56, $strip, $bg);
+
+    $margin = 100;
+    $maxW = $w - $margin * 2;
+    $width = function ($text, $font, $size) { $b = imagettfbbox($size, 0, $font, $text); return $b[2] - $b[0]; };
+    $say = function ($size, $x, $y, $col, $font, $text, $r = 3) use ($im, $bg) {
+        ig_cold_halo($im, $size, $x, $y, $font, $text, $bg, $r);
+        imagettftext($im, $size, 0, $x, $y, $col, $font, $text);
+    };
+
+    $say(26, $margin, 90, $ink, IG_FONT_DARKROOM_TITLE, 'CINEMA, TX');
+    imagefilledrectangle($im, $margin, 101, $margin + $width('CINEMA, TX', IG_FONT_DARKROOM_TITLE, 26), 103, $amber);
+    $say(24, $margin, 150, $amber, IG_FONT_BODY, "TODAY'S REEL");
+    $say(22, $margin, 188, $muted, IG_FONT_BODY, date('l, F j', $date));
+
+    $titleFit = ig_fit_title_wrapped(mb_strtoupper($film['title']), IG_FONT_DARKROOM_TITLE, 54, $maxW - ig_print_tag_reserve($film, 54), 2, 76, 36);
+    $y = 232 + (int) round($titleFit['size'] * 1.05);
+    foreach ($titleFit['lines'] as $i => $line) {
+        if ($i > 0) $y += $titleFit['lineHeight'];
+        ig_cold_halo($im, $titleFit['size'], $margin, $y, IG_FONT_DARKROOM_TITLE, $line, $bg, 5);
+        ig_neon_text($im, $titleFit['size'], $margin, $y, IG_FONT_DARKROOM_TITLE, $line, $ink, $amberGlow);
+        if ($i === count($titleFit['lines']) - 1) ig_format_tag_title($im, $film, $margin, $y, $titleFit['size'], $line, IG_FONT_DARKROOM_TITLE, 'top');
+    }
+
+    $director = !empty($film['director']) ? 'Directed by ' . $film['director'] : '';
+    $facts = [];
+    if (!empty($film['year']))    $facts[] = $film['year'];
+    if (!empty($film['runtime'])) $facts[] = round($film['runtime']) . ' min';
+    if (!empty($film['genres']))  $facts[] = $film['genres'];
+    $factLine = implode('   ·   ', $facts);
+    $one = implode('   ·   ', array_filter([$director, $factLine]));
+    $metaLines = [];
+    if ($one !== '') $metaLines = $width($one, IG_FONT_BODY, 24) <= $maxW ? [$one] : array_values(array_filter([$director, $factLine]));
+    $y += 18;
+    foreach ($metaLines as $line) {
+        $y += 38;
+        $say(24, $margin, $y, $muted, IG_FONT_BODY, ig_fit_text($line, IG_FONT_BODY, 24, $maxW));
+    }
+    $y += 26;
+    ig_dashed_line($im, $margin, $w - $margin, $y, $divider, 12, 8);
+    $top = $y + 36;
+
+    $synSize = 24; $synStep = 38; $synLast = 1168;
+    $syn = !empty($film['overview']) ? ig_wrap_lines($film['overview'], IG_FONT_BODY, $synSize, $maxW, 5) : [];
+    $synFirst = $syn ? $synLast - (count($syn) - 1) * $synStep : $synLast + 50;
+    $synRule = $synFirst - 54;
+    $room = $synRule - 32 - $top;
+
+    $url     = ig_hero_url($film['poster'] ?? null);
+    $wide    = ig_paper_poster_aspect($url) > 1.15;
+    $times   = array_values(array_filter($film['timestamps'] ?? [$film['timestamp'] ?? null]));
+    $label   = strtoupper(date('D · M j', $date));
+    $venue   = (string) ($film['venue'] ?? '');
+    $where   = (string) ($film['location'] ?? '');
+    $billing = (string) ($film['billing'] ?? '');
+
+    $column = function ($x, $cw, $cy, $dry = false) use ($times, $label, $venue, $where, $billing, $say, $rust, $amber, $muted) {
+        $put = function ($size, $px, $py, $col, $font, $text) use ($say, $dry) { if (!$dry) $say($size, $px, $py, $col, $font, $text); };
+        $cy += 24;
+        $put(21, $x, $cy, $muted, IG_FONT_BODY, $label);
+        $n = count($times);
+        $two = $n > 5;
+        $size = $two ? 28 : ($n > 3 ? 36 : 46);
+        $step = (int) round($size * 1.5);
+        $cy += 8;
+        foreach ($times as $i => $ts) {
+            if (!$two || $i % 2 === 0) $cy += $step;
+            $put($size, $x + ($two && $i % 2 ? (int) ($cw / 2) : 0), $cy, $rust, IG_FONT_DARKROOM_TITLE, date('g:i A', $ts));
+        }
+        $cy += 14;
+        if ($venue !== '') foreach (ig_wrap_lines($venue, IG_FONT_BODY, 26, $cw, 3) as $ln) { $cy += 40; $put(26, $x, $cy, $rust, IG_FONT_BODY, $ln); }
+        if ($where !== '') foreach (ig_wrap_lines($where, IG_FONT_BODY, 21, $cw, 2) as $ln) { $cy += 34; $put(21, $x, $cy, $muted, IG_FONT_BODY, $ln); }
+        if ($billing !== '') { $cy += 6; foreach (ig_wrap_lines($billing, IG_FONT_BODY, 20, $cw, 3) as $ln) { $cy += 32; $put(20, $x, $cy, $amber, IG_FONT_BODY, $ln); } }
+        return $cy;
+    };
+
+    // The picture, as a print: a thin amber edge.
+    $picture = function ($px, $py, $pw, $ph, $fit) use ($im, $film, $placeholder, $muted, $amber, $width) {
+        $solid = !$fit || ig_paper_opaque($fit[0]);
+        if ($fit) { imagecopy($im, $fit[0], $px, $py, 0, 0, $pw, $ph); imagedestroy($fit[0]); }
+        else {
+            imagefilledrectangle($im, $px, $py, $px + $pw, $py + $ph, $placeholder);
+            $c = mb_strtoupper(mb_substr($film['title'], 0, 1));
+            imagettftext($im, 110, 0, (int) ($px + ($pw - $width($c, IG_FONT_DARKROOM_TITLE, 110)) / 2), (int) ($py + $ph / 2 + 40), $muted, IG_FONT_DARKROOM_TITLE, $c);
+        }
+        if ($solid) { imagesetthickness($im, 2); imagerectangle($im, $px - 4, $py - 4, $px + $pw + 3, $py + $ph + 3, $amber); imagesetthickness($im, 1); }
+    };
+
+    $bottom = $top;
+    if (!$wide) {
+        $maxH = max(300, min(640, $room));
+        $fit = ig_paper_poster_fit($url, 430, $maxH);
+        [$pw, $ph] = $fit ? [$fit[1], $fit[2]] : [(int) round($maxH * 2 / 3), $maxH];
+        $picture($margin + 4, $top, $pw, $ph, $fit);
+        $cx = $margin + $pw + 52;
+        $bottom = max($top + $ph, $column($cx, $w - $margin - $cx, $top - 6));
+    } else {
+        $tall = $column(0, 400, 0, true);
+        $fit = ig_paper_poster_fit($url, $maxW, max(240, min(500, $room - $tall - 20)));
+        [$pw, $ph] = $fit ? [$fit[1], $fit[2]] : [$maxW, 320];
+        $picture($margin + (int) (($maxW - $pw) / 2), $top, $pw, $ph, $fit);
+        $bottom = $column($margin, 520, $top + $ph + 24);
+    }
+
+    if ($syn) {
+        $r = min($synRule, $bottom + 34);
+        ig_dashed_line($im, $margin, $w - $margin, $r, $divider, 12, 8);
+        $sy = $r + 54;
+        foreach ($syn as $line) {
+            $say($synSize, $margin, $sy, $ink, IG_FONT_BODY, $line);
+            $sy += $synStep;
+        }
+    }
+
+    imagettftext($im, 22, 0, $margin, $h - 60, $muted, IG_FONT_BODY, 'Full schedule at cinematx.net');
+
+    return $im;
+}
+
 // One film's frame under the safelight — full-bleed hero (same as Paper/
 // Zine/Newsprint/Neon, unlike Terminal's bottom-anchored band), sprocket
 // edges running the full height on top of everything including the hero,
@@ -6725,6 +7164,7 @@ function ig_build_feature_page_terminal(array $film, $date) {
 // reads as software chrome, a bordered stamp reads as something pressed
 // onto a workprint can.
 function ig_build_feature_page_darkroom(array $film, $date) {
+    if (ig_december($date)) return ig_build_feature_page_darkroom_night($film, $date);
     $w = 1080;
     $h = 1350;
     $im = imagecreatetruecolor($w, $h);
@@ -7306,8 +7746,8 @@ function ig_plan_pages(array $films, $date, array $compose) {
 
     $plan     = [];
     $consumed = 0;
-    // Paper, and December's Neon and Newsprint, pack the first list page full; the other themes share the films out evenly.
-    foreach (ig_paginate($films, $maxPerPage, $theme === 'paper' || (in_array($theme, ['neon', 'newsprint'], true) && ig_december($date))) as $page) {
+    // Paper, and December's Neon, Newsprint and Darkroom, pack the first list page full; the other themes share the films out evenly.
+    foreach (ig_paginate($films, $maxPerPage, $theme === 'paper' || (in_array($theme, ['neon', 'newsprint', 'darkroom'], true) && ig_december($date))) as $page) {
         $consumed += count($page);
         $moreCount = count($films) - $consumed; // 0 on the last list page
         $plan[]    = ['type' => 'list', 'films' => $page, 'moreCount' => $moreCount, 'theme' => $theme];

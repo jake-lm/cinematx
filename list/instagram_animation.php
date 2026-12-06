@@ -45,6 +45,7 @@ const IG_VIDEO_POLL_SLEEP    = 5;
 function ig_anim_frames($theme, $date = null) {
     if ($theme === 'neon' && $date !== null && ig_december($date)) return 3 * IG_ANIM_FRAMES;  // December's rain, and one cool front through it: 24s
     if ($theme === 'newsprint' && $date !== null && ig_december($date)) return 6 * IG_ANIM_FRAMES;  // December's vein of bats, and four gusts of wind: 48s
+    if ($theme === 'darkroom' && $date !== null && ig_december($date)) return 6 * IG_ANIM_FRAMES;  // December's long exposure of the night sky: 48s
     if ($theme === 'paper') return 3 * IG_ANIM_FRAMES;         // the widow's long drop and climb: 24s
     if ($theme === 'marquee') return 4 * IG_ANIM_FRAMES;       // a breeze with two gusts, and the time for its leaves to fall right across the page: 32s
     if ($theme === 'newsprint') return 4 * IG_ANIM_FRAMES;  // small groups of bats drifting behind the list: 32s
