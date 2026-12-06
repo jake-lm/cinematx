@@ -2252,7 +2252,7 @@ function ig_november($date) {
 }
 
 // December: winter and the holidays, theme by theme, on the same terms as November.
-const IG_DECEMBER_ANIMATED = ['paper', 'neon'];
+const IG_DECEMBER_ANIMATED = ['paper', 'neon', 'newsprint'];
 function ig_december($date) {
     return (int) date('n', $date) === 12;
 }
@@ -3708,6 +3708,269 @@ function ig_news_bat_flow($im, $w, $anim, $color) {
     }
 }
 
+// ── December's newsprint: the clear, cool day behind the front ───────────────
+// A woodcut sun in the header, the bats pouring across behind the list in one long vein, as they come
+// out from under the Congress Avenue bridge, and a few leaves on the wind, all travelling left to
+// right. Everything is a function of $u, how far through the 48-second loop (0..1), and closes on
+// itself: four gusts, unevenly spaced.
+
+const IG_COLD_LOOP = 48.0;
+const IG_COLD_STILL = 0.20;
+const IG_COLD_GUSTS = [6.0, 16.0, 29.5, 40.5];
+
+function ig_cold_gust($u) {
+    $t = $u * IG_COLD_LOOP; $v = 0.0;
+    foreach (IG_COLD_GUSTS as $at) {
+        $a = fmod($t - $at + IG_COLD_LOOP, IG_COLD_LOOP);
+        $v = max($v, ig_rain_smooth($a / 0.9) * (1 - ig_rain_smooth(($a - 2.0) / 2.4)));
+    }
+    return $v;
+}
+
+// A drawing made at four times the size on its own clear sheet and scaled down onto the page, for
+// the clean edge of a cut block. $draw gets ($poly, $disc), both working in page pixels about
+// ($cx, $cy).
+function ig_cold_block($im, $cx, $cy, $half, callable $draw) {
+    $k = 4; $S = $half * 2 * $k; $ix = (int) floor($cx); $iy = (int) floor($cy);
+    $T = imagecreatetruecolor($S, $S); imagesavealpha($T, true); imagealphablending($T, false);
+    imagefill($T, 0, 0, imagecolorallocatealpha($T, 0, 0, 0, 127));
+    $X = fn($x) => (int) round(($half + $cx - $ix + $x) * $k);
+    $Y = fn($y) => (int) round(($half + $cy - $iy + $y) * $k);
+    $poly = function (array $pts, $hex) use ($T, $X, $Y) {
+        $o = []; foreach ($pts as [$x, $y]) { $o[] = $X($x); $o[] = $Y($y); }
+        imagefilledpolygon($T, $o, ig_hex($T, $hex));
+    };
+    $disc = function ($x, $y, $rx, $ry, $hex) use ($T, $X, $Y, $k) {
+        imagefilledellipse($T, $X($x), $Y($y), (int) round(2 * $rx * $k), (int) round(2 * $ry * $k), ig_hex($T, $hex));
+    };
+    $draw($poly, $disc);
+    imagealphablending($im, true);
+    imagecopyresampled($im, $T, $ix - $half, $iy - $half, 0, 0, $half * 2, $half * 2, $S, $S);
+    imagedestroy($T);
+}
+
+// A stroke from one point to another, $w0 wide at the start and $w1 at the end.
+function ig_cold_stroke(callable $poly, $x1, $y1, $x2, $y2, $w0, $w1, $hex) {
+    $l = max(1e-6, hypot($x2 - $x1, $y2 - $y1)); $nx = -($y2 - $y1) / $l / 2; $ny = ($x2 - $x1) / $l / 2;
+    $poly([[$x1 + $nx * $w0, $y1 + $ny * $w0], [$x2 + $nx * $w1, $y2 + $ny * $w1], [$x2 - $nx * $w1, $y2 - $ny * $w1], [$x1 - $nx * $w0, $y1 - $ny * $w0]], $hex);
+}
+
+// The sun, as a spot-colour block under an ink engraving, a shade out of register: a disc shaded
+// by curved lines toward its lower right, and rays, long in ink and short in colour, turning slowly.
+function ig_cold_sun($im, $cx, $cy, $r, $u) {
+    $k = $r / 34; $half = (int) ceil(70 * $k);
+    ig_cold_block($im, $cx, $cy, $half, function ($poly, $disc) use ($r, $k, $u) {
+        $turn = 2 * M_PI * 6 * $u / 8; $breath = sin(2 * M_PI * 12 * $u);
+        for ($i = 0; $i < 16; $i++) {
+            $a = $turn + $i * M_PI / 8; $long = $i % 2 === 0;
+            $r0 = $r + 7 * $k; $r1 = $r + ($long ? 28 + 3 * $breath : 21 - 3 * $breath) * $k;
+            ig_cold_stroke($poly, $r0 * cos($a), $r0 * sin($a), $r1 * cos($a), $r1 * sin($a), ($long ? 7 : 9) * $k, 0.6 * $k, $long ? '#1C1B19' : '#DC9A26');
+        }
+        $disc(3.5 * $k, 3 * $k, $r, $r, '#E8AE3A');
+        // the keyline
+        for ($i = 0; $i < 60; $i++) {
+            $a = $i * M_PI / 30; $b = ($i + 1) * M_PI / 30;
+            ig_cold_stroke($poly, $r * cos($a), $r * sin($a), $r * cos($b), $r * sin($b), 2.4 * $k, 2.4 * $k, '#1C1B19');
+        }
+        // the shading: arcs hugging the lower right, heaviest at the rim
+        foreach ([[0.82, -14, 106, 2.8], [0.63, -2, 94, 2.1], [0.44, 14, 78, 1.5]] as [$f, $from, $to, $wt]) {
+            for ($d = $from; $d < $to; $d += 6) {
+                $a = deg2rad($d); $b = deg2rad($d + 6); $fat = sin(M_PI * ($d - $from + 3) / ($to - $from));
+                ig_cold_stroke($poly, $f * $r * cos($a), $f * $r * sin($a), $f * $r * cos($b), $f * $r * sin($b), $wt * $k * $fat, $wt * $k * $fat, '#1C1B19');
+            }
+        }
+    });
+}
+
+// One bat of the vein, October's silhouette (see ig_bat_silhouette()) cut clean on a clear sheet of
+// its own: $size px from the middle to a wing tip, $flap from 1 (wings raised) to -1 (lowered),
+// $tilt its bank. Kept once drawn, for a frame holds hundreds of them.
+function ig_cold_bat_sprite($size, $flap, $tilt, $hex, $hx = 0, $hy = 0) {
+    static $made = [];
+    $key = "$size/$flap/$tilt/$hex/$hx$hy";
+    if (isset($made[$key])) return $made[$key];
+    $k = 4; $half = (int) ceil(1.35 * $size) + 2; $S = $half * 2 * $k;
+    [$r, $g, $b] = sscanf($hex, '#%02x%02x%02x');
+    $big = imagecreatetruecolor($S, $S); imagesavealpha($big, true); imagealphablending($big, false);
+    imagefill($big, 0, 0, imagecolorallocatealpha($big, $r, $g, $b, 127));
+    $ink = imagecolorallocate($big, $r, $g, $b);
+    $poly = function (array $pts) use ($big, $ink, $size, $tilt, $half, $k, $hx, $hy) {
+        $o = [];
+        foreach ($pts as [$px, $py]) {
+            $o[] = (int) round(($half + $hx / 2 + ($px * cos($tilt) - $py * sin($tilt)) * $size) * $k);
+            $o[] = (int) round(($half + $hy / 2 + ($px * sin($tilt) + $py * cos($tilt)) * $size) * $k);
+        }
+        imagefilledpolygon($big, $o, $ink);
+    };
+    $wing = [[0.10, -0.12], [0.55, -0.44], [1.04, -0.30], [0.86, 0.02], [0.76, 0.28], [0.55, 0.08], [0.35, 0.34], [0.12, 0.18]];
+    foreach ([1, -1] as $m) {
+        $poly(array_map(fn($q) => [$m * $q[0], $q[1] - $flap * $q[0] * 0.75], $wing));
+        $poly([[$m * 0.12, -0.12], [$m * 0.11, -0.38], [0, -0.16]]);                        // the ear
+    }
+    $body = [];
+    for ($i = 0; $i < 12; $i++) $body[] = [0.17 * cos($i * M_PI / 6), 0.27 * sin($i * M_PI / 6)];
+    $poly($body);
+    $small = imagecreatetruecolor($half * 2, $half * 2); imagesavealpha($small, true); imagealphablending($small, false);
+    imagecopyresampled($small, $big, 0, 0, 0, 0, $half * 2, $half * 2, $S, $S);
+    imagedestroy($big);
+    return $made[$key] = [$small, $half];
+}
+
+// The vein, seen from a long way off: a thousand and more small bats strung along a winding course
+// from ($o['x0'], $o['y0']) to ($o['x1'], $o['y1']), which they take half the loop to travel, in
+// three depths of size and tone. The course meanders in waves of unlike lengths that drift
+// downstream more slowly than the bats do, so the bends slowly change shape; the vein swells and
+// pinches the same way, and gentle waves of crowding pass along it. Over the whole loop the ribbon
+// also rises and sags and its bends deepen and ease, so no two passes are quite alike. 'wind'
+// scales the meander, 'girth' the thickness, 'size' the bats, 'count' their number; 'thin' (0..1)
+// is how much of the upstream end tails away to nothing, for a vein that starts on the page. 'near'
+// is the few bats a little closer than the rest, just large enough to be read as bats, which take the same
+// course alongside the vein and so give the specks their name. Every term in $u turns a whole number
+// of times in the loop.
+const IG_COLD_NEAR = [
+    // [where along the course it starts, how far off the vein's heart (px, + is below), half-span, phase]
+    [0.03, -50, 15.0, 0.4], [0.17, 44, 12.5, 2.9], [0.24, 70, 10.5, 5.1], [0.44, -48, 15.5, 1.7],
+    [0.58, -72, 11.5, 4.2], [0.65, 52, 14.0, 0.9], [0.85, -44, 13.0, 3.5],
+];
+
+function ig_cold_bats($im, $u, array $o) {
+    $o += ['wind' => 1.0, 'girth' => 1.0, 'size' => 1.0, 'count' => 1.0, 'thin' => 0.0, 'near' => IG_COLD_NEAR];
+    $T = 2 * M_PI;
+    $gust = ig_cold_gust($u);
+    $course = function ($s) use ($o, $u, $T, $gust) {
+        $x = $o['x0'] + ($o['x1'] - $o['x0']) * $s;
+        $y = $o['y0'] + ($o['y1'] - $o['y0']) * pow(max(0.0, $s), 1.2);
+        $m = 66 * (1 + 0.22 * sin($T * $u + 1.3)) * sin($T * (1.15 * $s - 2 * $u) + 0.6)
+           + 31 * (1 + 0.30 * sin($T * 3 * $u + 0.4)) * sin($T * (2.45 * $s - 2 * $u) + 2.3)
+           + 9 * sin($T * (5.2 * $s - 4 * $u) + 4.4)
+           + 24 * sin($T * (0.7 * $s - $u) + 5.1)                                         // one long slow bend
+           + 28 * sin($T * $u + 2.0) * sin(M_PI * min(1.0, max(0.0, $s)));                // the ribbon rising and sagging
+        return [$x, $y + $m * $o['wind'] * (1 + 0.06 * $gust)];
+    };
+    $girth = function ($s) use ($o, $u, $T) {
+        $g = 1 + 0.50 * sin($T * (1.9 * $s - 2 * $u) + 1.1) + 0.32 * sin($T * (4.3 * $s - 4 * $u) + 3.0) + 0.12 * sin($T * (9.1 * $s - 8 * $u));
+        return 29 * $o['girth'] * max(0.2, $g) * (1 + 0.17 * sin($T * (1.1 * $s - 3 * $u) + 2.2));
+    };
+    // [how many, wing, colour, times down the course in a loop]
+    $ranks = [[860, 3.5, '#A29D8D', 2], [740, 4.5, '#79746A', 2], [230, 5.8, '#57534B', 2]];
+    imagealphablending($im, true);
+    foreach ($ranks as $r => [$count, $wing, $hex, $laps]) {
+        $count = (int) round($count * $o['count']);
+        for ($i = 0; $i < $count; $i++) {
+            $h = fn($salt) => ig_rain_hash($i + 1000 * $r, $salt);
+            $s = fmod(($i + 0.9 * $h(1)) / $count + $laps * $u, 1.0);
+            // crowding: waves that bunch the bats up and spread them out as they pass. Their three
+            // strengths must add to well under 1: near 1 the bats at a wave's front all land on one
+            // spot of the course, and past it they fold over each other, either way a hard bar across
+            // the vein. Each bat also feels the waves a little early or late, which softens the fronts.
+            $w = $s + 0.05 * ($h(14) - 0.5);
+            $s += 0.32 * sin($T * (3 * $w - 4 * $u)) / ($T * 3) + 0.15 * sin($T * (7 * $w - 10 * $u) + 2.0) / ($T * 7)
+                + 0.13 * sin($T * (2 * $w - 3 * $u) + 4.0) / ($T * 2);
+            if ($o['thin'] > 0 && $s < $o['thin'] && $h(9) > $s / $o['thin']) continue;
+            [$x, $y] = $course($s);
+            [$x2, $y2] = $course($s + 0.004);
+            $l = max(1e-6, hypot($x2 - $x, $y2 - $y)); $nx = -($y2 - $y) / $l; $ny = ($x2 - $x) / $l;
+            // where across the vein: thick at the heart, with a few strays well outside it
+            $q = ($h(2) + $h(3) + $h(4) - 1.5) / 1.1;
+            if ($h(5) < 0.04) $q *= 2.0;
+            $across = $girth($s) * ($q + 0.10 * sin($T * ((int) (4 + 6 * $h(6))) * $u + $T * $h(7)));
+            $along = 2.5 * sin($T * ((int) (2 + 6 * $h(8))) * $u + $T * $h(10));
+            $x += $nx * $across + ($x2 - $x) / $l * $along;
+            $y += $ny * $across + ($y2 - $y) / $l * $along;
+            if ($x < -30 || $x > 1110 || $y < -30 || $y > 1380) continue;
+            // nearer at the mouth of the vein, dwindling as it goes off
+            $size = max(2.5, round(2 * $wing * $o['size'] * (1.18 - 0.38 * min(1.0, max(0.0, $s))) * (0.86 + 0.28 * $h(11))) / 2);
+            $flap = round(2 * sin($T * 72 * $u + $T * $h(12))) / 2 * 0.55 + 0.08;
+            $tilt = round((0.55 * atan2($y2 - $course($s)[1], $x2 - $course($s)[0]) + 0.10 * ($h(13) - 0.5)) / 0.14) * 0.14;
+            $px = (int) round(2 * $x); $py = (int) round(2 * $y);
+            [$sprite, $half] = ig_cold_bat_sprite($size, round($flap, 2), round($tilt, 2), $hex, $px & 1, $py & 1);
+            imagecopy($im, $sprite, ($px >> 1) - $half, ($py >> 1) - $half, 0, 0, $half * 2, $half * 2);
+        }
+    }
+    // The near ones, in front of the vein: a shade darker, a wingbeat that can be watched, and, being
+    // closer, a quarter faster across the page than the rest. They go round a course a quarter
+    // longer than the vein's, the extra off the card, which gives that speed and still closes the loop.
+    foreach ($o['near'] as $i => [$s0, $off, $span, $ph]) {
+        $s = fmod(1.25 * ($s0 + 2 * $u), 1.25) + 0.009 * sin($T * (5 + 2 * ($i % 3)) * $u + $ph);
+        [$x, $y] = $course($s);
+        [$x2, $y2] = $course($s + 0.004);
+        $l = max(1e-6, hypot($x2 - $x, $y2 - $y)); $nx = -($y2 - $y) / $l; $ny = ($x2 - $x) / $l;
+        $across = $off + 10 * sin($T * (7 + $i % 4) * $u + 1.7 * $ph) * $o['girth'];
+        $x += $nx * $across; $y += $ny * $across;
+        if ($x < -45 || $x > 1125 || $y < -45 || $y > 1395) continue;
+        $size = round(2 * $span * (1.14 - 0.30 * min(1.0, max(0.0, $s)))) / 2;
+        $beat = sin($T * (88 + 4 * ($i % 4)) * $u + $ph);
+        $flap = round(6 * $beat) / 10 + 0.06;
+        $y -= 0.10 * $size * $beat;                                                     // the body lifts on the downstroke
+        $tilt = round((0.45 * atan2($y2 - $course($s)[1], $x2 - $course($s)[0]) + 0.10 * sin($T * 9 * $u + $ph)) / 0.07) * 0.07;
+        $px = (int) round(2 * $x); $py = (int) round(2 * $y);
+        [$sprite, $half] = ig_cold_bat_sprite($size, round($flap, 2), round($tilt, 2), '#534F46', $px & 1, $py & 1);
+        imagecopy($im, $sprite, ($px >> 1) - $half, ($py >> 1) - $half, 0, 0, $half * 2, $half * 2);
+    }
+}
+
+// One leaf, a block of colour with an ink keyline and midrib, $len px long, turned $rot, tipped
+// over by $flip (0..1: edge-on to full face).
+function ig_cold_leaf($im, $x, $y, $len, $rot, $flip, $c) {
+    static $palette = ['#D69A2C', '#B8652A', '#922E32', '#B49A3A', '#8F6A34'];
+    ig_cold_block($im, $x, $y, (int) ceil($len * 0.8) + 3, function ($poly) use ($len, $rot, $flip, $c, $palette) {
+        $at = fn($px, $py) => [$px * cos($rot) - $py * sin($rot), $px * sin($rot) + $py * cos($rot)];
+        $outline = function ($grow) use ($len, $flip, $at) {
+            $a = []; $b = [];
+            for ($i = 0; $i <= 14; $i++) {
+                $q = -1 + $i / 7;
+                $w = $len * 0.30 * pow(max(0.0, 1 - $q * $q), 0.72) * (0.22 + 0.78 * $flip) * (1 - 0.2 * $q);
+                $w += ($i % 2 && $i < 13 ? 0.025 * $len : 0);                       // the toothed edge
+                $px = $q * ($len / 2 + $grow);
+                $a[] = $at($px, -$w - $grow); $b[] = $at($px, $w + $grow);
+            }
+            return array_merge($a, array_reverse($b));
+        };
+        $stem = function ($x1, $x2, $t) use ($at, $poly) { [$a, $b] = $at($x1, 0); [$c2, $d] = $at($x2, 0); ig_cold_stroke($poly, $a, $b, $c2, $d, $t, $t * 0.6, '#3A342A'); };
+        $stem(-0.70 * $len, -0.4 * $len, 1.8);
+        $poly($outline(1.5), '#3A342A');
+        $poly($outline(0), $palette[$c % count($palette)]);
+        $stem(-0.48 * $len, 0.34 * $len, 1.3);
+    });
+}
+
+// Leaves off the north wind: they come in from the left with each gust, sinking all the way, and
+// leave by the right edge or the foot of the page.
+function ig_cold_leaves($im, $u) {
+    $now = $u * IG_COLD_LOOP; $dt = 1 / 24;
+    // [comes in at, height there, length, colour, speed it sinks at, sway, beats a second, spin, phase]
+    $leaves = [
+        [6.1, 300, 30, 0, 118, 24, 0.70,  1.8, 0.4], [6.6, 610, 25, 1, 146, 18, 0.92, -2.1, 2.1], [7.0, 190, 27, 3, 104, 30, 0.62,  1.2, 4.0], [7.6, 840, 32, 2, 130, 22, 0.80, -1.5, 5.2], [8.3, 430, 23, 4, 122, 32, 0.58, 0.9, 1.3],
+        [16.1, 520, 29, 1, 126, 28, 0.66, -1.0, 3.3], [16.5, 240, 26, 0, 112, 22, 0.84,  1.9, 0.9], [17.2, 720, 31, 3, 138, 28, 0.60, -1.3, 2.8], [17.7, 360, 24, 2, 150, 16, 1.00,  2.3, 4.6], [18.6, 930, 28, 0, 120, 26, 0.74, -1.2, 5.9],
+        [0.4, 260, 24, 4, 100, 36, 0.56,  0.8, 3.7], [12.2, 470, 26, 1, 108, 30, 0.68, -0.9, 1.8],
+        [29.6, 440, 27, 1, 122, 26, 0.74,  1.4, 2.5], [30.1, 220, 31, 0, 108, 30, 0.60, -1.7, 0.7], [30.8, 780, 24, 4, 142, 20, 0.90,  2.0, 3.9], [31.5, 350, 29, 2, 116, 28, 0.66, -1.1, 5.5],
+        [40.6, 660, 30, 3, 132, 24, 0.70, -1.5, 1.1], [41.0, 200, 25, 2, 104, 34, 0.58,  1.0, 4.4], [41.7, 500, 32, 0, 124, 22, 0.82,  1.7, 0.2], [42.3, 890, 26, 1, 138, 18, 0.94, -2.0, 2.9], [43.1, 320, 23, 3, 112, 30, 0.64,  0.9, 5.8],
+        [23.7, 560, 25, 2, 110, 32, 0.62,  1.1, 4.9], [36.2, 280, 28, 4, 102, 36, 0.54, -0.8, 1.6],
+    ];
+    foreach ($leaves as [$when, $y0, $len, $c, $sink, $sway, $beat, $spin, $ph]) {
+        $age = fmod($now - $when + IG_COLD_LOOP, IG_COLD_LOOP);
+        $px = -34.0; $py = (float) $y0; $vx = 90.0 + 220 * ig_cold_gust($when / IG_COLD_LOOP); $vy = -30.0; $gone = false;
+        for ($t = 0.0; $t < $age; $t += $dt) {
+            $wind = 62 + 290 * ig_cold_gust(fmod(($when + $t) / IG_COLD_LOOP, 1.0));
+            $vx += ($wind - $vx) * $dt / 0.7;
+            $vy += ($sink - $vy) * $dt / 0.65;
+            $px += $vx * $dt; $py += $vy * (1 + 0.5 * sin(4 * M_PI * $beat * $t + 2 * $ph)) * $dt;
+            if ($py > 1385 || $px > 1120) { $gone = true; break; }
+        }
+        if ($gone) continue;
+        $ramp = min(1.0, $age / 0.8);
+        $x = $px + $ramp * $sway * sin(2 * M_PI * $beat * $age + $ph);
+        $rot = $ph + $spin * $age + 0.7 * sin(2 * M_PI * $beat * $age + $ph);
+        ig_cold_leaf($im, $x, $py, $len, $rot, max(0.18, 1 - 0.75 * abs(sin(M_PI * $beat * 0.8 * $age + $ph))), $c);
+    }
+}
+
+// Type with a margin of the page's own colour about it, so that what passes behind stops short of
+// the letters.
+function ig_cold_halo($im, $size, $x, $y, $font, $text, $color, $r = 3) {
+    for ($i = 0; $i < 16; $i++) imagettftext($im, $size, 0, $x + (int) round($r * cos($i * M_PI / 8)), $y + (int) round($r * sin($i * M_PI / 8)), $color, $font, $text);
+}
+
 // A real newspaper listings page: gray newsprint stock, black ink, red used
 // once and sparingly (showtimes only) rather than as a running accent.
 // Posters run grayscale, no color wash — actual newsprint photo
@@ -3735,6 +3998,9 @@ function ig_build_list_page_newsprint(array $films, $date, $moreCount = 0, $anim
 
     // The wordmark is a small masthead line sitting on the double rule; the
     // day's headline below it, "Today in Austin", is the loud thing on the page.
+    $dec = ig_december($date);
+    $u   = $anim !== null ? ($anim['frame'] % $anim['frames']) / $anim['frames'] : IG_COLD_STILL;
+
     imagettftext($im, 24, 0, $margin, 112, $ink, IG_FONT_NEWSPRINT_TITLE, 'CINEMA, TX');
     imagefilledrectangle($im, $margin, 126, $w - $margin, 130, $ink);
     imagefilledrectangle($im, $margin, 136, $w - $margin, 137, $ink);
@@ -3781,7 +4047,8 @@ function ig_build_list_page_newsprint(array $films, $date, $moreCount = 0, $anim
     // Zebra banding, same quiet trick as Neon's list page — every other row gets a faintly darker
     // strip behind it.
     // (Out of season the stripes are laid inside the row loop below, exactly as they always were.)
-    if ($season) {
+    $layered = $season || $dec;
+    if ($layered) {
         foreach ($rows as $i => $_) {
             if ($i % 2 === 1) {
                 $sy = $y + $i * $rowHeight;
@@ -3803,9 +4070,16 @@ function ig_build_list_page_newsprint(array $films, $date, $moreCount = 0, $anim
         }
     }
 
+    // December: the bats' vein behind the list, up from the lower left and away to the right, and
+    // the sun in the header.
+    if ($dec) {
+        ig_cold_bats($im, $u, ['x0' => -90, 'x1' => 1170, 'y0' => 1196, 'y1' => 430]);
+        ig_cold_sun($im, 928, 199, 31, $u);
+    }
+
     $lastIndex = count($rows) - 1;
     foreach ($rows as $i => $film) {
-        if (!$season && $i % 2 === 1) {
+        if (!$layered && $i % 2 === 1) {
             imagefilledrectangle($im, $margin, $y - 15, $w - $margin, $y + $rowHeight - 15, $stripe);
         }
 
@@ -3823,8 +4097,6 @@ function ig_build_list_page_newsprint(array $films, $date, $moreCount = 0, $anim
         }
 
         $title = ig_fit_text(mb_strtoupper($film['title']), IG_FONT_NEWSPRINT_TITLE, $geo['titleSize'], $textMaxWidth - ig_print_tag_reserve($film, $geo['titleSize']));
-        imagettftext($im, $geo['titleSize'], 0, $textX, $y + $geo['titleOffsetY'], $ink, IG_FONT_NEWSPRINT_TITLE, $title);
-        ig_format_tag_title($im, $film, $textX, $y + $geo['titleOffsetY'], $geo['titleSize'], $title, IG_FONT_NEWSPRINT_TITLE);
 
         // Flick Clique names the monthly series, not a place — same reasoning
         // as the website's own poster card (list/index.php): the location is
@@ -3836,15 +4108,23 @@ function ig_build_list_page_newsprint(array $films, $date, $moreCount = 0, $anim
             : ($film['location'] ? "{$film['venue']} — {$film['location']}" : $film['venue']);
         if ($film['director']) $venue .= '  ·  dir. ' . $film['director'];
         $meta  = ig_fit_text($venue, IG_FONT_BODY, $geo['metaSize'], $textMaxWidth);
-        imagettftext($im, $geo['metaSize'], 0, $textX, $y + $geo['metaOffsetY'], $muted, IG_FONT_BODY, $meta);
+        $time  = ig_fit_text(ig_format_times($film['timestamps'] ?? [$film['timestamp']]), IG_FONT_BODY, $geo['metaSize'], $textMaxWidth);
 
-        $time = ig_fit_text(ig_format_times($film['timestamps'] ?? [$film['timestamp']]), IG_FONT_BODY, $geo['metaSize'], $textMaxWidth);
+        if ($dec) {   // every line's margin first, so none of them bites into the line above
+            $ground = $i % 2 === 1 ? $stripe : $paper;
+            ig_cold_halo($im, $geo['titleSize'], $textX, $y + $geo['titleOffsetY'], IG_FONT_NEWSPRINT_TITLE, $title, $ground);
+            ig_cold_halo($im, $geo['metaSize'], $textX, $y + $geo['metaOffsetY'], IG_FONT_BODY, $meta, $ground);
+            ig_cold_halo($im, $geo['metaSize'], $textX, $y + $geo['timeOffsetY'], IG_FONT_BODY, $time, $ground);
+        }
+        imagettftext($im, $geo['titleSize'], 0, $textX, $y + $geo['titleOffsetY'], $ink, IG_FONT_NEWSPRINT_TITLE, $title);
+        ig_format_tag_title($im, $film, $textX, $y + $geo['titleOffsetY'], $geo['titleSize'], $title, IG_FONT_NEWSPRINT_TITLE);
+        imagettftext($im, $geo['metaSize'], 0, $textX, $y + $geo['metaOffsetY'], $muted, IG_FONT_BODY, $meta);
         imagettftext($im, $geo['metaSize'], 0, $textX, $y + $geo['timeOffsetY'], $red, IG_FONT_BODY, $time);
 
         $y += $rowHeight;
         // The rule under a row. (In October the stripes are laid first, so a rule that the next row's
         // stripe would have painted over is simply not drawn.)
-        if ($i < $lastIndex && (!$season || ($i + 1) % 2 !== 1)) {
+        if ($i < $lastIndex && (!$layered || ($i + 1) % 2 !== 1)) {
             imagefilledrectangle($im, $margin, $y - 15, $w - $margin, $y - 14, $rule);
         }
     }
@@ -3854,6 +4134,7 @@ function ig_build_list_page_newsprint(array $films, $date, $moreCount = 0, $anim
         $label = "+{$totalMore} MORE";
         $midY  = $y + (int) round(($footerY - 30 - $y) / 2);
         $textY = $midY + 8;
+        if ($dec) ig_cold_halo($im, 28, $margin, $textY, IG_FONT_BODY, $label, $paper, 4);
         imagettftext($im, 28, 0, $margin, $textY, $red, IG_FONT_BODY, $label);
         if ($moreCount > 0) {
             $box = imagettfbbox(28, 0, IG_FONT_BODY, $label);
@@ -3863,7 +4144,11 @@ function ig_build_list_page_newsprint(array $films, $date, $moreCount = 0, $anim
         }
     }
 
+    if ($dec) ig_cold_halo($im, 22, $margin, $footerY, IG_FONT_BODY, 'Full schedule at cinematx.net', $paper);
     imagettftext($im, 22, 0, $margin, $footerY, $muted, IG_FONT_BODY, 'Full schedule at cinematx.net');
+
+    // The leaves go by in front of everything.
+    if ($dec) ig_cold_leaves($im, $u);
 
     return $im;
 }
@@ -5732,11 +6017,158 @@ function ig_build_feature_page_zine(array $film, $date) {
     return $im;
 }
 
+// December's newsprint spotlight, laid out like Paper's: the masthead and the day, the title, who
+// made it, the whole poster with the times and place beside it, the synopsis at the foot. The sun
+// is in the corner, a short reach of the bats' vein goes by it, and fallen leaves lie at the foot.
+function ig_build_feature_page_newsprint_cold(array $film, $date) {
+    $w = 1080;
+    $h = 1350;
+    $im = imagecreatetruecolor($w, $h);
+    imagealphablending($im, true);
+
+    $paper       = ig_hex($im, '#E8E4D5');
+    $red         = ig_hex($im, '#922E32');
+    $ink         = ig_hex($im, '#1C1B19');
+    $muted       = ig_hex($im, '#6B675C');
+    $rule        = ig_hex($im, '#B8B2A0');
+    $placeholder = ig_hex($im, '#D9D4C3');
+
+    imagefill($im, 0, 0, $paper);
+
+    $margin = 80;
+    $maxW = $w - $margin * 2;
+    $seed = crc32((string) $film['title']);
+    $width = function ($text, $font, $size) { $b = imagettfbbox($size, 0, $font, $text); return $b[2] - $b[0]; };
+
+    imagettftext($im, 24, 0, $margin, 84, $ink, IG_FONT_NEWSPRINT_TITLE, 'CINEMA, TX');
+    imagefilledrectangle($im, $margin, 98, $w - $margin, 102, $ink);
+    imagefilledrectangle($im, $margin, 108, $w - $margin, 109, $ink);
+    imagettftext($im, 26, 0, $margin, 158, $red, IG_FONT_BODY, 'TODAY IN AUSTIN');
+    imagettftext($im, 22, 0, $margin, 194, $ink, IG_FONT_BODY, date('l, F j', $date));
+
+    // the vein, thinning out of nowhere beside the date and leaving by the right edge, each page
+    // catching it at a different moment
+    ig_cold_bats($im, ($seed % 288) / 288, ['x0' => 452, 'x1' => 1130, 'y0' => 196, 'y1' => 142, 'wind' => 0.19, 'girth' => 0.45, 'size' => 0.95, 'count' => 0.30, 'thin' => 0.42,
+        'near' => [[0.20, -22, 9.0, 0.8], [0.53, 22, 8.0, 3.1], [0.86, -20, 9.5, 5.0]]]);
+    ig_cold_sun($im, 950, 176, 29, ($seed % 83) / 83);
+
+    $titleFit = ig_fit_title_wrapped(mb_strtoupper($film['title']), IG_FONT_NEWSPRINT_TITLE, 54, $maxW - ig_print_tag_reserve($film, 54), 2, 76, 36);
+    $y = 232 + (int) round($titleFit['size'] * 1.05);
+    foreach ($titleFit['lines'] as $i => $line) {
+        if ($i > 0) $y += $titleFit['lineHeight'];
+        imagettftext($im, $titleFit['size'], 0, $margin, $y, $ink, IG_FONT_NEWSPRINT_TITLE, $line);
+        if ($i === count($titleFit['lines']) - 1) ig_format_tag_title($im, $film, $margin, $y, $titleFit['size'], $line, IG_FONT_NEWSPRINT_TITLE, 'top');
+    }
+
+    $director = !empty($film['director']) ? 'Directed by ' . $film['director'] : '';
+    $facts = [];
+    if (!empty($film['year']))    $facts[] = $film['year'];
+    if (!empty($film['runtime'])) $facts[] = round($film['runtime']) . ' min';
+    if (!empty($film['genres']))  $facts[] = $film['genres'];
+    $factLine = implode('   ·   ', $facts);
+    $one = implode('   ·   ', array_filter([$director, $factLine]));
+    $metaLines = [];
+    if ($one !== '') $metaLines = $width($one, IG_FONT_BODY, 24) <= $maxW ? [$one] : array_values(array_filter([$director, $factLine]));
+    $y += 18;
+    foreach ($metaLines as $line) {
+        $y += 38;
+        imagettftext($im, 24, 0, $margin, $y, $muted, IG_FONT_BODY, ig_fit_text($line, IG_FONT_BODY, 24, $maxW));
+    }
+    $y += 26;
+    imagefilledrectangle($im, $margin, $y, $w - $margin, $y + 2, $ink);
+    $top = $y + 34;
+
+    $synSize = 24; $synStep = 38; $synLast = 1184;
+    $syn = !empty($film['overview']) ? ig_wrap_lines($film['overview'], IG_FONT_BODY, $synSize, $maxW, 5) : [];
+    $synFirst = $syn ? $synLast - (count($syn) - 1) * $synStep : $synLast + 50;
+    $synRule = $synFirst - 54;
+    $room = $synRule - 32 - $top;
+
+    $url     = ig_hero_url($film['poster'] ?? null);
+    $wide    = ig_paper_poster_aspect($url) > 1.15;
+    $times   = array_values(array_filter($film['timestamps'] ?? [$film['timestamp'] ?? null]));
+    $label   = strtoupper(date('D · M j', $date));
+    $venue   = (string) ($film['venue'] ?? '');
+    $where   = (string) ($film['location'] ?? '');
+    $billing = (string) ($film['billing'] ?? '');
+
+    $column = function ($x, $cw, $cy, $dry = false) use ($im, $times, $label, $venue, $where, $billing, $red, $ink, $muted) {
+        $put = function ($size, $px, $py, $col, $font, $text) use ($im, $dry) { if (!$dry) imagettftext($im, $size, 0, $px, $py, $col, $font, $text); };
+        $cy += 24;
+        $put(21, $x, $cy, $muted, IG_FONT_BODY, $label);
+        $n = count($times);
+        $two = $n > 5;
+        $size = $two ? 26 : ($n > 3 ? 34 : 44);
+        $step = (int) round($size * 1.5);
+        $cy += 8;
+        foreach ($times as $i => $ts) {
+            if (!$two || $i % 2 === 0) $cy += $step;
+            $put($size, $x + ($two && $i % 2 ? (int) ($cw / 2) : 0), $cy, $red, IG_FONT_NEWSPRINT_TITLE, date('g:i A', $ts));
+        }
+        $cy += 14;
+        if ($venue !== '') foreach (ig_wrap_lines($venue, IG_FONT_BODY, 26, $cw, 3) as $ln) { $cy += 40; $put(26, $x, $cy, $red, IG_FONT_BODY, $ln); }
+        if ($where !== '') foreach (ig_wrap_lines($where, IG_FONT_BODY, 21, $cw, 2) as $ln) { $cy += 34; $put(21, $x, $cy, $muted, IG_FONT_BODY, $ln); }
+        if ($billing !== '') { $cy += 6; foreach (ig_wrap_lines($billing, IG_FONT_BODY, 20, $cw, 3) as $ln) { $cy += 32; $put(20, $x, $cy, $red, IG_FONT_BODY, $ln); } }
+        return $cy;
+    };
+
+    // The picture, printed with an ink keyline.
+    $picture = function ($px, $py, $pw, $ph, $fit) use ($im, $film, $placeholder, $muted, $ink, $rule, $width) {
+        $solid = !$fit || ig_paper_opaque($fit[0]);
+        if ($solid) imagefilledrectangle($im, $px + 7, $py + 9, $px + $pw + 8, $py + $ph + 10, $rule);
+        if ($fit) { imagecopy($im, $fit[0], $px, $py, 0, 0, $pw, $ph); imagedestroy($fit[0]); }
+        else {
+            imagefilledrectangle($im, $px, $py, $px + $pw, $py + $ph, $placeholder);
+            $c = mb_strtoupper(mb_substr($film['title'], 0, 1));
+            imagettftext($im, 110, 0, (int) ($px + ($pw - $width($c, IG_FONT_NEWSPRINT_TITLE, 110)) / 2), (int) ($py + $ph / 2 + 40), $muted, IG_FONT_NEWSPRINT_TITLE, $c);
+        }
+        if ($solid) { imagesetthickness($im, 2); imagerectangle($im, $px - 1, $py - 1, $px + $pw, $py + $ph, $ink); imagesetthickness($im, 1); }
+    };
+
+    $bottom = $top;
+    if (!$wide) {
+        $maxH = max(300, min(660, $room));
+        $fit = ig_paper_poster_fit($url, 440, $maxH);
+        [$pw, $ph] = $fit ? [$fit[1], $fit[2]] : [(int) round($maxH * 2 / 3), $maxH];
+        $picture($margin, $top, $pw, $ph, $fit);
+        $cx = $margin + $pw + 48;
+        $cw = $w - $margin - $cx;
+        $end = $column($cx, $cw, $top - 6);
+        $bottom = max($top + $ph, $end);
+    } else {
+        $tall = $column(0, 400, 0, true);
+        $fit = ig_paper_poster_fit($url, $maxW, max(240, min(520, $room - $tall - 20)));
+        [$pw, $ph] = $fit ? [$fit[1], $fit[2]] : [$maxW, 320];
+        $picture($margin + (int) (($maxW - $pw) / 2), $top, $pw, $ph, $fit);
+        $bottom = $column($margin, 520, $top + $ph + 24);
+    }
+
+    if ($syn) {
+        $r = min($synRule, $bottom + 34);
+        imagefilledrectangle($im, $margin, $r, $w - $margin, $r + 1, $rule);
+        $sy = $r + 54;
+        foreach ($syn as $line) {
+            imagettftext($im, $synSize, 0, $margin, $sy, $ink, IG_FONT_BODY, $line);
+            $sy += $synStep;
+        }
+    }
+
+    imagettftext($im, 22, 0, $margin, $h - 60, $muted, IG_FONT_BODY, 'Full schedule at cinematx.net');
+
+    // a few leaves come to rest along the foot, in the corner
+    foreach ([[826, 1301, 34, 0.18, 0.8, 1], [871, 1314, 30, -2.9, 0.55, 4], [914, 1296, 42, -0.32, 0.85, 0], [958, 1312, 32, 2.8, 0.6, 3], [996, 1298, 38, 0.42, 0.8, 2]] as [$lx, $ly, $ll, $lr, $lf, $lc]) {
+        ig_cold_leaf($im, $lx + $seed % 17 - 8, $ly, $ll, $lr, $lf, $lc);
+    }
+
+    return $im;
+}
+
 // Newsprint's spotlight page: showtimes draw as flat rectangles instead of
 // ig_pill()'s rounded, shadowed shape — a newspaper doesn't have soft UI
 // chrome. Title-line gap is a touch wider than paper/zine use (measured:
 // Roboto Slab's ascent at 56px runs to the same 56px, versus Fraunces' 52px).
 function ig_build_feature_page_newsprint(array $film, $date) {
+    if (ig_december($date)) return ig_build_feature_page_newsprint_cold($film, $date);
     $w = 1080;
     $h = 1350;
     $im = imagecreatetruecolor($w, $h);
@@ -6874,8 +7306,8 @@ function ig_plan_pages(array $films, $date, array $compose) {
 
     $plan     = [];
     $consumed = 0;
-    // Paper, and December's Neon, pack the first list page full; the other themes share the films out evenly.
-    foreach (ig_paginate($films, $maxPerPage, $theme === 'paper' || ($theme === 'neon' && ig_december($date))) as $page) {
+    // Paper, and December's Neon and Newsprint, pack the first list page full; the other themes share the films out evenly.
+    foreach (ig_paginate($films, $maxPerPage, $theme === 'paper' || (in_array($theme, ['neon', 'newsprint'], true) && ig_december($date))) as $page) {
         $consumed += count($page);
         $moreCount = count($films) - $consumed; // 0 on the last list page
         $plan[]    = ['type' => 'list', 'films' => $page, 'moreCount' => $moreCount, 'theme' => $theme];

@@ -44,6 +44,7 @@ const IG_VIDEO_POLL_SLEEP    = 5;
 // 4 x 8s = 32s. Marquee's breeze has room for two gusts, and for leaves to fall the whole height of the card: 4 x 8s = 32s.
 function ig_anim_frames($theme, $date = null) {
     if ($theme === 'neon' && $date !== null && ig_december($date)) return 3 * IG_ANIM_FRAMES;  // December's rain, and one cool front through it: 24s
+    if ($theme === 'newsprint' && $date !== null && ig_december($date)) return 6 * IG_ANIM_FRAMES;  // December's vein of bats, and four gusts of wind: 48s
     if ($theme === 'paper') return 3 * IG_ANIM_FRAMES;         // the widow's long drop and climb: 24s
     if ($theme === 'marquee') return 4 * IG_ANIM_FRAMES;       // a breeze with two gusts, and the time for its leaves to fall right across the page: 32s
     if ($theme === 'newsprint') return 4 * IG_ANIM_FRAMES;  // small groups of bats drifting behind the list: 32s
