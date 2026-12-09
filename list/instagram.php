@@ -2252,7 +2252,7 @@ function ig_november($date) {
 }
 
 // December: winter and the holidays, theme by theme, on the same terms as November.
-const IG_DECEMBER_ANIMATED = ['paper', 'neon', 'newsprint', 'darkroom'];
+const IG_DECEMBER_ANIMATED = ['paper', 'neon', 'newsprint', 'darkroom', 'zine'];
 function ig_december($date) {
     return (int) date('n', $date) === 12;
 }
@@ -3511,6 +3511,388 @@ function ig_build_list_page_marquee(array $films, $date, $moreCount = 0, $anim =
     return $im;
 }
 
+// ── December's zine: a cool, cloudy day cut out of paper ─────────────────────
+// Wednesday: mostly cloudy, calm, a slight chance of showers. Torn-edged paper clouds, halftone-shaded
+// underneath, drift across the page on twos like stop-motion, and one of them lets a light shower of
+// blue ink strokes down behind the list as it goes over. The Riso drum is blue for the cool weather.
+// Everything is a function of $u, how far through the 48-second loop (0..1): each cloud makes one
+// crossing, so the loop closes.
+const IG_DRIZZLE_POSES = 288;                       // the loop on twos at 12 fps: 6 poses a second
+const IG_DRIZZLE_STILL = 0.15;
+const IG_DRIZZLE_SPOT  = '2F66CC';
+// [width, height, base y, where in its crossing it starts (0..1), seed, rains], back to front
+const IG_DRIZZLE_CLOUDS = [[200, 80, 104, 0.18, 1, false], [270, 112, 132, 0.58, 2, false], [330, 132, 178, 0.86, 3, false], [430, 170, 226, 0.30, 4, true]];
+
+// One cut-paper cloud: a flat bottom and a bumpy top, an ink outline, a pale body with halftone dots
+// shading the underside, and a second sprite of the same shape in pale blue, as if the blue drum had
+// printed a little off. Drawn once at three times the size and brought down. Returns [sprite, pad, shadow].
+function ig_drizzle_cloud($w, $h, $seed) {
+    static $cache = [];
+    $key = "$w:$h:$seed";
+    if (isset($cache[$key])) return $cache[$key];
+    $k = 3; $pad = 12; $W = $w + 2 * $pad; $H = $h + 2 * $pad;
+    $big = imagecreatetruecolor($W * $k, $H * $k); imagesavealpha($big, true); imagealphablending($big, false);
+    $clear = imagecolorallocatealpha($big, 0, 0, 0, 127);
+    imagefill($big, 0, 0, $clear); imagealphablending($big, true);
+    $ink = imagecolorallocate($big, 0x4A, 0x47, 0x42); $body = imagecolorallocate($big, 0xE2, 0xE0, 0xD7); $dot = imagecolorallocate($big, 0x9A, 0x97, 0x8D);
+    $base = ($pad + $h) * $k; $line = 2.2 * $k;
+    $n = max(5, (int) floor($w / 44)); $circles = [];
+    for ($i = 0; $i < $n; $i++) {
+        $t = $i / ($n - 1);
+        $r = $h * (0.27 + 0.22 * pow(sin(M_PI * $t), 0.7) + 0.10 * ig_rain_hash($i + 5, $seed) * sin(M_PI * $t)) * $k;
+        $cx = ($pad + $w * (0.17 + 0.66 * $t) + 5 * (ig_rain_hash($i + 9, $seed) - 0.5)) * $k;
+        $circles[] = [$cx, $base - 0.55 * $r, $r];
+    }
+    $xl = $circles[0][0] - 0.84 * $circles[0][2]; $xr = $circles[$n - 1][0] + 0.84 * $circles[$n - 1][2]; $rectTop = $base - 0.36 * $h * $k;
+    foreach ([[$line, $ink], [0, $body]] as [$grow, $col]) {
+        foreach ($circles as [$cx, $cy, $r]) imagefilledellipse($big, (int) $cx, (int) $cy, (int) (2 * ($r + $grow)), (int) (2 * ($r + $grow)), $col);
+        imagefilledrectangle($big, (int) ($circles[0][0] - $grow), (int) ($rectTop - $grow), (int) ($circles[$n - 1][0] + $grow), (int) $base, $col);
+    }
+    for ($y = 0; $y < $H; $y += 8) for ($x = 4 * ($y / 8 % 2); $x < $W; $x += 8) {            // the halftone
+        $depth = ($y * $k - ($base - 1.2 * $h * $k)) / (1.2 * $h * $k);
+        if ($depth < 0.42) continue;
+        $px = $x * $k; $py = $y * $k; $in = false;
+        foreach ($circles as [$cx, $cy, $r]) if (hypot($px - $cx, $py - $cy) < $r - 5 * $k) { $in = true; break; }
+        if (!$in && $px > $xl + 5 * $k && $px < $xr - 5 * $k && $py > $rectTop + 5 * $k) $in = true;
+        if ($in && $py < $base - 4 * $k) { $d = (0.8 + 3.4 * pow(min(1.0, $depth), 1.5)) * $k; imagefilledellipse($big, (int) $px, (int) $py, (int) $d, (int) $d, $dot); }
+    }
+    imagealphablending($big, false); imagefilledrectangle($big, 0, (int) $base, $W * $k, $H * $k, $clear); imagealphablending($big, true);   // flat bottom
+    imagefilledrectangle($big, (int) ($xl - $line), (int) $base, (int) ($xr + $line), (int) ($base + $line), $ink);
+    $sp = imagecreatetruecolor($W, $H); imagesavealpha($sp, true); imagealphablending($sp, false);
+    imagefill($sp, 0, 0, imagecolorallocatealpha($sp, 0, 0, 0, 127));
+    imagecopyresampled($sp, $big, 0, 0, 0, 0, $W, $H, $W * $k, $H * $k);
+    imagedestroy($big);
+    $sh = imagecreatetruecolor($W * $k, $H * $k); imagesavealpha($sh, true); imagealphablending($sh, false);
+    imagefill($sh, 0, 0, $clear = imagecolorallocatealpha($sh, 0, 0, 0, 127));
+    $blue = imagecolorallocatealpha($sh, 0x2F, 0x66, 0xCC, 127 - (int) round(127 * 0.30));
+    [$ox, $oy] = [7 * $k, 6 * $k];
+    foreach ($circles as [$cx, $cy, $r]) imagefilledellipse($sh, (int) ($cx + $ox), (int) ($cy + $oy), (int) (2 * $r), (int) (2 * $r), $blue);
+    imagefilledrectangle($sh, (int) ($circles[0][0] + $ox), (int) ($rectTop + $oy), (int) ($circles[$n - 1][0] + $ox), (int) ($base + $oy), $blue);
+    imagefilledrectangle($sh, 0, (int) ($base + $oy + 1), $W * $k, $H * $k, $clear);
+    $shadow = imagecreatetruecolor($W, $H); imagesavealpha($shadow, true); imagealphablending($shadow, false);
+    imagefill($shadow, 0, 0, imagecolorallocatealpha($shadow, 0, 0, 0, 127));
+    imagecopyresampled($shadow, $sh, 0, 0, 0, 0, $W, $H, $W * $k, $H * $k);
+    imagedestroy($sh);
+    return $cache[$key] = [$sp, $pad, $shadow];
+}
+
+// Where cloud $spec is at $u: its pose (k), left edge, centre and flat bottom, with the nudge from
+// one pose to the next that makes it look moved by hand.
+function ig_drizzle_cloud_at(array $spec, $u) {
+    [$w, $h, $base, $phase, $seed] = $spec;
+    $k = (int) floor(fmod($u + 1.0, 1.0) * IG_DRIZZLE_POSES); $uq = $k / IG_DRIZZLE_POSES;
+    $c = fmod($uq + $phase, 1.0);
+    $jx = (int) round(2 * (ig_rain_hash($k, $seed * 3 + 1) - 0.5)); $jy = (int) round(2 * (ig_rain_hash($k, $seed * 3 + 2) - 0.5));
+    $x = (int) round(-$w + $c * (1080 + $w)) + $jx;
+    $y = (int) round($base + 5 * sin(2 * M_PI * (2 * $uq + 0.37 * $seed))) + $jy;
+    return ['k' => $k, 'c' => $c, 'x' => $x, 'cx' => $x + $w / 2, 'base' => $y];
+}
+
+// Cloud $spec with its left edge at $left and its flat bottom at $base, the blue shadow first.
+function ig_drizzle_cloud_put($im, array $spec, $left, $base) {
+    [$sp, $pad, $shadow] = ig_drizzle_cloud($spec[0], $spec[1], $spec[4]);
+    imagecopy($im, $shadow, $left - $pad, $base - $spec[1] - $pad, 0, 0, imagesx($shadow), imagesy($shadow));
+    imagecopy($im, $sp, $left - $pad, $base - $spec[1] - $pad, 0, 0, imagesx($sp), imagesy($sp));
+}
+
+function ig_drizzle_clouds($im, $u) {
+    foreach (IG_DRIZZLE_CLOUDS as $spec) {
+        $at = ig_drizzle_cloud_at($spec, $u);
+        ig_drizzle_cloud_put($im, $spec, $at['x'], $at['base']);
+    }
+}
+
+// Flecks of toner and dust, as on a photocopy: a few dozen specks and hairs over the page, a fraction
+// of them dropping out and coming back from one pose to the next so that the paper seems to boil a
+// little. They go down first, so the lettering goes over them.
+function ig_drizzle_flecks($im, $k, $animated = true) {
+    for ($i = 0; $i < 64; $i++) {
+        if ($animated && ig_rain_hash($k * 7 + $i, 21) > 0.78) continue;
+        $x = 12 + 1056 * ig_rain_hash($i, 11) + ($animated ? 2.4 * (ig_rain_hash($k, $i) - 0.5) : 0);
+        $y = 30 + 1300 * ig_rain_hash($i, 12) + ($animated ? 2.4 * (ig_rain_hash($k, $i + 90) - 0.5) : 0);
+        $a = 0.28 + 0.38 * ig_rain_hash($i, 13);
+        $col = imagecolorallocatealpha($im, 0x2A, 0x28, 0x24, 127 - (int) round(127 * $a));
+        if ($i % 8 === 0) {                                                         // a hair
+            $len = 9 + 14 * ig_rain_hash($i, 14); $ang = 6.28 * ig_rain_hash($i, 15);
+            imageline($im, (int) $x, (int) $y, (int) ($x + $len * cos($ang)), (int) ($y + $len * sin($ang) * 0.5), $col);
+        } else {
+            $d = 1.6 + 2.2 * pow(ig_rain_hash($i, 16), 2);
+            imagefilledellipse($im, (int) round($x), (int) round($y), (int) round($d * (0.8 + 0.5 * ig_rain_hash($i, 17))), (int) round($d), $col);
+        }
+    }
+}
+
+// Where the shower lands, little blue rings that open and fade on the page's lower margin, each
+// lasting seven poses, laid down only while it is raining.
+function ig_drizzle_rings($im, $u) {
+    $K = IG_DRIZZLE_POSES; $k = (int) floor(fmod($u + 1.0, 1.0) * $K);
+    for ($j = 0; $j < 96; $j++) {
+        $t0 = (int) floor($j * $K / 96 + 3 * ig_rain_hash($j, 31));
+        $age = ($k - $t0 + $K) % $K;
+        if ($age >= 7) continue;
+        $u0 = $t0 / $K;
+        if (ig_rain_hash($j, 32) > ig_drizzle_strength($u0)) continue;
+        $at = ig_drizzle_cloud_at(IG_DRIZZLE_CLOUDS[3], $u0);
+        $y = 1212 + 124 * ig_rain_hash($j, 33);
+        $x = $at['cx'] + (ig_rain_hash($j, 34) - 0.5) * (IG_DRIZZLE_CLOUDS[3][0] - 70) - 0.07 * ($y - $at['base']);
+        $r = 2.5 + 2.9 * $age;
+        $col = imagecolorallocatealpha($im, 0x2F, 0x66, 0xCC, 127 - (int) round(127 * 0.72 * (1 - $age / 7)));
+        imageellipse($im, (int) round($x), (int) round($y), (int) round(2 * $r), (int) round(0.7 * $r), $col);
+        if ($age < 3) imagefilledellipse($im, (int) round($x), (int) round($y), 3, 3, $col);
+    }
+}
+
+// The shower: short strokes of blue ink under the raining cloud, a new set drawn every pose, each
+// one lower than its last, trailing a little behind the cloud as it moves. $strength (0..1) is how
+// much of it there is; $wrap how far down the strokes fall before they start again from the cloud.
+function ig_drizzle_rain($im, $u, $strength, $wrap = 1152, $limit = 1346, $at = null) {
+    if ($strength <= 0.02) return;
+    $spec = IG_DRIZZLE_CLOUDS[3]; $at = $at ?? ig_drizzle_cloud_at($spec, $u);
+    $span = $spec[0] - 70; $slant = 0.07;
+    imagesetthickness($im, 2);
+    for ($i = 0; $i < 84; $i++) {
+        if (ig_rain_hash($i, 2) > $strength) continue;
+        $fall = fmod($at['k'] * 72 + ig_rain_hash($i, 3) * $wrap, $wrap);
+        $y = $at['base'] + 10 + $fall;
+        if ($y > $limit) continue;
+        $len = 20 + 18 * ig_rain_hash($i, 4);
+        $x = $at['cx'] + (ig_rain_hash($i, 8) - 0.5) * $span + 5 * (ig_rain_hash($i, 6) - 0.5) - $slant * ($y - $at['base']) + 2 * (ig_rain_hash($at['k'] + $i, 7) - 0.5);
+        $col = imagecolorallocatealpha($im, 0x2F, 0x66, 0xCC, 127 - (int) round(127 * (0.42 + 0.30 * ig_rain_hash($i, 5))));
+        imageline($im, (int) round($x), (int) round($y), (int) round($x - $slant * $len), (int) round(min($limit + 3, $y + $len)), $col);
+    }
+    imagesetthickness($im, 1);
+}
+
+// How much it is raining at $u: the raining cloud is over the page in the middle of its crossing.
+function ig_drizzle_strength($u) {
+    $a = ig_drizzle_cloud_at(IG_DRIZZLE_CLOUDS[3], $u)['c'];
+    return ig_rain_smooth(($a - 0.27) / 0.10) * (1 - ig_rain_smooth(($a - 0.66) / 0.10));
+}
+
+function ig_build_list_page_zine_drizzle(array $films, $date, $moreCount = 0, $anim = null) {
+    $w = 1080; $h = 1350;
+    $im = imagecreatetruecolor($w, $h);
+    imagealphablending($im, true);
+    $paper   = ig_hex($im, '#EDEBE3');
+    $spot    = ig_hex($im, '#' . IG_DRIZZLE_SPOT);
+    $ink     = ig_hex($im, '#161513');
+    $muted   = ig_hex($im, '#7F7C73');
+    $divider = ig_hex($im, '#C3BFB1');
+    $stripe  = ig_hex($im, '#E4E2D8');
+    $placeholder = ig_hex($im, '#DFDDD2');
+    imagefill($im, 0, 0, $paper);
+
+    $u  = $anim !== null ? ($anim['frame'] % $anim['frames']) / $anim['frames'] : IG_DRIZZLE_STILL;
+    $zf = $anim !== null ? $anim['frame'] % IG_ANIM_FRAMES : null;
+    $margin = 80;
+
+    // the rows' geometry first, so that their stripes can go down before the weather
+    $geo = ig_list_row_geometry(min(count($films), 10));
+    $rows = array_slice($films, 0, 10); $extra = count($films) - count($rows);
+    $rowY0 = 180 + 66 + 50 + 40; $rowHeight = $geo['rowHeight'];
+    foreach ($rows as $i => $film) if ($i % 2 === 1) imagefilledrectangle($im, $margin, $rowY0 + $i * $rowHeight - 15, $w - $margin, $rowY0 + ($i + 1) * $rowHeight - 15, $stripe);
+
+    ig_drizzle_flecks($im, (int) floor($u * IG_DRIZZLE_POSES));
+    ig_drizzle_clouds($im, $u);
+    ig_drizzle_rain($im, $u, ig_drizzle_strength($u));
+    ig_drizzle_rings($im, $u);
+    imagefilledrectangle($im, 0, 0, $w, 20, $ink);
+
+    $chipBox = imagettfbbox(20, 0, IG_FONT_BODY, 'CINEMA, TX'); $chipW = $chipBox[2] - $chipBox[0];
+    imagefilledrectangle($im, $margin, 70, $margin + $chipW + 48, 114, $spot);
+    imagettftext($im, 20, 0, $margin + 24, 100, $paper, IG_FONT_BODY, 'CINEMA, TX');
+    ig_zine_ransom($im, $margin, 174, 'TODAY IN AUSTIN', 30, 21, $zf, 1.0, IG_DRIZZLE_SPOT);
+    ig_cold_halo($im, 50, $margin, 246, IG_FONT_ZINE_TITLE, date('l, F j', $date), $paper, 5);      // cut out of the paper, so a cloud's edge does not run through it
+    imagettftext($im, 50, 0, $margin, 246, $ink, IG_FONT_ZINE_TITLE, date('l, F j', $date));
+    ig_torn_line($im, $margin, $w - $margin, 296, $divider);
+
+    $thumbW = $geo['thumbW']; $thumbH = $geo['thumbH'];
+    $textX = $margin + $thumbW + 28; $textMaxWidth = $w - $margin - $textX;
+    $say = function ($size, $x, $y, $col, $font, $text, $bg) use ($im) {          // lettering with a margin of paper round it, so the rain stops short of it
+        ig_cold_halo($im, $size, $x, $y, $font, $text, $bg, 3);
+        imagettftext($im, $size, 0, $x, $y, $col, $font, $text);
+    };
+    $y = $rowY0; $lastIndex = count($rows) - 1;
+    foreach ($rows as $i => $film) {
+        $rowBg = $i % 2 === 1 ? $stripe : $paper;
+        $thumb = ig_fetch_thumb($film['poster'], $thumbW, $thumbH);
+        if ($thumb) { imagecopy($im, $thumb, $margin, $y, 0, 0, $thumbW, $thumbH); imagedestroy($thumb); }
+        else {
+            imagefilledrectangle($im, $margin, $y, $margin + $thumbW, $y + $thumbH, $placeholder);
+            $initial = mb_strtoupper(mb_substr($film['title'], 0, 1));
+            $initSize = max(20, (int) round($geo['titleSize'] * 1.1));
+            $ibox = imagettfbbox($initSize, 0, IG_FONT_ZINE_TITLE, $initial);
+            imagettftext($im, $initSize, 0, (int) ($margin + ($thumbW - ($ibox[2] - $ibox[0])) / 2), $y + (int) ($thumbH / 2) + (int) round($initSize / 3), $muted, IG_FONT_ZINE_TITLE, $initial);
+        }
+        $title = ig_fit_text(mb_strtoupper($film['title']), IG_FONT_ZINE_TITLE, $geo['titleSize'], $textMaxWidth - ig_print_tag_reserve($film, $geo['titleSize']));
+        $say($geo['titleSize'], $textX, $y + $geo['titleOffsetY'], $ink, IG_FONT_ZINE_TITLE, $title, $rowBg);
+        ig_format_tag_title($im, $film, $textX, $y + $geo['titleOffsetY'], $geo['titleSize'], $title, IG_FONT_ZINE_TITLE);
+        $venue = $film['venue'] === 'Flick Clique' && $film['location']
+            ? $film['location']
+            : ($film['location'] ? "{$film['venue']} — {$film['location']}" : $film['venue']);
+        if ($film['director']) $venue .= '  ·  dir. ' . $film['director'];
+        $say($geo['metaSize'], $textX, $y + $geo['metaOffsetY'], $muted, IG_FONT_BODY, ig_fit_text($venue, IG_FONT_BODY, $geo['metaSize'], $textMaxWidth), $rowBg);
+        $say($geo['metaSize'], $textX, $y + $geo['timeOffsetY'], $spot, IG_FONT_BODY, ig_fit_text(ig_format_times($film['timestamps'] ?? [$film['timestamp']]), IG_FONT_BODY, $geo['metaSize'], $textMaxWidth), $rowBg);
+        $y += $rowHeight;
+        if ($i < $lastIndex) ig_torn_line($im, $margin, $w - $margin, $y - 15, $divider);
+    }
+
+    $footerY = $h - 60;
+    $totalMore = $extra + $moreCount;
+    if ($totalMore > 0) {
+        $label = "+{$totalMore} MORE";
+        $textY = $y + (int) round(($footerY - 30 - $y) / 2) + 8;
+        $say(28, $margin, $textY, $spot, IG_FONT_BODY, $label, $paper);
+        if ($moreCount > 0) {
+            $box = imagettfbbox(28, 0, IG_FONT_BODY, $label);
+            $ax = $margin + ($box[2] - $box[0]) + 22;
+            ig_draw_arrow($im, $ax, $textY - 12, $ax + 34, $spot);
+        }
+    }
+    $say(22, $margin, $footerY, $muted, IG_FONT_BODY, 'Full schedule at cinematx.net', $paper);
+    return $im;
+}
+
+// December's zine spotlight, laid out like Paper's: the title leading, the whole poster taped down
+// with a blue ink misregistration behind it, the times and place beside it, the synopsis at the foot.
+// Behind it a couple of the same paper clouds in the top corner, with a few strokes of drizzle
+// under the bigger.
+function ig_build_feature_page_zine_drizzle(array $film, $date) {
+    $w = 1080; $h = 1350;
+    $im = imagecreatetruecolor($w, $h);
+    imagealphablending($im, true);
+    $paper   = ig_hex($im, '#EDEBE3');
+    $spot    = ig_hex($im, '#' . IG_DRIZZLE_SPOT);
+    $ink     = ig_hex($im, '#161513');
+    $muted   = ig_hex($im, '#7F7C73');
+    $divider = ig_hex($im, '#C3BFB1');
+    $placeholder = ig_hex($im, '#DFDDD2');
+    imagefill($im, 0, 0, $paper);
+
+    // two clouds in the clear corner at the top right, set a little differently for each film, and a
+    // few strokes of drizzle just under the bigger one
+    $seed = crc32((string) $film['title']);
+    $shift = (int) round(40 * (($seed % 997) / 997));
+    ig_drizzle_flecks($im, $seed % IG_DRIZZLE_POSES, false);
+    foreach ([[IG_DRIZZLE_CLOUDS[1], 400 + $shift, 84], [IG_DRIZZLE_CLOUDS[3], 640 + $shift, 192]] as [$spec, $left, $base]) ig_drizzle_cloud_put($im, $spec, $left, $base);
+    ig_drizzle_rain($im, 0, 0.5, 40, 236, ['k' => $seed % IG_DRIZZLE_POSES, 'cx' => 640 + $shift + 215, 'base' => 192]);
+    imagefilledrectangle($im, 0, 0, $w, 20, $ink);
+
+    $margin = 80;
+    $maxW = $w - $margin * 2;
+    $width = function ($text, $font, $size) { $b = imagettfbbox($size, 0, $font, $text); return $b[2] - $b[0]; };
+
+    $chipW = $width('CINEMA, TX', IG_FONT_BODY, 20);
+    imagefilledrectangle($im, $margin, 60, $margin + $chipW + 48, 104, $spot);
+    imagettftext($im, 20, 0, $margin + 24, 90, $paper, IG_FONT_BODY, 'CINEMA, TX');
+    ig_zine_ransom($im, $margin, 150, 'TODAY IN AUSTIN', 26, 21, null, 1.0, IG_DRIZZLE_SPOT);
+    imagettftext($im, 22, 0, $margin, 190, $muted, IG_FONT_BODY, date('l, F j', $date));
+
+    $titleFit = ig_fit_title_wrapped(mb_strtoupper($film['title']), IG_FONT_ZINE_TITLE, 54, $maxW - ig_print_tag_reserve($film, 54), 2, 76, 36);
+    $y = 232 + (int) round($titleFit['size'] * 1.05);
+    foreach ($titleFit['lines'] as $i => $line) {
+        if ($i > 0) $y += $titleFit['lineHeight'];
+        imagettftext($im, $titleFit['size'], 0, $margin, $y, $ink, IG_FONT_ZINE_TITLE, $line);
+        if ($i === count($titleFit['lines']) - 1) ig_format_tag_title($im, $film, $margin, $y, $titleFit['size'], $line, IG_FONT_ZINE_TITLE, 'top');
+    }
+
+    $director = !empty($film['director']) ? 'Directed by ' . $film['director'] : '';
+    $facts = [];
+    if (!empty($film['year']))    $facts[] = $film['year'];
+    if (!empty($film['runtime'])) $facts[] = round($film['runtime']) . ' min';
+    if (!empty($film['genres']))  $facts[] = $film['genres'];
+    $factLine = implode('   ·   ', $facts);
+    $one = implode('   ·   ', array_filter([$director, $factLine]));
+    $metaLines = [];
+    if ($one !== '') $metaLines = $width($one, IG_FONT_BODY, 24) <= $maxW ? [$one] : array_values(array_filter([$director, $factLine]));
+    $y += 18;
+    foreach ($metaLines as $line) {
+        $y += 38;
+        imagettftext($im, 24, 0, $margin, $y, $muted, IG_FONT_BODY, ig_fit_text($line, IG_FONT_BODY, 24, $maxW));
+    }
+    $y += 26;
+    ig_torn_line($im, $margin, $w - $margin, $y, $divider);
+    $top = $y + 40;
+
+    $synSize = 24; $synStep = 38; $synLast = 1168;
+    $syn = !empty($film['overview']) ? ig_wrap_lines($film['overview'], IG_FONT_BODY, $synSize, $maxW, 5) : [];
+    $synFirst = $syn ? $synLast - (count($syn) - 1) * $synStep : $synLast + 50;
+    $synRule = $synFirst - 54;
+    $room = $synRule - 32 - $top;
+
+    $url     = ig_hero_url($film['poster'] ?? null);
+    $wide    = ig_paper_poster_aspect($url) > 1.15;
+    $times   = array_values(array_filter($film['timestamps'] ?? [$film['timestamp'] ?? null]));
+    $label   = strtoupper(date('D · M j', $date));
+    $venue   = (string) ($film['venue'] ?? '');
+    $where   = (string) ($film['location'] ?? '');
+    $billing = (string) ($film['billing'] ?? '');
+
+    $column = function ($x, $cw, $cy, $dry = false) use ($im, $times, $label, $venue, $where, $billing, $spot, $ink, $muted) {
+        $put = function ($size, $px, $py, $col, $font, $text) use ($im, $dry) { if (!$dry) imagettftext($im, $size, 0, $px, $py, $col, $font, $text); };
+        $cy += 24;
+        $put(21, $x, $cy, $muted, IG_FONT_BODY, $label);
+        $n = count($times);
+        $two = $n > 5;
+        $size = $two ? 28 : ($n > 3 ? 36 : 46);
+        $step = (int) round($size * 1.5);
+        $cy += 8;
+        foreach ($times as $i => $ts) {
+            if (!$two || $i % 2 === 0) $cy += $step;
+            $put($size, $x + ($two && $i % 2 ? (int) ($cw / 2) : 0), $cy, $spot, IG_FONT_ZINE_TITLE, date('g:i A', $ts));
+        }
+        $cy += 14;
+        if ($venue !== '') foreach (ig_wrap_lines($venue, IG_FONT_BODY, 26, $cw, 3) as $ln) { $cy += 40; $put(26, $x, $cy, $spot, IG_FONT_BODY, $ln); }
+        if ($where !== '') foreach (ig_wrap_lines($where, IG_FONT_BODY, 21, $cw, 2) as $ln) { $cy += 34; $put(21, $x, $cy, $muted, IG_FONT_BODY, $ln); }
+        if ($billing !== '') { $cy += 6; foreach (ig_wrap_lines($billing, IG_FONT_BODY, 20, $cw, 3) as $ln) { $cy += 32; $put(20, $x, $cy, $ink, IG_FONT_BODY, $ln); } }
+        return $cy;
+    };
+
+    // The picture: taped down, with the blue drum printed a little off behind it.
+    $picture = function ($px, $py, $pw, $ph, $fit) use ($im, $film, $placeholder, $muted, $spot, $ink, $width) {
+        $solid = !$fit || ig_paper_opaque($fit[0]);
+        if ($solid) imagefilledrectangle($im, $px + 10, $py + 10, $px + $pw + 10, $py + $ph + 10, $spot);
+        if ($fit) { imagecopy($im, $fit[0], $px, $py, 0, 0, $pw, $ph); imagedestroy($fit[0]); }
+        else {
+            imagefilledrectangle($im, $px, $py, $px + $pw, $py + $ph, $placeholder);
+            $c = mb_strtoupper(mb_substr($film['title'], 0, 1));
+            imagettftext($im, 110, 0, (int) ($px + ($pw - $width($c, IG_FONT_ZINE_TITLE, 110)) / 2), (int) ($py + $ph / 2 + 40), $muted, IG_FONT_ZINE_TITLE, $c);
+        }
+        if ($solid) { imagesetthickness($im, 2); imagerectangle($im, $px - 1, $py - 1, $px + $pw + 1, $py + $ph + 1, $ink); imagesetthickness($im, 1); }
+        ig_zine_tape($im, $px + 8, $py + 6, 76, 26, -32);
+        ig_zine_tape($im, $px + $pw - 6, $py + $ph - 4, 76, 26, -28);
+    };
+
+    $bottom = $top;
+    if (!$wide) {
+        $maxH = max(300, min(640, $room));
+        $fit = ig_paper_poster_fit($url, 430, $maxH);
+        [$pw, $ph] = $fit ? [$fit[1], $fit[2]] : [(int) round($maxH * 2 / 3), $maxH];
+        $picture($margin + 6, $top, $pw, $ph, $fit);
+        $cx = $margin + $pw + 56;
+        $bottom = max($top + $ph, $column($cx, $w - $margin - $cx, $top - 6));
+    } else {
+        $tall = $column(0, 400, 0, true);
+        $fit = ig_paper_poster_fit($url, $maxW - 16, max(240, min(500, $room - $tall - 20)));
+        [$pw, $ph] = $fit ? [$fit[1], $fit[2]] : [$maxW - 16, 320];
+        $picture($margin + (int) (($maxW - $pw) / 2) - 4, $top, $pw, $ph, $fit);
+        $bottom = $column($margin, 520, $top + $ph + 24);
+    }
+
+    if ($syn) {
+        $r = min($synRule, $bottom + 34);
+        ig_torn_line($im, $margin, $w - $margin, $r, $divider);
+        $sy = $r + 54;
+        foreach ($syn as $line) {
+            imagettftext($im, $synSize, 0, $margin, $sy, $ink, IG_FONT_BODY, $line);
+            $sy += $synStep;
+        }
+    }
+
+    imagettftext($im, 22, 0, $margin, $h - 60, $muted, IG_FONT_BODY, 'Full schedule at cinematx.net');
+    return $im;
+}
+
 // A photocopied zine flyer: cream stock, near-black ink, one loud spot
 // color standing in for a Risograph's single ink drum, torn-paper dividers
 // instead of ruled lines, and a typewriter face for titles. Posters stay
@@ -3519,6 +3901,7 @@ function ig_build_list_page_marquee(array $films, $date, $moreCount = 0, $anim =
 // photography — but posters are meant to read at a glance, and the wash
 // worked against that). Row geometry matches paper/marquee.
 function ig_build_list_page_zine(array $films, $date, $moreCount = 0, $anim = null) {
+    if (ig_december($date)) return ig_build_list_page_zine_drizzle($films, $date, $moreCount, $anim);
     $w = 1080;
     $h = 1350;
     $im = imagecreatetruecolor($w, $h);
@@ -6189,6 +6572,7 @@ function ig_build_feature_page_marquee(array $film, $date) {
 // paper/marquee use. Special Elite's ascent/descent at these sizes measure
 // close enough to Fraunces' that this reuses paper's exact gap constants.
 function ig_build_feature_page_zine(array $film, $date) {
+    if (ig_december($date)) return ig_build_feature_page_zine_drizzle($film, $date);
     $oct = ig_halloween_season($date); $nov = ig_november($date); $season = $oct || $nov;
     $w = 1080;
     $h = 1350;
@@ -7746,8 +8130,8 @@ function ig_plan_pages(array $films, $date, array $compose) {
 
     $plan     = [];
     $consumed = 0;
-    // Paper, and December's Neon, Newsprint and Darkroom, pack the first list page full; the other themes share the films out evenly.
-    foreach (ig_paginate($films, $maxPerPage, $theme === 'paper' || (in_array($theme, ['neon', 'newsprint', 'darkroom'], true) && ig_december($date))) as $page) {
+    // Paper, and December's Neon, Newsprint, Darkroom and Zine, pack the first list page full; the other themes share the films out evenly.
+    foreach (ig_paginate($films, $maxPerPage, $theme === 'paper' || (in_array($theme, ['neon', 'newsprint', 'darkroom', 'zine'], true) && ig_december($date))) as $page) {
         $consumed += count($page);
         $moreCount = count($films) - $consumed; // 0 on the last list page
         $plan[]    = ['type' => 'list', 'films' => $page, 'moreCount' => $moreCount, 'theme' => $theme];
