@@ -2252,7 +2252,7 @@ function ig_november($date) {
 }
 
 // December: winter and the holidays, theme by theme, on the same terms as November.
-const IG_DECEMBER_ANIMATED = ['paper', 'neon', 'newsprint', 'darkroom', 'zine'];
+const IG_DECEMBER_ANIMATED = ['paper', 'neon', 'newsprint', 'darkroom', 'zine', 'austin'];
 function ig_december($date) {
     return (int) date('n', $date) === 12;
 }
@@ -5948,6 +5948,670 @@ function ig_austin_dusk($im, $w, $y0, $sh, $f, array $o) {
     }
 }
 
+// ── December's Austin: a night at the drive-in ──────────────────────────────
+// Thursday: clear and cold, 38 by morning. The card is a drive-in after dark. The heading sits out in
+// the night sky, a thin new moon going down in the top-right corner among the stars; the list goes up
+// on the screen below it, which stands on its legs at the edge of the lot, a little in from the right
+// so there's dark air beside it. Down in the bottom-right, nearest us, the projector throws its beam
+// back across the lot and up onto the screen, with dust drifting in the light, and five cars sit
+// parked facing the screen with the people in them in silhouette. The projection flickers, very slightly, the way film does.
+// Everything is a function of $u, how far through the 48-second loop (0..1).
+const IG_DRIVEIN_STILL   = 0.30;
+const IG_DRIVEIN_X       = [50, 884];               // the screen's face, left and right
+const IG_DRIVEIN_BOTTOM  = 1146;                    // and its foot; its top is the page's to say
+const IG_DRIVEIN_HORIZON = 1204;
+const IG_DRIVEIN_LENS    = [934, 1240];
+const IG_DRIVEIN_INK     = '#2B2130';
+
+// The cars facing the screen, the row nearest it first: [x, ground, size, kind, people, (a
+// convertible's) hair, what's going on in it]. A car with something going on is drawn fresh each
+// frame; the rest are part of the backdrop.
+const IG_DRIVEIN_CARS = [
+    [560, 1300, 0.48, 'sedan', 2], [680, 1303, 0.50, 'suv', 2], [802, 1300, 0.48, 'vintage', 1],
+    [598, 1400, 0.80, 'convertible', 2, ['long', 'short'], 'chat'], [772, 1402, 0.80, 'pickup', 2, null, 'dog'],
+];
+
+// A soft point of light, $a 0..1.
+function ig_drivein_point($im, $x, $y, $rad, $rgb, $a) {
+    $reach = $rad + 2.4;
+    for ($iy = (int) floor($y - $reach); $iy <= (int) ceil($y + $reach); $iy++) {
+        for ($ix = (int) floor($x - $reach); $ix <= (int) ceil($x + $reach); $ix++) {
+            $d = hypot($ix - $x, $iy - $y);
+            $v = $a * max(min(1.0, max(0.0, $rad + 0.5 - $d)), 0.25 * max(0.0, 1 - $d / $reach));
+            if ($v > 0.004) imagesetpixel($im, $ix, $iy, ((127 - (int) round(127 * min(1.0, $v))) << 24) | $rgb);
+        }
+    }
+}
+
+// A car from behind, at three times the size on layer $L (whose top is at $oy): body, cabin, the rear
+// window full of the screen's light with the people in it, and the tail-lights.
+function ig_drivein_car($L, $oy, $car, $u = 0.0) {
+    [$cx, $base, $s, $kind, $people] = $car;
+    if ($kind === 'convertible') { ig_drivein_convertible($L, $oy, $car, $u); return; }
+    if ($kind === 'pickup') { ig_drivein_pickup($L, $oy, $car, $u); return; }
+    $K = 3;
+    $P = fn($x, $y) => [(int) round(($cx + $x * $s) * $K), (int) round(($base + $y * $s - $oy) * $K)];
+    $poly = function ($pts, $col) use ($L, $P) { $q = []; foreach ($pts as [$x, $y]) { [$a, $b] = $P($x, $y); $q[] = $a; $q[] = $b; } imagefilledpolygon($L, $q, $col); };
+    $oval = function ($x, $y, $w, $h, $col) use ($L, $P, $s, $K) { [$a, $b] = $P($x, $y); imagefilledellipse($L, $a, $b, max(1, (int) round($w * $s * $K)), max(1, (int) round($h * $s * $K)), $col); };
+    $dark  = imagecolorallocate($L, 0x08, 0x08, 0x10);
+    $rim   = imagecolorallocatealpha($L, 0x9A, 0x95, 0x8C, 70);
+    $glass = imagecolorallocate($L, 0x62, 0x5E, 0x58);                          // the screen's light through the glass, flat so its corners don't double up
+    $tail  = imagecolorallocate($L, 0x3E, 0x10, 0x14);
+    $hw = ['sedan' => 86, 'suv' => 90, 'vintage' => 98][$kind];
+    $bh = ['sedan' => 44, 'suv' => 52, 'vintage' => 40][$kind];
+    $tb = ['sedan' => 62, 'suv' => 74, 'vintage' => 66][$kind];                   // the cabin's half-width at its foot
+    $tt = ['sedan' => 46, 'suv' => 66, 'vintage' => 50][$kind];                   // and at its roof
+    $ch = ['sedan' => 40, 'suv' => 52, 'vintage' => 34][$kind];
+    $top = -$bh - 70;                                                                // the wheels are below the frame
+    $cabin = function ($dy, $inset, $col) use ($poly, $oval, $tb, $tt, $ch, $top) {
+        $r = 9;
+        $poly([[-$tb + $inset, $top + $dy], [-$tt + $inset, $top - $ch + $r + $dy], [-$tt + $r, $top - $ch + $dy + $inset * 0.6], [$tt - $r, $top - $ch + $dy + $inset * 0.6], [$tt - $inset, $top - $ch + $r + $dy], [$tb - $inset, $top + $dy]], $col);
+        $oval(-$tt + $r, $top - $ch + $r + $dy + $inset * 0.3, 2 * $r - 2 * $inset * 0.3, 2 * $r, $col);
+        $oval($tt - $r, $top - $ch + $r + $dy + $inset * 0.3, 2 * $r - 2 * $inset * 0.3, 2 * $r, $col);
+    };
+    $cabin(-1.5, -1, $rim);
+    $poly([[-$hw - 1, -40], [-$hw - 1, $top + 6], [-$hw + 8, $top - 2], [$hw - 8, $top - 2], [$hw + 1, $top + 6], [$hw + 1, -40]], $rim);
+    $cabin(1, 0, $dark);
+    // the rear window, lit through by the screen, and whoever's inside
+    $cabin(1, 8, $glass);
+    $hy = $top - 0.40 * $ch;
+    foreach ($people === 2 ? [-0.42 * $tt, 0.40 * $tt] : [0.36 * $tt] as $hx) {
+        $oval($hx, $hy, 17, 19, $dark);
+        $oval($hx, $top - 2, 34, 18, $dark);                                      // shoulders
+    }
+    // the body over it all from the window's foot down
+    $poly([[-$hw, 0], [-$hw, $top + 7], [-$hw + 8, $top], [$hw - 8, $top], [$hw, $top + 7], [$hw, 0]], $dark);
+    if ($kind === 'vintage') { $poly([[-$hw, $top + 8], [-$hw + 2, $top - 14], [-$hw + 14, $top + 2]], $dark); $poly([[$hw, $top + 8], [$hw - 2, $top - 14], [$hw - 14, $top + 2]], $dark); }
+    $poly([[-$hw + 2, $top + 36], [-$hw + 2, $top + 40], [$hw - 2, $top + 40], [$hw - 2, $top + 36]], imagecolorallocatealpha($L, 0x60, 0x5C, 0x66, 96));   // the bumper's edge catching light
+    foreach ([-1, 1] as $sd) $poly([[$sd * ($hw - 4), $top + 12], [$sd * ($hw - 4), $top + 26], [$sd * ($hw - 20), $top + 26], [$sd * ($hw - 20), $top + 12]], $tail);
+}
+
+// A convertible from behind with its top folded down, at three times the size on layer $L: no roof and
+// no rear window, so the people sit right out against the windshield, the screen's light rimming their
+// heads; side mirrors on stalks, round twin tail-lights, a lit plate. $car's sixth field gives each
+// seat's hair, left to right: 'short' or 'long'.
+function ig_drivein_convertible($L, $oy, $car, $u = 0.0) {
+    [$cx, $base, $s, , $people] = $car;
+    $hair = $car[5] ?? [];
+    $K = 3;
+    $P = fn($x, $y) => [(int) round(($cx + $x * $s) * $K), (int) round(($base + $y * $s - $oy) * $K)];
+    $poly = function ($pts, $col) use ($L, $P) { $q = []; foreach ($pts as [$x, $y]) { [$a, $b] = $P($x, $y); $q[] = $a; $q[] = $b; } imagefilledpolygon($L, $q, $col); };
+    $oval = function ($x, $y, $w, $h, $col) use ($L, $P, $s, $K) { [$a, $b] = $P($x, $y); imagefilledellipse($L, $a, $b, max(1, (int) round($w * $s * $K)), max(1, (int) round($h * $s * $K)), $col); };
+    $line = function ($x1, $y1, $x2, $y2, $t, $col) use ($L, $P, $s, $K) { imagesetthickness($L, max(1, (int) round($t * $s * $K))); [$a, $b] = $P($x1, $y1); [$c, $d] = $P($x2, $y2); imageline($L, $a, $b, $c, $d, $col); imagesetthickness($L, 1); };
+    $dark  = imagecolorallocate($L, 0x08, 0x08, 0x10);
+    $rim   = imagecolorallocatealpha($L, 0x9A, 0x95, 0x8C, 70);
+    $halo  = imagecolorallocatealpha($L, 0xC8, 0xBF, 0xAA, 58);
+    $glass = imagecolorallocate($L, 0x62, 0x5E, 0x58);
+    $hw = 92; $top = -40 - 70;                                                       // the rear deck; the wheels are below the frame
+    // the windshield, up at the far end of the car, lit by the screen, in its frame
+    $ws = [[-66, $top - 4], [-56, $top - 33], [56, $top - 33], [66, $top - 4]];
+    $poly([[-69, $top - 2], [-58, $top - 36], [58, $top - 36], [69, $top - 2]], $dark);
+    $poly($ws, $glass);
+    // side mirrors on their stalks
+    foreach ([-1, 1] as $sd) {
+        $line($sd * 64, $top - 8, $sd * 76, $top - 12, 2.2, $dark);
+        $oval($sd * 80, $top - 13, 13, 9, $rim);
+        $oval($sd * 80, $top - 12, 12, 8, $dark);
+    }
+    // the people, rimmed by the light in front of them. In a 'chat' he shares his popcorn with her:
+    // see ig_drivein_chat() for who does what when.
+    $seats = $people === 2 ? [-22, 22] : [18];
+    $pose = ($car[6] ?? null) === 'chat' ? ig_drivein_chat($u) : null;
+    foreach ($seats as $n => $sx) {
+        $long = ($hair[$n] ?? 'short') === 'long';
+        $turn = $pose ? $pose['turn'][$n] : 0.0;                                     // -1 looking left .. 1 looking right
+        $hx = $sx + 1.5 * $turn + ($pose ? $pose['dx'][$n] : 0);
+        $hy = $top - 25 + ($pose ? $pose['dy'][$n] : 0);
+        foreach ([[$halo, 1.0], [$dark, 0.0]] as [$col, $grow]) {
+            $off = $grow ? -1 : 0;
+            if ($long) {                                                             // hair down past the shoulders
+                $poly([[$sx - 9.5 - $grow + 0.5, $hy - 3 + 1 - $grow], [$sx + 9.5 + $grow - 0.5, $hy - 3 + 1 - $grow], [$sx + 15 - 1 + $grow, $top - 3 + 1 - $grow], [$sx - 15 + 1 - $grow, $top - 3 + 1 - $grow]], $col);
+                foreach ([-1, 1] as $sd) $oval($sx + $sd * 13, $top - 5 + 1 - $grow, 10 - 1 + $grow, 8 - 1 + $grow, $col);
+            }
+            $oval($sx, $top - 7 + 1 - $grow, 36 - 2 + 2 * $grow, 19 - 1 + $grow, $col);   // shoulders
+            if (abs($turn) > 0.05) {                                                 // the nose and chin, turned into profile
+                $oval($hx + $turn * (8.6 + $grow), $hy + 1 + $off, 5 + $grow, 4 + $grow, $col);
+                $oval($hx + $turn * (6.5 + $grow), $hy + 6 + $off, 5 + $grow, 4 + $grow, $col);
+            }
+            $oval($hx, $hy + $off, ($long ? 19 : 17) + 2 * $grow, ($long ? 20 : 19) + 2 * $grow, $col);
+        }
+    }
+    if ($pose) {
+        // his popcorn: a tub in his hand, at his side or held out between them
+        $tx = $pose['tub'][0]; $ty = $top - 7 + $pose['tub'][1];
+        $line($seats[1] - 11, $top - 9, $tx + 6, $ty - 4, 4.4, $dark);                // his arm
+        $poly([[$tx - 5.5, $ty + 8], [$tx - 7.5, $ty - 12], [$tx + 7.5, $ty - 12], [$tx + 5.5, $ty + 8]], $dark);
+        foreach ([-5, 0, 5] as $px) $oval($tx + $px, $ty - 13, 7, 6, $dark);
+        // a hand going to it, and on up to a mouth
+        foreach ($pose['hands'] as [$n, $hxp, $dy]) {
+            $line($seats[$n] + ($n ? -11 : 11), $top - 6, $hxp, $top + $dy, 4.2, $dark);
+            $oval($hxp, $top + $dy, 6.5, 6.5, $dark);
+        }
+    }
+    // the folded top, a soft roll across the back of the seats
+    $oval(0, $top + 1, 128, 16, $rim);
+    $oval(0, $top + 2, 126, 15, imagecolorallocate($L, 0x14, 0x13, 0x1C));
+    // the body: lower and longer than the others, its deck running out flat
+    $poly([[-$hw - 1, -40], [-$hw - 1, $top + 5], [-$hw + 10, $top - 1], [$hw - 10, $top - 1], [$hw + 1, $top + 5], [$hw + 1, -40]], $rim);
+    $poly([[-$hw, 0], [-$hw, $top + 6], [-$hw + 10, $top], [$hw - 10, $top], [$hw, $top + 6], [$hw, 0]], $dark);
+    $poly([[-$hw + 2, $top + 38], [-$hw + 2, $top + 42], [$hw - 2, $top + 42], [$hw - 2, $top + 38]], imagecolorallocatealpha($L, 0x8A, 0x86, 0x8E, 80));   // chrome along the bumper
+    foreach ([-1, 1] as $sd) foreach ([14, 28] as $in) $oval($sd * ($hw - $in), $top + 19, 11, 11, imagecolorallocate($L, 0x44, 0x12, 0x16));   // round twin tail-lights
+    $poly([[-13, $top + 24], [-13, $top + 34], [13, $top + 34], [13, $top + 24]], imagecolorallocate($L, 0x3A, 0x39, 0x3C));   // the plate, lit
+    $poly([[-13, $top + 24], [-13, $top + 25], [13, $top + 25], [13, $top + 24]], imagecolorallocatealpha($L, 0xE8, 0xE4, 0xD8, 60));
+}
+
+// What goes on in the convertible across the 48-second loop, at $u: who's looking where, his popcorn
+// tub and the hands that go to it. Seat 0 is hers (left), 1 his (right). Turns are -1 (looking
+// left) to 1 (looking right).
+function ig_drivein_chat($u) {
+    $a = $u - floor($u);
+    $win = fn($from, $to, $ramp = 0.02) => ig_rain_smooth(($a - $from) / $ramp) * (1 - ig_rain_smooth(($a - $to) / $ramp));
+    // they watch the film; a moment in, he glances over and holds his popcorn out to her, and she
+    // turns a little toward it while she helps herself, twice. Later he offers it again and she takes
+    // a handful more
+    $herTurn = 0.45 * $win(0.07, 0.25) + 0.4 * $win(0.635, 0.75);
+    $hisTurn = -0.5 * $win(0.03, 0.11) - 0.5 * $win(0.595, 0.665);
+    $dy = [0, 0];
+    $dx = [0, 0];
+    // the tub: at his side; held out between them while she helps herself; back at his side
+    $out = $win(0.04, 0.26, 0.03) + $win(0.605, 0.76, 0.03);
+    $tub = [11 - 13 * $out, 5 - 8 * $out];                                           // low in his lap until he holds it out
+    // hands, as [seat, x, y above the deck]: from out of sight below the folded top, into the tub, up
+    // to the mouth and back down
+    $path = function ($q, $seat, $reachX) use ($tub, $herTurn, $hisTurn) {
+        $rest  = [$seat ? 12 : -12, -2];
+        $reach = [$reachX, -21 + $tub[1]];
+        $mouth = $seat ? [22 - 7 + 1.5 * $hisTurn, -19] : [-22 + 7 + 1.5 * $herTurn, -19];
+        $lerp = fn($p0, $p1, $t) => [$p0[0] + ($p1[0] - $p0[0]) * $t, $p0[1] + ($p1[1] - $p0[1]) * $t];
+        if ($q < 0.30) return $lerp($rest, $reach, ig_rain_smooth($q / 0.30));
+        if ($q < 0.45) return [$reach[0], $reach[1] + 2.5 * sin(M_PI * ($q - 0.30) / 0.15)];   // a dip into it
+        if ($q < 0.72) return $lerp($reach, $mouth, ig_rain_smooth(($q - 0.45) / 0.27));
+        return $lerp($mouth, $rest, ig_rain_smooth(($q - 0.72) / 0.28));
+    };
+    $hands = [];
+    foreach ([0.08, 0.165, 0.65] as $at) {                                            // she takes some, twice; then once more
+        $q = ($a - $at) / 0.07;
+        if ($q > 0 && $q < 1) $hands[] = [0, ...$path($q, 0, $tub[0] - 2)];
+    }
+    return ['turn' => [$herTurn, $hisTurn], 'dy' => $dy, 'dx' => $dx, 'tub' => $tub, 'hands' => $hands];
+}
+
+// A pickup from behind, at three times the size on layer $L: tall tail-lights up the corners of the
+// tailgate, the bed open above it (we look down into it a little), and the cab beyond, the people in it
+// against the screen's light through the back window. With a 'dog', a dog lies curled up asleep in the
+// bed against the cab: see ig_drivein_dog().
+function ig_drivein_pickup($L, $oy, $car, $u = 0.0) {
+    [$cx, $base, $s, , $people] = $car;
+    $K = 3;
+    $P = fn($x, $y) => [(int) round(($cx + $x * $s) * $K), (int) round(($base + $y * $s - $oy) * $K)];
+    $poly = function ($pts, $col) use ($L, $P) { $q = []; foreach ($pts as [$x, $y]) { [$a, $b] = $P($x, $y); $q[] = $a; $q[] = $b; } imagefilledpolygon($L, $q, $col); };
+    $oval = function ($x, $y, $w, $h, $col) use ($L, $P, $s, $K) { [$a, $b] = $P($x, $y); imagefilledellipse($L, $a, $b, max(1, (int) round($w * $s * $K)), max(1, (int) round($h * $s * $K)), $col); };
+    $rect = fn($x1, $y1, $x2, $y2, $col) => $poly([[$x1, $y1], [$x2, $y1], [$x2, $y2], [$x1, $y2]], $col);
+    $line = function ($x1, $y1, $x2, $y2, $t, $col) use ($L, $P, $s, $K) { imagesetthickness($L, max(1, (int) round($t * $s * $K))); [$a, $b] = $P($x1, $y1); [$c, $d] = $P($x2, $y2); imageline($L, $a, $b, $c, $d, $col); imagesetthickness($L, 1); };
+    $dark   = imagecolorallocate($L, 0x08, 0x08, 0x10);
+    $rim    = imagecolorallocatealpha($L, 0x9A, 0x95, 0x8C, 70);
+    $glass  = imagecolorallocate($L, 0x62, 0x5E, 0x58);
+    $chrome = imagecolorallocatealpha($L, 0x8A, 0x86, 0x8E, 80);
+    $hw = 94; $top = -100;                                                           // the top of the tailgate
+    $cb = $top - 33; $roof = $cb - 56;                                               // the cab, beyond the bed (deep enough to see the dog lying in it)
+    // the cab and the people in it
+    $poly([[-65, $cb + 1], [-56, $roof - 1], [56, $roof - 1], [65, $cb + 1]], $rim);
+    $poly([[-64, $cb], [-55, $roof], [55, $roof], [64, $cb]], $dark);
+    $poly([[-52, $cb - 8], [-46, $roof + 7], [46, $roof + 7], [52, $cb - 8]], $glass);
+    $hy = $cb - 26;
+    // him on the left in a cowboy hat, her on the right with her hair down past her shoulders
+    $hx = -21;
+    $oval($hx, $cb - 8, 34, 18, $dark);
+    // now and then a pull on his beer: the bottle comes up from below the window, tips up, his head
+    // goes back a touch with it, and it goes down again (see ig_drivein_sip())
+    $sip = ig_drivein_sip($u);
+    if ($sip['up']) {
+        $ang = deg2rad($sip['angle']); $ax = cos($ang); $ay = -sin($ang);            // along the bottle, neck to base
+        [$px, $py] = [-$ay, $ax];                                                     // across it
+        $nx = $hx + $sip['neck'][0]; $ny = $hy + $sip['neck'][1];                     // the neck's end
+        $b = [];
+        foreach ([[0, 1.2], [6.5, 1.3], [9.5, 3.1], [19, 3.2], [19.6, 2.6]] as [$t, $w]) $b[] = [$nx + $ax * $t + $px * $w, $ny + $ay * $t + $py * $w];
+        foreach ([[19.6, 2.6], [19, 3.2], [9.5, 3.1], [6.5, 1.3], [0, 1.2]] as [$t, $w]) $b[] = [$nx + $ax * $t - $px * $w, $ny + $ay * $t - $py * $w];
+        $poly($b, imagecolorallocate($L, 0x5E, 0x38, 0x12));                          // brown glass, the screen glowing through it
+        $hl = [];                                                                     // and a brighter streak down one side
+        foreach ([[10, 1.0], [18.5, 1.0], [18.5, 2.2], [10, 2.2]] as [$t, $w]) $hl[] = [$nx + $ax * $t + $px * $w, $ny + $ay * $t + $py * $w];
+        $poly($hl, imagecolorallocate($L, 0x9C, 0x6A, 0x2C));
+        $hd = [$nx + $ax * 13.5, $ny + $ay * 13.5];                                    // his hand, round the body of it
+        $lf = $sip['lift'];
+        $el = [$hx + 13 + 9 * $lf, $cb + 2 - ($cb + 2 - ($hy + 11)) * $lf];            // the elbow, out to the side as it comes up
+        $line($hx + 9, $hy + 15, $el[0], $el[1], 5.2, $dark);                          // upper arm
+        $line($el[0], $el[1], $hd[0], $hd[1] + 1, 4.6, $dark);                         // forearm
+        $oval($el[0], $el[1], 5.2, 5.2, $dark);
+        $oval($hd[0], $hd[1], 6.0, 7.0, $dark);
+    }
+    $tilt = deg2rad(-5 * $sip['head']); $hy0 = $hy; $hy += 1.2 * $sip['head'];       // his head going back
+    $oval($hx, $hy, 17, 19 - 0.8 * $sip['head'], $dark);
+    $hat = [                                                                          // a cowboy hat from behind
+        [-19.5, -9.3], [-16, -6.2], [-10, -3.6], [0, -2.6], [10, -3.6], [16, -6.2], [19.5, -9.3],   // the brim's underside: a crescent, deepest under the crown
+        [20.2, -10.6],                                                                              // its tip, turned up
+        [17.5, -9.8], [13, -8.6], [8.6, -8.2],                                                      // the brim's top
+        [7.8, -11.0], [7.2, -15.2], [6.0, -17.8], [3.0, -18.6], [0, -17.4], [-3.0, -18.6], [-6.0, -17.8], [-7.2, -15.2], [-7.8, -11.0],   // the crown, tapered, creased
+        [-8.6, -8.2], [-13, -8.6], [-17.5, -9.8], [-20.2, -10.6],
+    ];
+    $poly(array_map(fn($p) => [$hx + $p[0] * cos($tilt) - ($p[1] + 4) * sin($tilt), $hy - 4 + $p[0] * sin($tilt) + ($p[1] + 4) * cos($tilt) - 0.6 * $sip['head']], ig_drivein_spline($hat)), $dark);
+    $hy = $hy0;
+    if ($people === 2) {
+        $hx = 20;
+        $oval($hx, $cb - 8, 34, 18, $dark);
+        $poly([[$hx - 9, $hy - 2], [$hx + 9, $hy - 2], [$hx + 14, $cb - 7], [$hx - 14, $cb - 7]], $dark);
+        foreach ([-1, 1] as $sd) $oval($hx + $sd * 12.5, $cb - 8, 8, 6, $dark);     // the ends, turned out a little
+        $oval($hx, $hy, 19, 20, $dark);
+    }
+    $rect(-64, $cb - 8, 64, $cb, $dark);
+    // the bed, open, its floor catching a little of the light over the cab, the rails either side
+    $poly([[-$hw, $top], [-$hw + 6, $cb - 2], [$hw - 6, $cb - 2], [$hw, $top]], $rim);
+    $poly([[-$hw + 1, $top], [-$hw + 7, $cb - 1], [$hw - 7, $cb - 1], [$hw - 1, $top]], $dark);
+    $poly([[-$hw + 9, $top], [-$hw + 13, $cb + 1], [$hw - 13, $cb + 1], [$hw - 9, $top]], imagecolorallocate($L, 0x2A, 0x29, 0x34));
+    foreach ([-48, -24, 0, 24, 48] as $rx) $poly([[$rx * 1.0 - 0.8, $top], [$rx * 0.9 - 0.6, $cb + 1], [$rx * 0.9 + 0.6, $cb + 1], [$rx * 1.0 + 0.8, $top]], imagecolorallocate($L, 0x18, 0x17, 0x20));   // ribs
+    $rect(-$hw + 9, $cb + 1, $hw - 9, $cb + 4, imagecolorallocate($L, 0x12, 0x11, 0x19));   // the cab's shadow along the front of the bed
+    // the dog, asleep against the cab
+    if (($car[6] ?? null) === 'dog') {
+        $d = ig_drivein_dog($u);
+        $q = [];
+        foreach (ig_drivein_dog_outline($d['breath'], $d['ear']) as [$x, $y]) $q[] = [5 + 0.86 * $x, $top - 1.2 + 0.86 * $y];
+        $poly(array_map(fn($p) => [$p[0] + 0.6, $p[1] - 1.7], $q), imagecolorallocatealpha($L, 0xA8, 0xA2, 0x96, 66));   // a little light along its back
+        $poly($q, $dark);
+    }
+    // the tailgate
+    $poly([[-$hw - 1, 0], [-$hw - 1, $top - 1], [$hw + 1, $top - 1], [$hw + 1, 0]], $rim);
+    $rect(-$hw, 0, $hw, $top, $dark);
+    $rect(-$hw + 1, $top, $hw - 1, $top + 2.5, imagecolorallocatealpha($L, 0x8A, 0x86, 0x8E, 96));   // its top edge
+    $tail = imagecolorallocate($L, 0x3E, 0x10, 0x14);
+    foreach ([-1, 1] as $sd) $rect($sd * ($hw - 2), $top + 5, $sd * ($hw - 11), $top + 34, $tail);   // tall tail-lights up the corners
+    $rect(-9, $top + 9, 9, $top + 13, $chrome);                                       // the handle
+    $rect(-$hw + 1, $top + 42, $hw - 1, $top + 48, $chrome);                          // the bumper
+}
+
+// The man in the pickup's sips of beer across the 48-second loop, at $u: two, in quiet moments. Each
+// one: the bottle comes up from below the window, upright, tips up to his mouth (behind his head, so
+// what we see is the glass of it, glowing, out under his hat brim, and his elbow out to the side), holds
+// while he drinks, his head going back a little, then tips down and goes back below the window. Returns
+// whether it's up at all, where the bottle's neck is (from his head's centre, in the car's units), its
+// angle (degrees above level, neck to base), how far his head is back and how far his arm is up (0 .. 1).
+function ig_drivein_sip($u) {
+    $a = $u - floor($u);
+    $lerp = fn($p, $q, $t) => $p + ($q - $p) * $t;
+    foreach ([[0.32, 0.075], [0.875, 0.08]] as [$at, $len]) {
+        $q = ($a - $at) / $len;
+        if ($q <= 0 || $q >= 1) continue;
+        $low = [10, 30]; $mouth = [3.5, 5.0];                                         // where the bottle's neck is: down below the window, or at his mouth
+        if ($q < 0.28)      { $t = ig_rain_smooth($q / 0.28); $neck = [$lerp($low[0], $mouth[0] + 3, $t), $lerp($low[1], $mouth[1], $t)]; $ang = $lerp(-80, 14, $t); $head = 0; $lift = $t; }
+        elseif ($q < 0.40)  { $t = ig_rain_smooth(($q - 0.28) / 0.12); $neck = [$lerp($mouth[0] + 3, $mouth[0], $t), $mouth[1]]; $ang = $lerp(14, 30, $t); $head = $t; $lift = 1; }
+        elseif ($q < 0.68)  { $neck = $mouth; $ang = 30 + 4 * sin(M_PI * ($q - 0.40) / 0.28); $head = 1; $lift = 1; }
+        elseif ($q < 0.80)  { $t = ig_rain_smooth(($q - 0.68) / 0.12); $neck = [$lerp($mouth[0], $mouth[0] + 3, $t), $mouth[1]]; $ang = $lerp(30, 12, $t); $head = 1 - $t; $lift = 1; }
+        else                { $t = ig_rain_smooth(($q - 0.80) / 0.20); $neck = [$lerp($mouth[0] + 3, $low[0], $t), $lerp($mouth[1], $low[1], $t)]; $ang = $lerp(12, -80, $t); $head = 0; $lift = 1 - $t; }
+        return ['up' => true, 'neck' => $neck, 'angle' => $ang, 'head' => $head, 'lift' => $lift];
+    }
+    return ['up' => false, 'neck' => [0, 0], 'angle' => 0, 'head' => 0, 'lift' => 0];
+}
+
+// The dog in the pickup bed across the 48-second loop, at $u: asleep, breathing slowly (twelve breaths
+// round the loop, so it meets itself), and every so often an ear flicks at something. Returns
+// the breath (-1 .. 1) and how far the ear is up (0 .. 1).
+function ig_drivein_dog($u) {
+    $a = $u - floor($u);
+    $breath = sin(2 * M_PI * 12 * $a);
+    $twitch = fn($at) => max(0, sin(M_PI * min(1, max(0, ($a - $at) / 0.006))));
+    $ear = 0;                                                                         // now and then, at uneven gaps: once, or twice quickly
+    foreach ([0.09, 0.27, 0.285, 0.46, 0.64, 0.655, 0.83] as $at) $ear = max($ear, $twitch($at));
+    return ['breath' => $breath, 'ear' => $ear];
+}
+
+// The sleeping dog's outline, facing left, lying with its chin on its front paws: a smooth closed curve
+// through these points, in units with the floor at 0 and up negative. $breath
+// (-1 .. 1) lifts its back and haunch; $ear (0 .. 1) flicks the near ear up.
+function ig_drivein_dog_outline($breath, $ear) {
+    $b = 1 + 0.035 * $breath;
+    $pts = [
+        // front paws out along the floor, a notch where the chin rests on them
+        [-67, -0.3], [-68, -3.0], [-63.5, -4.2], [-58.5, -3.9],
+        // the jaw and a blunt nose, the muzzle, the step up to the forehead, the round skull
+        [-57.5, -6.0], [-59.8, -7.8], [-61, -10.4], [-59.5, -13.2], [-51, -14.6], [-45, -16.4],
+        [-42, -20.4], [-36.5, -23.2],
+        // the near ear: broad, up, tipped back (it flicks up straighter with $ear), then the far one behind it
+        [-34.5, -23.8], [-32.6 + 0.4 * $ear, -27.8 - 1.0 * $ear], [-30.4 + 0.6 * $ear, -31.6 - 2.2 * $ear], [-29.2 + 0.6 * $ear, -31.8 - 2.2 * $ear], [-27.8 + 0.2 * $ear, -27.4 - 1.0 * $ear], [-26.6, -23.6],
+        [-25.6, -25.6], [-23.8, -28.6], [-22.8, -28.4], [-22.4, -24.2],
+        // the back of the skull, and the dip of the neck below the shoulders
+        [-22.0, -19.8], [-18.5, -20.0],
+        // up over the shoulders, the back, and the high round haunch
+        [-12, -24.5 * $b], [-4, -27.8 * $b], [7, -26.4 * $b], [18, -26.0 * $b], [30, -29.0 * $b], [40, -25.5 * $b],
+        // the back of the thigh, and the tail lying out behind, its tip curled up
+        [46, -17], [47.5, -9.5], [52, -7.4], [60, -7.2], [66, -10.2], [68.5, -8.8], [66, -5.2], [58, -3.6], [49, -3.2],
+        // the hind foot, and the floor line under the belly back to the paws
+        [46, -0.4], [20, 0.3], [-20, 0.3], [-45, 0.3],
+    ];
+    foreach ($pts as &$p) if ($p[0] > -18) $p[0] = -18 + ($p[0] + 18) * 0.86;
+    unset($p);
+    return ig_drivein_spline($pts);
+}
+
+// A smooth closed curve through $pts ([x, y] pairs): Catmull-Rom, $steps points a span.
+function ig_drivein_spline($pts, $steps = 8) {
+    $n = count($pts); $out = [];
+    for ($i = 0; $i < $n; $i++) {
+        [$p0, $p1, $p2, $p3] = [$pts[($i - 1 + $n) % $n], $pts[$i], $pts[($i + 1) % $n], $pts[($i + 2) % $n]];
+        for ($k = 0; $k < $steps; $k++) {
+            $t = $k / $steps; $t2 = $t * $t; $t3 = $t2 * $t;
+            $c = fn($j) => 0.5 * (2 * $p1[$j] + ($p2[$j] - $p0[$j]) * $t + (2 * $p0[$j] - 5 * $p1[$j] + 4 * $p2[$j] - $p3[$j]) * $t2 + (3 * $p1[$j] - $p0[$j] - 3 * $p2[$j] + $p3[$j]) * $t3);
+            $out[] = [$c(0), $c(1)];
+        }
+    }
+    return $out;
+}
+
+// The parts that hold still: sky, moon, tree line, the screen on its legs, the lot, the cars. $y1 is
+// the top of the screen's face.
+function ig_drivein_backdrop($y1) {
+    static $cache = [];
+    if (isset($cache[$y1])) return $cache[$y1];
+    [$x1, $x2] = IG_DRIVEIN_X; $y2 = IG_DRIVEIN_BOTTOM; $hz = IG_DRIVEIN_HORIZON;
+    $im = imagecreatetruecolor(1080, 1350);
+    imagealphablending($im, true);
+    ig_gradient_fill($im, 0, 0, 1079, 900, ig_hex($im, '#070A1C'), ig_hex($im, '#141834'));
+    ig_gradient_fill($im, 0, 900, 1079, $hz, ig_hex($im, '#141834'), ig_hex($im, '#2E2A48'));   // the town's glow low on the sky
+    // a thin moon two days old, going down in the top-right
+    $mx = 970; $my = 70; $mr = 17;
+    for ($g = 6; $g >= 1; $g--) imagefilledellipse($im, $mx, $my, 2 * $mr + 18 * $g, 2 * $mr + 18 * $g, imagecolorallocatealpha($im, 0xC8, 0xD0, 0xF0, 124));
+    $K = 4; $c = ($mr + 4) * $K;
+    $M = imagecreatetruecolor(2 * $c, 2 * $c); imagesavealpha($M, true); imagealphablending($M, false);
+    imagefill($M, 0, 0, imagecolorallocatealpha($M, 0, 0, 0, 127));
+    imagefilledellipse($M, $c, $c, 2 * $mr * $K, 2 * $mr * $K, imagecolorallocate($M, 0xF4, 0xEE, 0xD8));
+    $sx = $c - (int) round(0.32 * $mr * $K); $sy = $c - (int) round(0.42 * $mr * $K); $sd = (int) round(2.02 * $mr * $K);
+    imagefilledellipse($M, $sx, $sy, $sd, $sd, imagecolorallocatealpha($M, 0, 0, 0, 127));
+    imagefilledellipse($M, $sx, $sy, $sd, $sd, imagecolorallocatealpha($M, 0x2A, 0x30, 0x52, 96));   // earthshine
+    $m2 = imagecreatetruecolor(2 * ($mr + 4), 2 * ($mr + 4)); imagesavealpha($m2, true); imagealphablending($m2, false);
+    imagefill($m2, 0, 0, imagecolorallocatealpha($m2, 0, 0, 0, 127));
+    imagecopyresampled($m2, $M, 0, 0, 0, 0, 2 * ($mr + 4), 2 * ($mr + 4), 2 * $c, 2 * $c);
+    imagecopy($im, $m2, $mx - $mr - 4, $my - $mr - 4, 0, 0, 2 * ($mr + 4), 2 * ($mr + 4));
+    imagedestroy($M); imagedestroy($m2);
+    // the bottom at three times the size: tree line, legs, lot and cars
+    $oy = $y2 - 10; $K = 3; $sh = 1350 - $oy;
+    $L = imagecreatetruecolor(1080 * $K, $sh * $K); imagesavealpha($L, true); imagealphablending($L, false);
+    imagefill($L, 0, 0, imagecolorallocatealpha($L, 0, 0, 0, 127)); imagealphablending($L, true);
+    $Y = fn($y) => (int) round(($y - $oy) * $K);
+    $tree = imagecolorallocate($L, 0x0A, 0x0B, 0x18);
+    for ($x = 0; $x < 1080 * $K; $x++) {
+        $xx = $x / $K;
+        $h = $hz - 6 - 4 * sin($xx / 23 + 1) - 3 * sin($xx / 9.3) - 2 * abs(sin($xx / 4.1)) - 5 * max(0, sin($xx / 71 + 2));
+        imageline($L, $x, $Y($h), $x, $sh * $K, $tree);
+    }
+    $steel = imagecolorallocate($L, 0x10, 0x10, 0x1A);
+    foreach ([$x1 + 110, ($x1 + $x2) / 2, $x2 - 110] as $lx) {
+        imagefilledrectangle($L, (int) (($lx - 6) * $K), $Y($y2), (int) (($lx + 6) * $K), $Y($hz + 8), $steel);
+        imagesetthickness($L, 2 * $K);
+        imageline($L, (int) (($lx - 6) * $K), $Y($y2 + 6), (int) (($lx + 40) * $K), $Y($hz + 4), $steel);
+        imageline($L, (int) (($lx + 6) * $K), $Y($y2 + 6), (int) (($lx - 40) * $K), $Y($hz + 4), $steel);
+        imagesetthickness($L, 1);
+    }
+    for ($y = $hz; $y < 1350; $y++) {
+        $t = ($y - $hz) / (1350 - $hz);
+        imagefilledrectangle($L, 0, $Y($y), 1080 * $K, $Y($y + 1), imagecolorallocate($L, (int) (0x18 - 9 * $t), (int) (0x18 - 9 * $t), (int) (0x26 - 13 * $t)));
+    }
+    foreach (IG_DRIVEIN_CARS as $car) if (empty($car[6])) ig_drivein_car($L, $oy, $car);
+    $strip = imagecreatetruecolor(1080, $sh); imagesavealpha($strip, true); imagealphablending($strip, false);
+    imagefill($strip, 0, 0, imagecolorallocatealpha($strip, 0, 0, 0, 127));
+    imagecopyresampled($strip, $L, 0, 0, 0, 0, 1080, $sh, 1080 * $K, $sh * $K);
+    imagedestroy($L);
+    imagecopy($im, $strip, 0, $oy, 0, 0, 1080, $sh);
+    imagedestroy($strip);
+    // the screen's face: projected light, brightest in the middle, falling off to the edges
+    $cxs = ($x1 + $x2) / 2; $cys = ($y1 + $y2) / 2 - 30;
+    for ($y = $y1; $y <= $y2; $y++) {
+        for ($x = $x1; $x <= $x2; $x++) {
+            $t = pow(min(1.0, hypot(($x - $cxs) / (($x2 - $x1) * 0.62), ($y - $cys) / (($y2 - $y1) * 0.66))), 2.2);
+            imagesetpixel($im, $x, $y, (int) (0xF5 - 0x2A * $t) << 16 | (int) (0xEF - 0x2E * $t) << 8 | (int) (0xE3 - 0x32 * $t));
+        }
+    }
+    for ($i = 1; $i <= 6; $i++) imagerectangle($im, $x1 - $i, $y1 - $i, $x2 + $i, $y2 + $i, $i < 3 ? ig_hex($im, '#3A3846') : ig_hex($im, '#14131D'));
+    return $cache[$y1] = $im;
+}
+
+// The projector, nearest us: a modern digital one, a plain box on a post, seen from behind and to the
+// right with its lens pointed up across the lot at the screen, so it narrows away from us. Drawn at
+// three times the size and brought down.
+function ig_drivein_projector($im) {
+    $K = 3; $ox = 900; $oy = 1200; $W = 170; $H = 150;
+    $L = imagecreatetruecolor($W * $K, $H * $K); imagesavealpha($L, true); imagealphablending($L, false);
+    imagefill($L, 0, 0, imagecolorallocatealpha($L, 0, 0, 0, 127)); imagealphablending($L, true);
+    $P = fn($x, $y) => [(int) round(($x - $ox) * $K), (int) round(($y - $oy) * $K)];
+    $poly = function ($pts, $col) use ($L, $P) { $q = []; foreach ($pts as [$x, $y]) { [$a, $b] = $P($x, $y); $q[] = $a; $q[] = $b; } imagefilledpolygon($L, $q, $col); };
+    $line = function ($x1, $y1, $x2, $y2, $t, $col) use ($L, $P, $K) { imagesetthickness($L, max(1, (int) round($t * $K))); [$a, $b] = $P($x1, $y1); [$c, $d] = $P($x2, $y2); imageline($L, $a, $b, $c, $d, $col); imagesetthickness($L, 1); };
+    $back = imagecolorallocate($L, 0x1C, 0x1B, 0x27);
+    $side = imagecolorallocate($L, 0x10, 0x10, 0x19);
+    $top  = imagecolorallocate($L, 0x3A, 0x37, 0x46);
+    $post = imagecolorallocate($L, 0x0B, 0x0B, 0x13);
+    // the post and its foot
+    $line(1006, 1288, 1006, 1352, 7, $post);
+    $poly([[984, 1350], [1028, 1350], [1022, 1344], [990, 1344]], $post);
+    // the box: the near end toward us, the far end smaller, up and to the left
+    $n = [[968, 1246], [1046, 1246], [1046, 1290], [968, 1290]];
+    $f = [[936, 1230], [996, 1230], [996, 1264], [936, 1264]];
+    $poly([$f[0], $f[1], $n[1], $n[0]], $top);                                      // the top, catching the screen's light
+    $poly([$f[0], $n[0], $n[3], $f[3]], $side);                                     // the side toward the screen
+    $poly([[970, 1246], [1044, 1246], [1046, 1248], [1046, 1288], [1044, 1290], [970, 1290], [968, 1288], [968, 1248]], $back);
+    $line($f[0][0] + 1, $f[0][1] + 0.5, $n[0][0], $n[0][1], 1.0, imagecolorallocatealpha($L, 0xE8, 0xDC, 0xC0, 70));   // its edge, lit
+    foreach ([1260, 1266, 1272] as $vy) $line(1000, $vy, 1036, $vy, 1.4, imagecolorallocate($L, 0x12, 0x12, 0x1B));   // a vent
+    [$a, $b] = $P(980, 1282); imagefilledellipse($L, $a, $b, 2 * $K, 2 * $K, imagecolorallocate($L, 0x7F, 0xC8, 0xFF));  // the power light
+    $sp = imagecreatetruecolor($W, $H); imagesavealpha($sp, true); imagealphablending($sp, false);
+    imagefill($sp, 0, 0, imagecolorallocatealpha($sp, 0, 0, 0, 127));
+    imagecopyresampled($sp, $L, 0, 0, 0, 0, $W, $H, $W * $K, $H * $K);
+    imagedestroy($L);
+    imagecopy($im, $sp, $ox, $oy, 0, 0, $W, $H);
+    imagedestroy($sp);
+}
+
+// A plane crossing the sky: in from the right edge below the moon, climbing on a straight diagonal out
+// through the top edge near the middle, clear of the moon and above the heading. A small airliner seen
+// from below, its underside faintly lit; steady red and green on the wingtips, a white strobe on each
+// that double-flashes, a red beacon blinking on its belly, and a contrail off each engine catching the
+// moon. One crossing a loop, from off the frame to off it again (contrail and all), so the loop joins;
+// on a still it's partway across.
+function ig_drivein_plane($im, $u, $animated) {
+    $a = $animated ? $u - floor($u) : 0.52;
+    $t = ($a - 0.14) / 0.70;
+    if ($t <= 0 || $t >= 1) return;
+    [$sx, $sy, $ex, $ey] = [1122, 214, 520, -28];                                     // a little off the frame at each end
+    $len = hypot($ex - $sx, $ey - $sy); $dx = ($ex - $sx) / $len; $dy = ($ey - $sy) / $len;
+    $go = $t * ($len + 190);                                                          // on past the edge until the contrail's gone too
+    $cx = $sx + $dx * $go; $cy = $sy + $dy * $go;
+    $k = 1.25 - 0.15 * $t;                                                            // a little smaller as it climbs away
+    $rot = fn($x, $y) => [$cx + ($x * $dx - $y * $dy) * $k, $cy + ($x * $dy + $y * $dx) * $k];   // plane units (nose +x) to the page
+    // contrails, one off each engine, merging as they spread and thin
+    foreach ([-6.5, 6.5] as $ey0) {
+        [$px, $py] = $rot(-4, $ey0);
+        for ($d = 0; $d < 170; $d += 1.1) {
+            $f = $d / 170;
+            $w = $ey0 * (1 - min(1, $f * 3)) * $k;                                    // drawing in to one line behind it
+            ig_drivein_point($im, $px - $dx * $d + ($w - $ey0 * $k) * -$dy, $py - $dy * $d + ($w - $ey0 * $k) * $dx, 0.3 + 1.3 * $f, 0x9AA0B8, 0.17 * pow(1 - $f, 1.4));
+        }
+    }
+    // its shape, at three times the size, brought down soft
+    $K = 3; $S = 64; $o = $S / 2;
+    $sp = imagecreatetruecolor($S * $K, $S * $K); imagesavealpha($sp, true); imagealphablending($sp, false);
+    imagefill($sp, 0, 0, imagecolorallocatealpha($sp, 0, 0, 0, 127)); imagealphablending($sp, true);
+    $fx = floor($cx); $fy = floor($cy);
+    $poly = function ($pts, $col) use ($sp, $rot, $K, $o, $fx, $fy) {
+        $q = []; foreach ($pts as [$x, $y]) { [$a, $b] = $rot($x, $y); $q[] = (int) round(($a - $fx + $o) * $K); $q[] = (int) round(($b - $fy + $o) * $K); }
+        imagefilledpolygon($sp, $q, $col);
+    };
+    $body = imagecolorallocate($sp, 0x34, 0x39, 0x58);
+    $wing = imagecolorallocate($sp, 0x26, 0x2B, 0x46);
+    foreach ([-1, 1] as $sd) {
+        $poly([[4, 1.2 * $sd], [-6, 16.5 * $sd], [-9, 16.8 * $sd], [-5, 1.2 * $sd]], $wing);              // swept wings
+        $poly([[-12.5, 1.0 * $sd], [-16.5, 6.6 * $sd], [-18.2, 6.6 * $sd], [-16.2, 0.8 * $sd]], $wing);   // tailplane
+        $poly([[2.2, 5.4 * $sd], [-2.8, 5.4 * $sd], [-2.8, 7.6 * $sd], [2.2, 7.6 * $sd]], $body);          // engines
+    }
+    $poly([[17.8, 0], [16.6, -1.8], [13, -2.4], [-12, -2.0], [-17, -0.8], [-17.8, 0], [-17, 0.8], [-12, 2.0], [13, 2.4], [16.6, 1.8]], $body);
+    $dn = imagecreatetruecolor($S, $S); imagesavealpha($dn, true); imagealphablending($dn, false);
+    imagefill($dn, 0, 0, imagecolorallocatealpha($dn, 0, 0, 0, 127));
+    imagecopyresampled($dn, $sp, 0, 0, 0, 0, $S, $S, $S * $K, $S * $K);
+    imagealphablending($im, true);
+    imagecopy($im, $dn, (int) ($fx - $o), (int) ($fy - $o), 0, 0, $S, $S);
+    imagedestroy($sp); imagedestroy($dn);
+    // its lights
+    $sec = $a * 48;
+    $strobe = $animated ? (fmod($sec, 1.2) < 0.08 || (fmod($sec, 1.2) > 0.2 && fmod($sec, 1.2) < 0.28)) : true;
+    $beacon = $animated ? fmod($sec + 0.5, 1.0) < 0.2 : false;
+    $wl = $rot(-8.2, -16.8); $wr = $rot(-8.2, 16.8);
+    ig_drivein_point($im, $wl[0], $wl[1], 0.6, 0xE0484A, 0.9);                         // red, port
+    ig_drivein_point($im, $wr[0], $wr[1], 0.6, 0x52D08A, 0.9);                         // green, starboard
+    [$tx, $ty] = $rot(-17.6, 0); ig_drivein_point($im, $tx, $ty, 0.4, 0xF4F1E8, 0.6);  // the tail
+    if ($beacon) { [$bx, $by] = $rot(1, 0); ig_drivein_point($im, $bx, $by, 0.7, 0xF0504A, 1.0); }
+    if ($strobe) foreach ([$wl, $wr] as [$px, $py]) ig_drivein_point($im, $px, $py, 1.1, 0xFFFFFF, 1.0);
+}
+
+function ig_drivein_overlay($im, $u, $y1, $animated = true) {
+    [$x1, $x2] = IG_DRIVEIN_X; $y2 = IG_DRIVEIN_BOTTOM;
+    [$lx, $ly] = IG_DRIVEIN_LENS;
+    $fr = fn($v) => $v - floor($v);
+    $k = (int) floor($fr($u) * 6 * IG_ANIM_FRAMES);
+    // stars: over the top, thickest toward the moon, and in the dark to the right of the screen
+    for ($i = 0; $i < 90; $i++) {
+        $side = ig_rain_hash($i, 201);
+        if ($side < 0.72) { $sx = 1080 * pow(ig_rain_hash($i, 202), 0.55); $sy = 6 + 230 * pow(ig_rain_hash($i, 203), 1.4); }
+        else { $sx = $x2 + 16 + (1074 - $x2 - 16) * ig_rain_hash($i, 202); $sy = $y1 + 640 * ig_rain_hash($i, 203); }
+        if (hypot($sx - 970, $sy - 70) < 30) continue;
+        if ($sx < 760 && $sy > 50 && $sy < $y1 + 4) continue;                      // not behind the heading
+        $tw = 0.55 + 0.45 * sin(2 * M_PI * ((2 + (int) (6 * ig_rain_hash($i, 204))) * $u + ig_rain_hash($i, 205)));
+        ig_drivein_point($im, $sx, $sy, $i % 9 === 0 ? 0.9 : 0.4, 0xF1ECE0, (0.35 + 0.55 * ig_rain_hash($i, 206)) * ($animated ? $tw : 0.8));
+    }
+    ig_drivein_plane($im, $u, $animated);
+    if ($animated) imagefilledrectangle($im, $x1, $y1, $x2, $y2, (125 - (int) round(4 * ig_rain_hash($k, 207))) << 24 | 0x1A1420);
+    // the cars with something going on in them, drawn fresh (still, a moment from the middle of it)
+    $live = array_filter(IG_DRIVEIN_CARS, fn($c) => !empty($c[6]));
+    if ($live) {
+        $K = 3; $oy = IG_DRIVEIN_HORIZON; $sh = 1350 - $oy;
+        $C = imagecreatetruecolor(1080 * $K, $sh * $K); imagesavealpha($C, true); imagealphablending($C, false);
+        imagefill($C, 0, 0, imagecolorallocatealpha($C, 0, 0, 0, 127)); imagealphablending($C, true);
+        foreach ($live as $car) ig_drivein_car($C, $oy, $car, $animated ? $u : (['dog' => 0.36][$car[6]] ?? 0.10));
+        $strip = imagecreatetruecolor(1080, $sh); imagesavealpha($strip, true); imagealphablending($strip, false);
+        imagefill($strip, 0, 0, imagecolorallocatealpha($strip, 0, 0, 0, 127));
+        imagecopyresampled($strip, $C, 0, 0, 0, 0, 1080, $sh, 1080 * $K, $sh * $K);
+        imagedestroy($C);
+        imagecopy($im, $strip, 0, $oy, 0, 0, 1080, $sh);
+        imagedestroy($strip);
+    }
+    // the beam: from the lens, spreading back across the lot to the screen; drawn on its own layer
+    // so the screen itself can be cut out of it (the light only shows in the air)
+    $B = imagecreatetruecolor(1080, 1350); imagesavealpha($B, true); imagealphablending($B, false);
+    $none = imagecolorallocatealpha($B, 0, 0, 0, 127);
+    imagefill($B, 0, 0, $none); imagealphablending($B, true);
+    $hull = [$lx, $ly, $x2, $y1, $x2, $y2, $x1, $y2];
+    imagefilledpolygon($B, $hull, imagecolorallocatealpha($B, 0xF6, 0xEA, 0xCE, 116));
+    $targets = [];
+    for ($r = 0; $r < 16; $r++) {
+        $t = ($r + 0.5) / 16 * (($y2 - $y1) + ($x2 - $x1));
+        $targets[] = $t < $y2 - $y1 ? [$x2, $y1 + $t] : [$x2 - ($t - ($y2 - $y1)), $y2];
+    }
+    foreach ($targets as $r => [$tx, $ty]) {
+        $a = 0.05 + 0.04 * ($animated ? sin(2 * M_PI * ((3 + (int) (5 * ig_rain_hash($r, 210))) * $u + ig_rain_hash($r, 211))) : 0.3);
+        $wd = 16 + 26 * ig_rain_hash($r, 209);
+        $nx = -($ty - $ly); $ny = $tx - $lx; $nl = hypot($nx, $ny); $nx /= $nl; $ny /= $nl;
+        imagefilledpolygon($B, [$lx, $ly, (int) round($tx + $nx * $wd / 2), (int) round($ty + $ny * $wd / 2), (int) round($tx - $nx * $wd / 2), (int) round($ty - $ny * $wd / 2)],
+            imagecolorallocatealpha($B, 0xFF, 0xEE, 0xCC, 127 - (int) round(127 * max(0.0, $a))));
+    }
+    for ($g = 18; $g >= 1; $g--) imagefilledellipse($B, $lx, $ly, 8 + 6 * $g, (int) round(6 + 4.6 * $g), imagecolorallocatealpha($B, 0xFF, 0xE6, 0xB8, 123));
+    for ($i = 0; $i < 60; $i++) {                                                   // dust turning in it
+        $t = $fr(ig_rain_hash($i, 212) + ($animated ? (1 + (int) (2 * ig_rain_hash($i, 213))) * $u : 0));
+        [$tx, $ty] = $targets[(int) floor(16 * ig_rain_hash($i, 214))];
+        $f = 0.06 + 0.9 * $t;
+        $px = $lx + ($tx - $lx) * $f + 9 * sin(2 * M_PI * (2 * $u + ig_rain_hash($i, 215)));
+        $py = $ly + ($ty - $ly) * $f + 6 * cos(2 * M_PI * (1 * $u + ig_rain_hash($i, 218)));
+        $glint = 0.5 + 0.5 * sin(2 * M_PI * ((4 + (int) (5 * ig_rain_hash($i, 216))) * $u + ig_rain_hash($i, 217)));
+        ig_drivein_point($B, $px, $py, 0.7, 0xFFF4DC, 0.75 * $glint * pow(1 - $t, 0.8) * min(1.0, 6 * $t));
+    }
+    imagealphablending($B, false);
+    imagefilledrectangle($B, $x1 - 6, $y1 - 6, $x2 + 6, $y2 + 6, $none);
+    imagecopy($im, $B, 0, 0, 0, 0, 1080, 1350);
+    imagedestroy($B);
+    ig_drivein_projector($im);
+    imagefilledellipse($im, $lx, $ly, 6, 5, ig_hex($im, '#FFF7E6'));
+}
+
+// The heading, out in the sky: the chip, the kicker and (given) the date, in the Austin card's places.
+function ig_drivein_heading($im, $date, $kickerDate = false) {
+    $red = ig_hex($im, '#C4494E'); $paper = ig_hex($im, '#F5EFE3');
+    $chipBox = imagettfbbox(20, 0, IG_FONT_BODY, 'CINEMA, TX'); $chipW = $chipBox[2] - $chipBox[0];
+    ig_pill($im, 80, 70, 80 + $chipW + 48, 110, $red);
+    imagettftext($im, 20, 0, 104, 97, $paper, IG_FONT_BODY, 'CINEMA, TX');
+    if ($kickerDate) {
+        $tx = 80 + $chipW + 72;
+        imagettftext($im, 21, 0, $tx, 98, ig_hex($im, '#E58A6A'), IG_FONT_BODY, 'TODAY IN AUSTIN');
+        $b = imagettfbbox(21, 0, IG_FONT_BODY, 'TODAY IN AUSTIN');
+        imagettftext($im, 21, 0, $tx + ($b[2] - $b[0]) + 18, 98, ig_hex($im, '#A49CB4'), IG_FONT_BODY, '·  ' . date('l, F j', $date));
+    } else {
+        imagettftext($im, 22, 0, 80, 152, ig_hex($im, '#E58A6A'), IG_FONT_BODY, 'TODAY IN AUSTIN');
+        imagettftext($im, 46, 0, 80, 202, ig_hex($im, '#F2EEE5'), IG_FONT_HEADLINE, date('l, F j', $date));
+    }
+}
+
+function ig_build_list_page_austin_drivein(array $films, $date, $moreCount = 0, $anim = null) {
+    $w = 1080; $h = 1350;
+    $y1 = 248;
+    $im = imagecreatetruecolor($w, $h);
+    imagealphablending($im, true);
+    imagecopy($im, ig_drivein_backdrop($y1), 0, 0, 0, 0, $w, $h);
+    [$x1, $x2] = IG_DRIVEIN_X; $y2 = IG_DRIVEIN_BOTTOM;
+    $ink    = ig_hex($im, IG_DRIVEIN_INK);
+    $red    = ig_hex($im, '#922E32');
+    $muted  = ig_hex($im, '#76665C');
+    $time   = ig_hex($im, '#A9461F');
+    $stripe = imagecolorallocatealpha($im, 0x8A, 0x70, 0x52, 116);
+    ig_drivein_heading($im, $date);
+
+    // the list, on the screen
+    $margin = 80; $right = $x2 - 30;
+    $y = $y1 + 38;
+    $rows = array_slice($films, 0, 10); $extra = count($films) - count($rows);
+    $more = $extra + $moreCount > 0 ? 40 : 0;
+    $g = ig_list_row_geometry(min(count($films), 10));
+    $sc = min(1.0, ($y2 - 12 - $more - $y + 15) / max(1, count($rows) * $g['rowHeight']));
+    foreach (['thumbW', 'thumbH', 'rowHeight', 'titleSize', 'metaSize', 'titleOffsetY', 'metaOffsetY', 'timeOffsetY'] as $key) $g[$key] = (int) round($g[$key] * $sc);
+    $textX = $margin + $g['thumbW'] + 24; $tw = $right - $textX;
+    if (empty($films)) imagettftext($im, 26, 0, $margin, $y + 30, $muted, IG_FONT_BODY, 'Nothing scraped for today — check back later.');
+    foreach ($rows as $i => $film) {
+        if ($i % 2 === 1) imagefilledrectangle($im, $x1 + 14, $y - 13, $x2 - 14, $y + $g['rowHeight'] - 15, $stripe);
+        $thumb = ig_fetch_thumb($film['poster'], $g['thumbW'], $g['thumbH']);
+        if ($thumb) { imagecopy($im, $thumb, $margin, $y, 0, 0, $g['thumbW'], $g['thumbH']); imagedestroy($thumb); }
+        else {
+            imagefilledrectangle($im, $margin, $y, $margin + $g['thumbW'], $y + $g['thumbH'], $stripe);
+            $initial = mb_strtoupper(mb_substr($film['title'], 0, 1));
+            $is = max(18, (int) round($g['titleSize'] * 1.2));
+            $ib = imagettfbbox($is, 0, IG_FONT_HEADLINE, $initial);
+            imagettftext($im, $is, 0, (int) ($margin + ($g['thumbW'] - ($ib[2] - $ib[0])) / 2), $y + (int) ($g['thumbH'] / 2) + (int) round($is / 3), $muted, IG_FONT_HEADLINE, $initial);
+        }
+        $title = ig_fit_text(mb_strtoupper($film['title']), IG_FONT_HEADLINE, $g['titleSize'], $tw - ig_print_tag_reserve($film, $g['titleSize']));
+        imagettftext($im, $g['titleSize'], 0, $textX, $y + $g['titleOffsetY'], $ink, IG_FONT_HEADLINE, $title);
+        ig_format_tag_title($im, $film, $textX, $y + $g['titleOffsetY'], $g['titleSize'], $title, IG_FONT_HEADLINE);
+        $venue = $film['venue'] === 'Flick Clique' && $film['location']
+            ? $film['location']
+            : ($film['location'] ? "{$film['venue']} — {$film['location']}" : $film['venue']);
+        if ($film['director']) $venue .= '  ·  dir. ' . $film['director'];
+        imagettftext($im, $g['metaSize'], 0, $textX, $y + $g['metaOffsetY'], $muted, IG_FONT_BODY, ig_fit_text($venue, IG_FONT_BODY, $g['metaSize'], $tw));
+        imagettftext($im, $g['metaSize'], 0, $textX, $y + $g['timeOffsetY'], $time, IG_FONT_BODY, ig_fit_text(ig_format_times($film['timestamps'] ?? [$film['timestamp']]), IG_FONT_BODY, $g['metaSize'], $tw));
+        $y += $g['rowHeight'];
+    }
+    $totalMore = $extra + $moreCount;
+    if ($totalMore > 0) {
+        $label = "+{$totalMore} MORE";
+        $textY = min($y2 - 18, $y + 14);
+        imagettftext($im, 22, 0, $margin, $textY, $red, IG_FONT_BODY, $label);
+        if ($moreCount > 0) {
+            $box = imagettfbbox(22, 0, IG_FONT_BODY, $label);
+            $ax = $margin + ($box[2] - $box[0]) + 18;
+            ig_draw_arrow($im, $ax, $textY - 9, $ax + 28, $red);
+        }
+    }
+    imagettftext($im, 22, 0, 80, $h - 50, ig_hex($im, '#A49CB4'), IG_FONT_BODY, 'Full schedule at cinematx.net');
+    ig_drivein_overlay($im, $anim !== null ? ($anim['frame'] % $anim['frames']) / $anim['frames'] : IG_DRIVEIN_STILL, $y1, $anim !== null);
+    return $im;
+}
+
 // Evening in Austin, golden-hour half — the only theme where the list page
 // and the spotlight page intentionally use different palettes rather than
 // one shared one: this is the light end of a sunset that the spotlight
@@ -5958,6 +6622,7 @@ function ig_austin_dusk($im, $w, $y0, $sh, $f, array $o) {
 // legibility, the same reason Darkroom's spotlight page stopped putting
 // its wordmark over the hero.
 function ig_build_list_page_austin(array $films, $date, $moreCount = 0, $anim = null) {
+    if (ig_december($date)) return ig_build_list_page_austin_drivein($films, $date, $moreCount, $anim);
     $w = 1080;
     $h = 1350;
     $im = imagecreatetruecolor($w, $h);
@@ -7677,6 +8342,80 @@ function ig_build_feature_page_darkroom(array $film, $date) {
     return $im;
 }
 
+// December's Austin spotlight: the same drive-in. The heading, the film's title and its particulars
+// sit out in the sky; the screen carries the poster, with the times and place beside it and the
+// synopsis under them.
+function ig_build_feature_page_austin_drivein(array $film, $date) {
+    $w = 1080; $h = 1350;
+    $y1 = 262;
+    $im = imagecreatetruecolor($w, $h);
+    imagealphablending($im, true);
+    imagecopy($im, ig_drivein_backdrop($y1), 0, 0, 0, 0, $w, $h);
+    [$x1, $x2] = IG_DRIVEIN_X; $y2 = IG_DRIVEIN_BOTTOM;
+    $ink        = ig_hex($im, IG_DRIVEIN_INK);
+    $muted      = ig_hex($im, '#76665C');
+    $terracotta = ig_hex($im, '#A9461F');
+    $rule       = imagecolorallocatealpha($im, 0x5A, 0x48, 0x40, 100);
+    $place      = imagecolorallocatealpha($im, 0x8A, 0x70, 0x52, 100);
+    $width = function ($text, $font, $size) { $b = imagettfbbox($size, 0, $font, $text); return $b[2] - $b[0]; };
+    ig_drivein_heading($im, $date, true);
+
+    // the title and its particulars, in the sky
+    $maxW = 920;
+    $fit = ig_fit_title_wrapped(mb_strtoupper($film['title']), IG_FONT_HEADLINE, 50, $maxW - ig_print_tag_reserve($film, 50), 2, 56, 32);
+    $two = count($fit['lines']) > 1;
+    $size = $two ? min($fit['size'], 38) : $fit['size'];
+    if ($two && $size < $fit['size']) $fit = ig_fit_title_wrapped(mb_strtoupper($film['title']), IG_FONT_HEADLINE, 38, $maxW - ig_print_tag_reserve($film, 38), 2, 46, 30);
+    $y = $two ? 172 : 184;
+    foreach ($fit['lines'] as $i => $line) {
+        if ($i > 0) $y += $fit['lineHeight'];
+        imagettftext($im, $fit['size'], 0, 80, $y, ig_hex($im, '#F2EEE5'), IG_FONT_HEADLINE, $line);
+        if ($i === count($fit['lines']) - 1) ig_format_tag_title($im, $film, 80, $y, $fit['size'], $line, IG_FONT_HEADLINE, 'top');
+    }
+    $facts = array_values(array_filter([
+        !empty($film['director']) ? 'Directed by ' . $film['director'] : '',
+        $film['year'] ?? '', !empty($film['runtime']) ? round($film['runtime']) . ' min' : '', $film['genres'] ?? '',
+    ], fn($v) => $v !== '' && $v !== null));
+    if ($facts) imagettftext($im, 22, 0, 80, min($y1 - 22, $y + 42), ig_hex($im, '#A49CB4'), IG_FONT_BODY, ig_fit_text(implode('   ·   ', $facts), IG_FONT_BODY, 22, $maxW));
+
+    // on the screen: the synopsis along the foot, the poster and the times above it
+    $margin = 80; $right = $x2 - 34; $inner = $right - $margin;
+    $synSize = 22; $synStep = 33;
+    $syn = !empty($film['overview']) ? ig_wrap_lines($film['overview'], IG_FONT_BODY, $synSize, $inner, 4) : [];
+    $synFirst = $y2 - 30 - (count($syn) - 1) * $synStep;
+    $top = $y1 + 34;
+    $posterMaxH = ($syn ? $synFirst - 56 : $y2 - 30) - $top;
+    $url = ig_hero_url($film['poster'] ?? null);
+    $fitP = ig_paper_poster_fit($url, 440, max(260, $posterMaxH));
+    [$pw, $ph] = $fitP ? [$fitP[1], $fitP[2]] : [(int) round(min(440, $posterMaxH * 2 / 3)), $posterMaxH];
+    if ($fitP) { imagecopy($im, $fitP[0], $margin, $top, 0, 0, $pw, $ph); imagedestroy($fitP[0]); }
+    else {
+        imagefilledrectangle($im, $margin, $top, $margin + $pw, $top + $ph, $place);
+        $c = mb_strtoupper(mb_substr($film['title'], 0, 1));
+        imagettftext($im, 100, 0, (int) ($margin + ($pw - $width($c, IG_FONT_HEADLINE, 100)) / 2), (int) ($top + $ph / 2 + 36), $muted, IG_FONT_HEADLINE, $c);
+    }
+    $cx = $margin + $pw + 40; $cw = $right - $cx; $cy = $top + 18;
+    imagettftext($im, 20, 0, $cx, $cy, $muted, IG_FONT_BODY, strtoupper(date('D · M j', $date)));
+    $times = array_values(array_filter($film['timestamps'] ?? [$film['timestamp'] ?? null]));
+    $n = count($times); $twoCol = $n > 5; $ts = $twoCol ? 26 : ($n > 3 ? 32 : 40); $step = (int) round($ts * 1.5);
+    $cy += 6;
+    foreach ($times as $i => $t) {
+        if (!$twoCol || $i % 2 === 0) $cy += $step;
+        imagettftext($im, $ts, 0, $cx + ($twoCol && $i % 2 ? (int) ($cw / 2) : 0), $cy, $terracotta, IG_FONT_HEADLINE, date('g:i A', $t));
+    }
+    $cy += 12;
+    foreach (ig_wrap_lines((string) ($film['venue'] ?? ''), IG_FONT_BODY, 24, $cw, 3) as $ln) { $cy += 38; imagettftext($im, 24, 0, $cx, $cy, $terracotta, IG_FONT_BODY, $ln); }
+    foreach (ig_wrap_lines((string) ($film['location'] ?? ''), IG_FONT_BODY, 20, $cw, 2) as $ln) { $cy += 32; imagettftext($im, 20, 0, $cx, $cy, $muted, IG_FONT_BODY, $ln); }
+    if (!empty($film['billing'])) { $cy += 6; foreach (ig_wrap_lines((string) $film['billing'], IG_FONT_BODY, 19, $cw, 3) as $ln) { $cy += 30; imagettftext($im, 19, 0, $cx, $cy, $ink, IG_FONT_BODY, $ln); } }
+    if ($syn) {
+        imagefilledrectangle($im, $margin, $synFirst - 44, $right, $synFirst - 43, $rule);
+        foreach ($syn as $i => $line) imagettftext($im, $synSize, 0, $margin, $synFirst + $i * $synStep, $ink, IG_FONT_BODY, $line);
+    }
+    imagettftext($im, 22, 0, 80, $h - 50, ig_hex($im, '#A49CB4'), IG_FONT_BODY, 'Full schedule at cinematx.net');
+    ig_drivein_overlay($im, (crc32((string) $film['title']) % 997) / 997, $y1, false);
+    return $im;
+}
+
 // Evening in Austin, after-dark half — the same setting sun the list page
 // uses, further along the sunset: a full-color poster hero (no tint, same
 // call every theme makes now) fades into a two-stage dusk gradient — deep
@@ -7685,6 +8424,7 @@ function ig_build_feature_page_darkroom(array $film, $date) {
 // sun; they only ever appear here, never on the golden-hour list page —
 // dusk is when they fly.
 function ig_build_feature_page_austin(array $film, $date) {
+    if (ig_december($date)) return ig_build_feature_page_austin_drivein($film, $date);
     $w = 1080;
     $h = 1350;
     $im = imagecreatetruecolor($w, $h);
@@ -8130,8 +8870,8 @@ function ig_plan_pages(array $films, $date, array $compose) {
 
     $plan     = [];
     $consumed = 0;
-    // Paper, and December's Neon, Newsprint, Darkroom and Zine, pack the first list page full; the other themes share the films out evenly.
-    foreach (ig_paginate($films, $maxPerPage, $theme === 'paper' || (in_array($theme, ['neon', 'newsprint', 'darkroom', 'zine'], true) && ig_december($date))) as $page) {
+    // Paper, and December's Neon, Newsprint, Darkroom, Zine and Austin, pack the first list page full; the other themes share the films out evenly.
+    foreach (ig_paginate($films, $maxPerPage, $theme === 'paper' || (in_array($theme, ['neon', 'newsprint', 'darkroom', 'zine', 'austin'], true) && ig_december($date))) as $page) {
         $consumed += count($page);
         $moreCount = count($films) - $consumed; // 0 on the last list page
         $plan[]    = ['type' => 'list', 'films' => $page, 'moreCount' => $moreCount, 'theme' => $theme];
