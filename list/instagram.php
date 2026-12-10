@@ -5948,13 +5948,16 @@ function ig_austin_dusk($im, $w, $y0, $sh, $f, array $o) {
     }
 }
 
-// ── December's Austin: a night at the drive-in ──────────────────────────────
-// Thursday: clear and cold, 38 by morning. The card is a drive-in after dark. The heading sits out in
-// the night sky, a thin new moon going down in the top-right corner among the stars; the list goes up
-// on the screen below it, which stands on its legs at the edge of the lot, a little in from the right
-// so there's dark air beside it. Down in the bottom-right, nearest us, the projector throws its beam
-// back across the lot and up onto the screen, with dust drifting in the light, and five cars sit
-// parked facing the screen with the people in them in silhouette. The projection flickers, very slightly, the way film does.
+// ── December's Austin: dusk at the drive-in ─────────────────────────────────
+// Thursday: clear and cold, 38 by morning. The card is a drive-in at dusk, the show just started. The
+// heading sits out in the evening sky, deep blue overhead going down through violet and rose to the
+// last of the sunset behind the trees, a thin new moon setting in the top-right with the first few
+// stars, and the evening star low in the glow; a plane crosses, its contrail still catching the sun.
+// The list goes up on the screen below, which stands on its legs at the edge of the lot, a little in
+// from the right so there's sky beside it. Down in the bottom-right, nearest us, the projector throws
+// its beam back across the lot and up onto the screen, with dust drifting in the light, and five cars
+// sit parked facing the screen with the people in them in silhouette, two of them up to something.
+// The projection flickers, very slightly, the way film does.
 // Everything is a function of $u, how far through the 48-second loop (0..1).
 const IG_DRIVEIN_STILL   = 0.30;
 const IG_DRIVEIN_X       = [50, 884];               // the screen's face, left and right
@@ -6312,8 +6315,16 @@ function ig_drivein_backdrop($y1) {
     [$x1, $x2] = IG_DRIVEIN_X; $y2 = IG_DRIVEIN_BOTTOM; $hz = IG_DRIVEIN_HORIZON;
     $im = imagecreatetruecolor(1080, 1350);
     imagealphablending($im, true);
-    ig_gradient_fill($im, 0, 0, 1079, 900, ig_hex($im, '#070A1C'), ig_hex($im, '#141834'));
-    ig_gradient_fill($im, 0, 900, 1079, $hz, ig_hex($im, '#141834'), ig_hex($im, '#2E2A48'));   // the town's glow low on the sky
+    // dusk: deep blue overhead, through violet and rose, to the last of the sunset glowing behind the trees
+    $stops = [[0, 0x1B2050], [300, 0x2B2B60], [650, 0x4A3C72], [950, 0x845074], [1120, 0xCC765E], [$hz, 0xF0A45C]];
+    for ($i = 0; $i < count($stops) - 1; $i++) {
+        [$ya, $ca] = $stops[$i]; [$yb, $cb] = $stops[$i + 1];
+        for ($y = $ya; $y < $yb; $y++) {
+            $t = ($y - $ya) / ($yb - $ya);
+            $ch = fn($sh) => (int) round((($ca >> $sh) & 255) + ((($cb >> $sh) & 255) - (($ca >> $sh) & 255)) * $t);
+            imageline($im, 0, $y, 1079, $y, $ch(16) << 16 | $ch(8) << 8 | $ch(0));
+        }
+    }
     // a thin moon two days old, going down in the top-right
     $mx = 970; $my = 70; $mr = 17;
     for ($g = 6; $g >= 1; $g--) imagefilledellipse($im, $mx, $my, 2 * $mr + 18 * $g, 2 * $mr + 18 * $g, imagecolorallocatealpha($im, 0xC8, 0xD0, 0xF0, 124));
@@ -6350,7 +6361,7 @@ function ig_drivein_backdrop($y1) {
     }
     for ($y = $hz; $y < 1350; $y++) {
         $t = ($y - $hz) / (1350 - $hz);
-        imagefilledrectangle($L, 0, $Y($y), 1080 * $K, $Y($y + 1), imagecolorallocate($L, (int) (0x18 - 9 * $t), (int) (0x18 - 9 * $t), (int) (0x26 - 13 * $t)));
+        imagefilledrectangle($L, 0, $Y($y), 1080 * $K, $Y($y + 1), imagecolorallocate($L, (int) (0x26 - 20 * $t), (int) (0x20 - 16 * $t), (int) (0x2E - 20 * $t)));   // the lot, a little of the dusk still on it
     }
     foreach (IG_DRIVEIN_CARS as $car) if (empty($car[6])) ig_drivein_car($L, $oy, $car);
     $strip = imagecreatetruecolor(1080, $sh); imagesavealpha($strip, true); imagealphablending($strip, false);
@@ -6407,12 +6418,12 @@ function ig_drivein_projector($im) {
 
 // A plane crossing the sky: in from the right edge below the moon, climbing on a straight diagonal out
 // through the top edge near the middle, clear of the moon and above the heading. A small airliner seen
-// from below, its underside faintly lit; steady red and green on the wingtips, a white strobe on each
-// that double-flashes, a red beacon blinking on its belly, and a contrail off each engine catching the
-// moon. One crossing a loop, from off the frame to off it again (contrail and all), so the loop joins;
+// from below, dark against the dusk; steady red and green on the wingtips, a white strobe on each
+// that double-flashes, a red beacon blinking on its belly, and a contrail off each engine, pink and
+// gold with the sun that's already gone down here. One crossing a loop, from off the frame to off it again (contrail and all), so the loop joins;
 // on a still it's partway across.
 function ig_drivein_plane($im, $u, $animated) {
-    $a = $animated ? $u - floor($u) : 0.52;
+    $a = $animated ? $u - floor($u) : 0.25;                                          // a still catches it early, out in the open sky on the right
     $t = ($a - 0.14) / 0.70;
     if ($t <= 0 || $t >= 1) return;
     [$sx, $sy, $ex, $ey] = [1122, 214, 520, -28];                                     // a little off the frame at each end
@@ -6427,7 +6438,7 @@ function ig_drivein_plane($im, $u, $animated) {
         for ($d = 0; $d < 170; $d += 1.1) {
             $f = $d / 170;
             $w = $ey0 * (1 - min(1, $f * 3)) * $k;                                    // drawing in to one line behind it
-            ig_drivein_point($im, $px - $dx * $d + ($w - $ey0 * $k) * -$dy, $py - $dy * $d + ($w - $ey0 * $k) * $dx, 0.3 + 1.3 * $f, 0x9AA0B8, 0.17 * pow(1 - $f, 1.4));
+            ig_drivein_point($im, $px - $dx * $d + ($w - $ey0 * $k) * -$dy, $py - $dy * $d + ($w - $ey0 * $k) * $dx, 0.3 + 1.3 * $f, 0xF2B48E, 0.24 * pow(1 - $f, 1.4));   // up there it still has the sun
         }
     }
     // its shape, at three times the size, brought down soft
@@ -6439,8 +6450,8 @@ function ig_drivein_plane($im, $u, $animated) {
         $q = []; foreach ($pts as [$x, $y]) { [$a, $b] = $rot($x, $y); $q[] = (int) round(($a - $fx + $o) * $K); $q[] = (int) round(($b - $fy + $o) * $K); }
         imagefilledpolygon($sp, $q, $col);
     };
-    $body = imagecolorallocate($sp, 0x34, 0x39, 0x58);
-    $wing = imagecolorallocate($sp, 0x26, 0x2B, 0x46);
+    $body = imagecolorallocate($sp, 0x10, 0x0F, 0x1E);                             // dark against the dusk
+    $wing = imagecolorallocate($sp, 0x0D, 0x0C, 0x1A);
     foreach ([-1, 1] as $sd) {
         $poly([[4, 1.2 * $sd], [-6, 16.5 * $sd], [-9, 16.8 * $sd], [-5, 1.2 * $sd]], $wing);              // swept wings
         $poly([[-12.5, 1.0 * $sd], [-16.5, 6.6 * $sd], [-18.2, 6.6 * $sd], [-16.2, 0.8 * $sd]], $wing);   // tailplane
@@ -6470,16 +6481,20 @@ function ig_drivein_overlay($im, $u, $y1, $animated = true) {
     [$lx, $ly] = IG_DRIVEIN_LENS;
     $fr = fn($v) => $v - floor($v);
     $k = (int) floor($fr($u) * 6 * IG_ANIM_FRAMES);
-    // stars: over the top, thickest toward the moon, and in the dark to the right of the screen
+    // stars: only the first few out, up high, thickest toward the moon
     for ($i = 0; $i < 90; $i++) {
+        if (ig_rain_hash($i, 208) > 0.4) continue;                                    // dusk: only the first few are out
         $side = ig_rain_hash($i, 201);
+        if ($side >= 0.72) continue;                                                  // and none yet low in the bright sky
         if ($side < 0.72) { $sx = 1080 * pow(ig_rain_hash($i, 202), 0.55); $sy = 6 + 230 * pow(ig_rain_hash($i, 203), 1.4); }
         else { $sx = $x2 + 16 + (1074 - $x2 - 16) * ig_rain_hash($i, 202); $sy = $y1 + 640 * ig_rain_hash($i, 203); }
         if (hypot($sx - 970, $sy - 70) < 30) continue;
         if ($sx < 760 && $sy > 50 && $sy < $y1 + 4) continue;                      // not behind the heading
         $tw = 0.55 + 0.45 * sin(2 * M_PI * ((2 + (int) (6 * ig_rain_hash($i, 204))) * $u + ig_rain_hash($i, 205)));
-        ig_drivein_point($im, $sx, $sy, $i % 9 === 0 ? 0.9 : 0.4, 0xF1ECE0, (0.35 + 0.55 * ig_rain_hash($i, 206)) * ($animated ? $tw : 0.8));
+        ig_drivein_point($im, $sx, $sy, $i % 9 === 0 ? 0.9 : 0.4, 0xF1ECE0, 0.8 * (0.35 + 0.55 * ig_rain_hash($i, 206)) * ($animated ? $tw : 0.8));
     }
+    ig_drivein_point($im, 1004, 742, 1.3, 0xFFF8EC, 0.95);                            // the evening star, low in the glow, steady
+    ig_drivein_point($im, 1004, 742, 3.2, 0xFFF0D8, 0.18);
     ig_drivein_plane($im, $u, $animated);
     if ($animated) imagefilledrectangle($im, $x1, $y1, $x2, $y2, (125 - (int) round(4 * ig_rain_hash($k, 207))) << 24 | 0x1A1420);
     // the cars with something going on in them, drawn fresh (still, a moment from the middle of it)
