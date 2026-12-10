@@ -5960,6 +5960,9 @@ function ig_austin_dusk($im, $w, $y0, $sh, $f, array $o) {
 // The projection flickers, very slightly, the way film does.
 // Everything is a function of $u, how far through the 48-second loop (0..1).
 const IG_DRIVEIN_STILL   = 0.30;
+const IG_DRIVEIN_LOOP    = 60;                      // seconds: the leader, the rows going up, the show, the runout
+const IG_DRIVEIN_SHOW    = 2.5;                     // when the show starts, after the leader and the rows; what goes on in the
+                                                    // lot runs on a clock from here (in 48ths of a loop it was first timed to)
 const IG_DRIVEIN_X       = [50, 884];               // the screen's face, left and right
 const IG_DRIVEIN_BOTTOM  = 1146;                    // and its foot; its top is the page's to say
 const IG_DRIVEIN_HORIZON = 1204;
@@ -6107,7 +6110,7 @@ function ig_drivein_convertible($L, $oy, $car, $u = 0.0) {
 // tub and the hands that go to it. Seat 0 is hers (left), 1 his (right). Turns are -1 (looking
 // left) to 1 (looking right).
 function ig_drivein_chat($u) {
-    $a = $u - floor($u);
+    $a = $u;                                                                          // the show clock: see ig_drivein_overlay()
     $win = fn($from, $to, $ramp = 0.02) => ig_rain_smooth(($a - $from) / $ramp) * (1 - ig_rain_smooth(($a - $to) / $ramp));
     // they watch the film; a moment in, he glances over and holds his popcorn out to her, and she
     // turns a little toward it while she helps herself, twice. Later he offers it again and she takes
@@ -6237,7 +6240,7 @@ function ig_drivein_pickup($L, $oy, $car, $u = 0.0) {
 // whether it's up at all, where the bottle's neck is (from his head's centre, in the car's units), its
 // angle (degrees above level, neck to base), how far his head is back and how far his arm is up (0 .. 1).
 function ig_drivein_sip($u) {
-    $a = $u - floor($u);
+    $a = $u;                                                                          // the show clock: see ig_drivein_overlay()
     $lerp = fn($p, $q, $t) => $p + ($q - $p) * $t;
     foreach ([[0.32, 0.075], [0.875, 0.08]] as [$at, $len]) {
         $q = ($a - $at) / $len;
@@ -6257,7 +6260,7 @@ function ig_drivein_sip($u) {
 // round the loop, so it meets itself), and every so often an ear flicks at something. Returns
 // the breath (-1 .. 1) and how far the ear is up (0 .. 1).
 function ig_drivein_dog($u) {
-    $a = $u - floor($u);
+    $a = $u;                                                                          // the show clock: see ig_drivein_overlay()
     $breath = sin(2 * M_PI * 12 * $a);
     $twitch = fn($at) => max(0, sin(M_PI * min(1, max(0, ($a - $at) / 0.006))));
     $ear = 0;                                                                         // now and then, at uneven gaps: once, or twice quickly
@@ -6382,6 +6385,118 @@ function ig_drivein_backdrop($y1) {
     return $cache[$y1] = $im;
 }
 
+// What the screen shows at $sec seconds into the loop, on top of the list ($bands are its rows, top and
+// bottom): the tail of a countdown leader, then the rows going up one at a time, and at the very end the
+// reel running out, back round to the leader. $f is the frame number, for the grain.
+//   0.00 - 0.75   the leader: "3", then "2", the hand sweeping round twice a second
+//   0.75          the pop: one frame of white
+//   0.83 - 1.00   black
+//   1.00 -        the rows, one every 0.15s, each with a flash as it lands
+//  58.60 - 59.25  the picture starts to jump and flicker
+//  59.25 - 60.00  out: clear film, white and scratched
+function ig_drivein_reel($im, $sec, $y1, $bands, $f) {
+    [$x1, $x2] = IG_DRIVEIN_X; $y2 = IG_DRIVEIN_BOTTOM;
+    $W = $x2 - $x1 + 1; $H = $y2 - $y1 + 1;
+    $hash = fn($n) => ig_rain_hash($f * 37 + $n, 311);
+    $blank = ig_drivein_backdrop($y1);
+    if ($sec < 0.75) {
+        ig_drivein_leader($im, 2 * $sec, $y1, $f);                                    // the leader at double time
+    } elseif ($sec < 0.83) {
+        imagefilledrectangle($im, $x1, $y1, $x2, $y2, 0xF8F6F0);
+    } elseif ($sec < 1.0) {
+        imagefilledrectangle($im, $x1, $y1, $x2, $y2, 0x26232A);
+        ig_drivein_grain($im, $f, $y1, 0x0E0C12, 0xBDB7AC);
+    } elseif ($sec < 1.0 + 0.15 * count($bands) + 0.1) {
+        foreach ($bands as $i => [$ba, $bb]) {
+            $at = 1.0 + 0.15 * $i;
+            if ($sec < $at) imagecopy($im, $blank, $x1, $ba, $x1, $ba, $W, $bb - $ba + 1);   // not up yet: just the lit screen
+            elseif ($sec < $at + 0.09) imagefilledrectangle($im, $x1, $ba, $x2, $bb, 0x58 << 24 | 0xFFFCF4);   // landing, a flash
+        }
+    } elseif ($sec >= 59.25) {
+        // out: the clear film at the end of the reel, white and scratched, flickering
+        imagefilledrectangle($im, $x1, $y1, $x2, $y2, (int) (0xE8 + 0x14 * $hash(1)) * 0x010101 & 0xFFFFFF);
+        ig_drivein_grain($im, $f, $y1, 0x8C8780, 0xFFFFFF, 3);
+    } elseif ($sec >= 58.6) {
+        // the picture jumping in the gate and the light stuttering
+        $t = ($sec - 58.6) / 0.65;
+        $dy = (int) round((($hash(2) - 0.5) * 2) * (3 + 16 * $t));
+        if ($dy) {
+            $c = imagecreatetruecolor($W, $H); imagecopy($c, $im, 0, 0, $x1, $y1, $W, $H);
+            imagecopy($im, $c, $x1, $y1 + $dy, 0, 0, $W, $H);
+            imagefilledrectangle($im, $x1, $dy > 0 ? $y1 : $y2 + $dy, $x2, $dy > 0 ? $y1 + $dy : $y2, 0x1A171E);   // the frame line showing
+            imagedestroy($c);
+        }
+        $dip = $hash(3) < 0.25 + 0.4 * $t ? 70 + (int) (40 * $hash(4)) : 0;
+        if ($dip) imagefilledrectangle($im, $x1, $y1, $x2, $y2, (127 - $dip) << 24 | 0x14121A);
+        ig_drivein_grain($im, $f, $y1, 0x2A2730, 0xFFFFFF, 1 + (int) (2 * $t));
+    }
+}
+
+// Dust and scratches on the film for frame $f, on the screen: dark specks, a few pale ones, and $scr
+// fine scratches running down the frame.
+function ig_drivein_grain($im, $f, $y1, $dark, $light, $scr = 1) {
+    [$x1, $x2] = IG_DRIVEIN_X; $y2 = IG_DRIVEIN_BOTTOM;
+    $h = fn($n) => ig_rain_hash($f * 53 + $n, 317);
+    for ($i = 0; $i < 9; $i++) {
+        $x = $x1 + 20 + ($x2 - $x1 - 40) * $h(3 * $i); $y = $y1 + 20 + ($y2 - $y1 - 40) * $h(3 * $i + 1);
+        $r = 1 + 3 * $h(3 * $i + 2) * $h(3 * $i + 2);
+        imagefilledellipse($im, (int) $x, (int) $y, (int) round(2 * $r), (int) round(2 * $r * (0.6 + $h(100 + $i))), (int) (40 + 50 * $h(200 + $i)) << 24 | ($i % 3 ? $dark : $light));
+    }
+    for ($i = 0; $i < $scr; $i++) {
+        if ($h(300 + $i) > 0.75) continue;
+        $x = (int) ($x1 + 30 + ($x2 - $x1 - 60) * $h(310 + $i));
+        imageline($im, $x, $y1, $x + (int) (4 * ($h(320 + $i) - 0.5)), $y2, (int) (60 + 40 * $h(330 + $i)) << 24 | $light);
+    }
+}
+
+// The countdown leader on the screen at $sec (0 .. 1.5, in its own seconds): the grey field, the two rings and the cross,
+// the hand sweeping round once a second darkening what it's passed, the number big in the middle; the
+// picture weaving a little in the gate, the light flickering, dust and a scratch. Drawn at twice the
+// size and brought down.
+function ig_drivein_leader($im, $sec, $y1, $f) {
+    static $field = [];
+    [$x1, $x2] = IG_DRIVEIN_X; $y2 = IG_DRIVEIN_BOTTOM;
+    $W = $x2 - $x1 + 1; $H = $y2 - $y1 + 1;
+    if (!isset($field[$y1])) {                                                        // the projected grey, falling off to the edges
+        $F = imagecreatetruecolor($W, $H);
+        $cx = $W / 2; $cy = $H / 2;
+        for ($y = 0; $y < $H; $y++) for ($x = 0; $x < $W; $x++) {
+            $t = pow(min(1.0, hypot(($x - $cx) / ($W * 0.62), ($y - $cy) / ($H * 0.66))), 2.0);
+            $v = (int) (0xCF - 0x3A * $t);
+            imagesetpixel($F, $x, $y, $v << 16 | ($v - 3) << 8 | ($v - 9));
+        }
+        $field[$y1] = $F;
+    }
+    $n = $sec < 1.0 ? 3 : 2;
+    $p = $sec - floor($sec);                                                          // how far round the hand is
+    $h = fn($i) => ig_rain_hash($f * 29 + $i, 313);
+    $K = 2; $L = imagecreatetruecolor($W * $K, $H * $K); imagesavealpha($L, true); imagealphablending($L, false);
+    imagefill($L, 0, 0, imagecolorallocatealpha($L, 0, 0, 0, 127)); imagealphablending($L, true);
+    $cx = (int) ($W / 2 * $K); $cy = (int) ($H / 2 * $K);
+    $R = (int) (min($W, $H) * 0.40 * $K);
+    $white = imagecolorallocatealpha($L, 0xF4, 0xF1, 0xEA, 8);
+    if ($p > 0.004) imagefilledarc($L, $cx, $cy, 2 * $R, 2 * $R, 270, (int) (270 + 360 * $p), imagecolorallocatealpha($L, 0x4A, 0x46, 0x40, 70), IMG_ARC_PIE);   // swept
+    foreach ([$R, (int) ($R * 0.84)] as $r) for ($d = -2 * $K; $d <= 2 * $K; $d++) imageellipse($L, $cx, $cy, 2 * ($r + $d), 2 * ($r + $d), $white);   // the rings (GD won't thicken an ellipse)
+    imagesetthickness($L, 3 * $K);
+    imageline($L, 0, $cy, $W * $K, $cy, $white);
+    imageline($L, $cx, 0, $cx, $H * $K, $white);
+    $a = deg2rad(270 + 360 * $p);                                                     // the hand
+    imageline($L, $cx, $cy, (int) ($cx + cos($a) * $R), (int) ($cy + sin($a) * $R), imagecolorallocatealpha($L, 0x2A, 0x27, 0x24, 20));
+    imagesetthickness($L, 1);
+    $size = 250 * $K; $bb = imagettfbbox($size, 0, IG_FONT_MARQUEE_TITLE, (string) $n);
+    imagettftext($L, $size, 0, (int) ($cx - ($bb[2] + $bb[0]) / 2), (int) ($cy - ($bb[5] + $bb[1]) / 2), imagecolorallocatealpha($L, 0x1E, 0x1C, 0x22, 0), IG_FONT_MARQUEE_TITLE, (string) $n);
+    $S = imagecreatetruecolor($W, $H); imagecopy($S, $field[$y1], 0, 0, 0, 0, $W, $H); imagealphablending($S, true);
+    imagecopyresampled($S, $L, 0, 0, 0, 0, $W, $H, $W * $K, $H * $K);
+    imagedestroy($L);
+    $dy = (int) round(4 * ($h(1) - 0.5)); $dx = (int) round(2 * ($h(2) - 0.5));       // weaving in the gate
+    imagefilledrectangle($im, $x1, $y1, $x2, $y2, 0x1A171E);
+    imagecopy($im, $S, $x1 + $dx, $y1 + $dy, 0, 0, $W, $H);
+    imagedestroy($S);
+    $fl = (int) (18 * $h(3));                                                         // the light flickering
+    if ($fl > 4) imagefilledrectangle($im, $x1, $y1, $x2, $y2, (127 - $fl) << 24 | 0x14121A);
+    ig_drivein_grain($im, $f, $y1, 0x2A2730, 0xF4F1EA);
+}
+
 // The projector, nearest us: a modern digital one, a plain box on a post, seen from behind and to the
 // right with its lens pointed up across the lot at the screen, so it narrows away from us. Drawn at
 // three times the size and brought down.
@@ -6423,7 +6538,7 @@ function ig_drivein_projector($im) {
 // gold with the sun that's already gone down here. One crossing a loop, from off the frame to off it again (contrail and all), so the loop joins;
 // on a still it's partway across.
 function ig_drivein_plane($im, $u, $animated) {
-    $a = $animated ? $u - floor($u) : 0.25;                                          // a still catches it early, out in the open sky on the right
+    $a = $animated ? $u : 0.25;                                          // a still catches it early, out in the open sky on the right
     $t = ($a - 0.14) / 0.70;
     if ($t <= 0 || $t >= 1) return;
     [$sx, $sy, $ex, $ey] = [1122, 214, 520, -28];                                     // a little off the frame at each end
@@ -6480,7 +6595,8 @@ function ig_drivein_overlay($im, $u, $y1, $animated = true) {
     [$x1, $x2] = IG_DRIVEIN_X; $y2 = IG_DRIVEIN_BOTTOM;
     [$lx, $ly] = IG_DRIVEIN_LENS;
     $fr = fn($v) => $v - floor($v);
-    $k = (int) floor($fr($u) * 6 * IG_ANIM_FRAMES);
+    $k = (int) floor($fr($u) * 7.5 * IG_ANIM_FRAMES);
+    $show = ($fr($u) * IG_DRIVEIN_LOOP - IG_DRIVEIN_SHOW) / 48;                       // the lot's own clock: below 0 during the leader, past 1 near the end
     // stars: only the first few out, up high, thickest toward the moon
     for ($i = 0; $i < 90; $i++) {
         if (ig_rain_hash($i, 208) > 0.4) continue;                                    // dusk: only the first few are out
@@ -6495,7 +6611,7 @@ function ig_drivein_overlay($im, $u, $y1, $animated = true) {
     }
     ig_drivein_point($im, 1004, 742, 1.3, 0xFFF8EC, 0.95);                            // the evening star, low in the glow, steady
     ig_drivein_point($im, 1004, 742, 3.2, 0xFFF0D8, 0.18);
-    ig_drivein_plane($im, $u, $animated);
+    ig_drivein_plane($im, $show, $animated);
     if ($animated) imagefilledrectangle($im, $x1, $y1, $x2, $y2, (125 - (int) round(4 * ig_rain_hash($k, 207))) << 24 | 0x1A1420);
     // the cars with something going on in them, drawn fresh (still, a moment from the middle of it)
     $live = array_filter(IG_DRIVEIN_CARS, fn($c) => !empty($c[6]));
@@ -6503,7 +6619,7 @@ function ig_drivein_overlay($im, $u, $y1, $animated = true) {
         $K = 3; $oy = IG_DRIVEIN_HORIZON; $sh = 1350 - $oy;
         $C = imagecreatetruecolor(1080 * $K, $sh * $K); imagesavealpha($C, true); imagealphablending($C, false);
         imagefill($C, 0, 0, imagecolorallocatealpha($C, 0, 0, 0, 127)); imagealphablending($C, true);
-        foreach ($live as $car) ig_drivein_car($C, $oy, $car, $animated ? $u : (['dog' => 0.36][$car[6]] ?? 0.10));
+        foreach ($live as $car) ig_drivein_car($C, $oy, $car, $animated ? $show : (['dog' => 0.36][$car[6]] ?? 0.10));
         $strip = imagecreatetruecolor(1080, $sh); imagesavealpha($strip, true); imagealphablending($strip, false);
         imagefill($strip, 0, 0, imagecolorallocatealpha($strip, 0, 0, 0, 127));
         imagecopyresampled($strip, $C, 0, 0, 0, 0, 1080, $sh, 1080 * $K, $sh * $K);
@@ -6588,8 +6704,10 @@ function ig_build_list_page_austin_drivein(array $films, $date, $moreCount = 0, 
     $sc = min(1.0, ($y2 - 12 - $more - $y + 15) / max(1, count($rows) * $g['rowHeight']));
     foreach (['thumbW', 'thumbH', 'rowHeight', 'titleSize', 'metaSize', 'titleOffsetY', 'metaOffsetY', 'timeOffsetY'] as $key) $g[$key] = (int) round($g[$key] * $sc);
     $textX = $margin + $g['thumbW'] + 24; $tw = $right - $textX;
+    $bands = [];
     if (empty($films)) imagettftext($im, 26, 0, $margin, $y + 30, $muted, IG_FONT_BODY, 'Nothing scraped for today — check back later.');
     foreach ($rows as $i => $film) {
+        $bands[] = [$y - 13, $y + $g['rowHeight'] - 15];
         if ($i % 2 === 1) imagefilledrectangle($im, $x1 + 14, $y - 13, $x2 - 14, $y + $g['rowHeight'] - 15, $stripe);
         $thumb = ig_fetch_thumb($film['poster'], $g['thumbW'], $g['thumbH']);
         if ($thumb) { imagecopy($im, $thumb, $margin, $y, 0, 0, $g['thumbW'], $g['thumbH']); imagedestroy($thumb); }
@@ -6623,6 +6741,8 @@ function ig_build_list_page_austin_drivein(array $films, $date, $moreCount = 0, 
         }
     }
     imagettftext($im, 22, 0, 80, $h - 50, ig_hex($im, '#A49CB4'), IG_FONT_BODY, 'Full schedule at cinematx.net');
+    if ($bands) $bands[count($bands) - 1][1] = $y2 - 8;                               // the last row brings the "+ more" up with it
+    if ($anim !== null) ig_drivein_reel($im, $anim['frame'] % $anim['frames'] / $anim['frames'] * IG_DRIVEIN_LOOP, $y1, $bands, $anim['frame']);
     ig_drivein_overlay($im, $anim !== null ? ($anim['frame'] % $anim['frames']) / $anim['frames'] : IG_DRIVEIN_STILL, $y1, $anim !== null);
     return $im;
 }
