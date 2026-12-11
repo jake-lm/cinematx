@@ -2943,6 +2943,172 @@ function ig_paper_grackle($im, $fx, $fy, $s, $face, array $p = []) {
     imagecopyresampled($im, $T, $ix - $half, $iy - $half, 0, 0, $half * 2, $half * 2, $S, $S);
 }
 
+// ── Hanukkah's last day ──────────────────────────────────────────────────
+//
+// The eighth day (Saturday 12 December 2026): a hanukkiah on the Paper card with all eight candles and
+// the shamash lit, the flames flickering, a warm glow about them on the paper. One of the days of
+// ig_hanukkah_last_day(); add the next year's when its date is known.
+const IG_HANUKKAH_LAST_DAYS = ['2026-12-12'];
+function ig_hanukkah_last_day($date) {
+    return in_array(date('Y-m-d', $date), IG_HANUKKAH_LAST_DAYS, true);
+}
+
+// A nine-branched hanukkiah standing on $baseY, its stem at $cx, $s times its natural size (about 190px
+// wide and 150 tall). $u (0..1) is the position in the loop, for the flames, or null for the still.
+// The flames' flicker runs a whole number of times over the loop, so it closes.
+function ig_paper_hanukkiah($im, $cx, $baseY, $s, $u) {
+    $k = 3; $K = $s * $k; $W = 230; $H = 175;                                         // design units; the ground is 4 above the foot of the sprite
+    $ox = $W / 2 * $K; $gy = ($H - 4) * $K;
+    $at = fn($x, $y) => [$ox + $x * $K, $gy + $y * $K];                               // $x from the stem, $y up from the ground (negative)
+    $cols = [0x5C3F0F, 0xB8862B, 0xEDCB72];                                           // its edge, the brass, the light on it
+    $flick = function ($i) use ($u) {                                                 // [height, lean] for candle $i's flame
+        $c = [61, 73, 67, 79, 71, 83, 65, 77, 89][$i + 4]; $p = 1.7 * $i;
+        $v = $u ?? 0.37;
+        return [1 + 0.11 * sin(2 * M_PI * $c * $v + $p) + 0.05 * sin(2 * M_PI * 2 * $c * $v + 2 * $p), 1.5 * sin(2 * M_PI * ($c - 14) * $v + 1.3 * $p)];
+    };
+    $slots = [];                                                                      // each candle: [x, top of its cup, height, index]
+    foreach (range(-4, 4) as $i) $slots[] = $i === 0 ? [0, -98, 29, 0] : [$i * 22, -82, 25, $i];
+
+    // the glow, on the paper under everything
+    foreach ($slots as [$x, $yc, $ch, $i]) {
+        [$fh] = $flick($i);
+        $fx = $cx + $x * $s; $fy = $baseY + ($yc - $ch - 8) * $s;
+        for ($q = 0; $q < 14; $q++) {
+            $rad = (50 - $q * 3.3) * $s;
+            imagefilledellipse($im, (int) round($fx), (int) round($fy), (int) round(2 * $rad), (int) round(2 * $rad), (int) (125 - 4 * ($fh - 1)) << 24 | 0xF4B64A);
+        }
+    }
+
+    $C = imagecreatetruecolor((int) ($W * $K), (int) ($H * $K)); imagesavealpha($C, true); imagealphablending($C, false);
+    imagefill($C, 0, 0, imagecolorallocatealpha($C, 0, 0, 0, 127)); imagealphablending($C, true);
+    $stroke = function ($pts, $t) use ($C, $K, $cols) {                               // a curve of the metal: edge, bronze, a thin light along it
+        foreach ([[$t + 1.6, $cols[0], 0], [$t, $cols[1], 0], [$t * 0.3, $cols[2], -0.9]] as [$th, $col, $off]) {
+            $th = max(1, (int) round($th * $K));
+            imagesetthickness($C, $th);
+            for ($j = 1; $j < count($pts); $j++) {
+                imageline($C, (int) ($pts[$j - 1][0] + $off * $K), (int) ($pts[$j - 1][1] + $off * $K), (int) ($pts[$j][0] + $off * $K), (int) ($pts[$j][1] + $off * $K), $col);
+                imagefilledellipse($C, (int) ($pts[$j][0] + $off * $K), (int) ($pts[$j][1] + $off * $K), $th, $th, $col);
+            }
+        }
+        imagesetthickness($C, 1);
+    };
+    // the arms: each leaves the stem level, at its own height (the outermost lowest), and curves up
+    // to stand at its cup, the way a temple menorah's do
+    foreach ([-1, 1] as $side) foreach ([1, 2, 3, 4] as $j) {
+        $dx = $j * 22; $a = -66 + ($j - 1) * 12; $v = $a + 75; $pts = [];
+        for ($ph = 0; $ph <= 90; $ph += 5) $pts[] = $at($side * $dx * sin(deg2rad($ph)), $a - $v * (1 - cos(deg2rad($ph))));
+        $pts[] = $at($side * $dx, -77);
+        $stroke($pts, 4.0);
+    }
+    $stroke([$at(0, -6), $at(0, -92)], 5.2);                                          // the stem
+    foreach ([[-66, 11, 7], [-54, 9, 6], [-42, 9, 6], [-30, 9, 6], [-17, 14, 6]] as [$ky, $kw, $kh]) {   // its knobs, one at each arm
+        [$kx, $kyy] = $at(0, $ky);
+        foreach ([[$kw + 2, $kh + 2, $cols[0]], [$kw, $kh, $cols[1]]] as [$a, $b, $col]) imagefilledellipse($C, (int) $kx, (int) $kyy, (int) ($a * $K), (int) ($b * $K), $col);
+        imagefilledellipse($C, (int) ($kx - 2 * $K), (int) ($kyy - 1.4 * $K), (int) (0.4 * $kw * $K), (int) (0.25 * $kh * $K), $cols[2]);
+    }
+    foreach ([[$cols[0], 2.0], [$cols[1], 0], [$cols[2], 0]] as $n => [$col, $grow]) {  // the foot
+        $q = fn($x, $y) => $at($x < 0 ? $x - $grow : $x + $grow, $y < -2 ? $y - $grow : $y + $grow * 0.5);
+        $poly = $n === 2 ? [$at(-30, -2.5), $at(-16, -8), $at(-16, -7), $at(-29, -2)] : [$q(-34, 0), $q(34, 0), $q(19, -9), $q(-19, -9)];
+        imagefilledpolygon($C, array_merge(...array_map(fn($p) => [(int) $p[0], (int) $p[1]], $poly)), $col);
+    }
+    // the cups, the candles in them, and the flames
+    foreach ($slots as [$x, $yc, $ch, $i]) {
+        $cup = [$at($x - 6, $yc), $at($x + 6, $yc), $at($x + 3.6, $yc + 6.5), $at($x - 3.6, $yc + 6.5)];
+        imagefilledpolygon($C, array_merge(...array_map(fn($p) => [(int) $p[0], (int) $p[1]], $cup)), $cols[0]);
+        $in = [$at($x - 4.8, $yc + 0.8), $at($x + 4.8, $yc + 0.8), $at($x + 3, $yc + 5.2), $at($x - 3, $yc + 5.2)];
+        imagefilledpolygon($C, array_merge(...array_map(fn($p) => [(int) $p[0], (int) $p[1]], $in)), $cols[1]);
+        [$x1, $y1] = $at($x - 3.8, $yc - $ch); [$x2, $y2] = $at($x + 3.8, $yc + 0.5);
+        imagefilledrectangle($C, (int) ($x1 - $K), (int) ($y1 - $K), (int) ($x2 + $K), (int) $y2, 0x4A3A2C);        // the candle: outlined, blue or white
+        imagefilledrectangle($C, (int) $x1, (int) $y1, (int) $x2, (int) $y2, $i % 2 === 0 ? 0x3F63B5 : 0xFBF7EC);
+        imagefilledrectangle($C, (int) ($x2 - 1.6 * $K), (int) $y1, (int) $x2, (int) $y2, $i % 2 === 0 ? 0x2E4B90 : 0xDDD5C0);
+        [$fh, $lean] = $flick($i);
+        $fhgt = ($i === 0 ? 17 : 15) * $fh; [$wx, $wy] = $at($x, $yc - $ch - 1);
+        imageline($C, (int) $wx, (int) $wy, (int) $wx, (int) ($wy - 2.5 * $K), 0x2A2018);                           // the wick
+        foreach ([[1.0, 1.0, 0xF08A24], [0.66, 0.74, 0xFFC83D], [0.34, 0.5, 0xFFF3C4]] as [$wk, $hk, $col]) {        // the flame: red-gold, gold, white-hot
+            $pts = []; $n = 16; $bx = $wx; $by = $wy - 1.5 * $K; $wb = 4.4 * $wk * $K; $hh = $fhgt * $hk * $K;
+            for ($j = 0; $j <= $n; $j++) { $t = $j / $n; $half = $t < 0.3 ? $wb * sqrt(max(0, 1 - pow(($t - 0.3) / 0.3, 2))) : $wb * pow(1 - ($t - 0.3) / 0.7, 1.35); $pts[] = [$bx - $half + $lean * $K * $t * $t, $by - $hh * $t]; }
+            for ($j = $n; $j >= 0; $j--) { $t = $j / $n; $half = $t < 0.3 ? $wb * sqrt(max(0, 1 - pow(($t - 0.3) / 0.3, 2))) : $wb * pow(1 - ($t - 0.3) / 0.7, 1.35); $pts[] = [$bx + $half + $lean * $K * $t * $t, $by - $hh * $t]; }
+            imagefilledpolygon($C, array_merge(...array_map(fn($p) => [(int) round($p[0]), (int) round($p[1])], $pts)), $col);
+        }
+    }
+    $w = (int) round($W * $s); $h = (int) round($H * $s);
+    $T = imagecreatetruecolor($w, $h); imagesavealpha($T, true); imagealphablending($T, false);
+    imagefill($T, 0, 0, imagecolorallocatealpha($T, 0, 0, 0, 127));
+    imagecopyresampled($T, $C, 0, 0, 0, 0, $w, $h, imagesx($C), imagesy($C));
+    imagedestroy($C);
+    imagealphablending($im, true);
+    imagecopy($im, $T, (int) round($cx - $W / 2 * $s), (int) round($baseY - ($H - 4) * $s), 0, 0, $w, $h);
+    imagedestroy($T);
+}
+
+// A dreidel spinning on its point at ($cx, $baseY), $s times its natural size (about 30px across and 52
+// tall): a four-sided top in blue, a letter on each face (nun, gimel, hey, shin, drawn as strokes, so it
+// wants no font), turning about 16 times over the loop ($u, 0..1; null for the still, caught part way
+// round). Its faces narrow and widen as they come round, and take the light as they face it.
+function ig_paper_dreidel($im, $cx, $baseY, $s, $u) {
+    $k = 3; $K = $s * $k; $W = 44; $H = 66;
+    $C = imagecreatetruecolor((int) ($W * $K), (int) ($H * $K)); imagesavealpha($C, true); imagealphablending($C, false);
+    imagefill($C, 0, 0, imagecolorallocatealpha($C, 0, 0, 0, 127)); imagealphablending($C, true);
+    $ox = $W / 2 * $K; $gy = ($H - 4) * $K;
+    $at = fn($x, $y) => [(int) round($ox + $x * $K), (int) round($gy + $y * $K)];
+    $flat = fn($pts) => array_merge(...array_map(fn($p) => [$p[0], $p[1]], $pts));
+    $theta = $u === null ? deg2rad(28) : 2 * M_PI * 16 * $u;
+    $half = 10.5; $R = $half * M_SQRT2; $yt = -40; $ym = -15; $yp = 0;                // the box's half-width, its corner radius; the top, the shoulder, the point
+    $glyphs = [                                                                       // nun, gimel, hey, shin: strokes in a unit box ($y up)
+        [[[0.28, 0.92], [0.28, 0.22], [0.12, 0.05], [0.85, 0.05]], [[0.1, 0.92], [0.55, 0.92]]],
+        [[[0.62, 0.92], [0.3, 0.55], [0.3, 0.05]], [[0.3, 0.05], [0.78, 0.05]], [[0.62, 0.92], [0.85, 0.12]]],
+        [[[0.1, 0.92], [0.9, 0.92]], [[0.78, 0.92], [0.78, 0.05]], [[0.22, 0.66], [0.22, 0.05]]],
+        [[[0.08, 0.92], [0.2, 0.1], [0.8, 0.1], [0.92, 0.92]], [[0.5, 0.92], [0.5, 0.1]]],
+    ];
+    $faces = [];
+    for ($i = 0; $i < 4; $i++) {
+        $a1 = $theta + deg2rad(45 + 90 * $i); $a2 = $a1 + M_PI / 2;
+        $x1 = $R * sin($a1); $x2 = $R * sin($a2);
+        $depth = ($R * cos($a1) + $R * cos($a2)) / 2;
+        if ($depth > 0.001) $faces[] = [$i, $x1, $x2, $depth / $R];
+    }
+    // its shadow on the rule it spins on
+    imagefilledellipse($C, (int) $ox, (int) ($gy + 0.5 * $K), (int) (22 * $K), (int) (4 * $K), 70 << 24 | 0x3A2A1A);
+    // the handle: a short stem and a knob, which don't turn
+    [$hx, $hy] = $at(0, $yt - 11); [$hx2, $hy2] = $at(0, $yt);
+    imagefilledrectangle($C, (int) ($hx - 2.1 * $K), $hy, (int) ($hx + 2.1 * $K), $hy2, 0x6B4A22);
+    imagefilledrectangle($C, (int) ($hx - 1.4 * $K), $hy, (int) ($hx + 1.4 * $K), $hy2, 0xC08A44);
+    imagefilledellipse($C, $hx, $hy, (int) (6.4 * $K), (int) (4 * $K), 0x6B4A22);
+    imagefilledellipse($C, $hx, (int) ($hy - 0.2 * $K), (int) (5 * $K), (int) (3 * $K), 0xD9A459);
+    foreach ($faces as [$i, $x1, $x2, $lit]) {
+        $shade = (int) round(0.62 + 0.38 * $lit * 1.0 > 1 ? 1 : 0.62 + 0.38 * $lit * 1.0 / 1.0);
+        $mix = fn($c, $f) => (((int) round((($c >> 16) & 255) * $f)) << 16) | (((int) round((($c >> 8) & 255) * $f)) << 8) | (int) round(($c & 255) * $f);
+        $f = 0.6 + 0.4 * $lit;
+        $body = $mix(0x4468BD, $f); $tip = $mix(0x35539A, $f); $edge = $mix(0x1E3265, $f);
+        foreach ([[1.0, $edge], [0.0, null]] as [$grow, $col]) {                       // outlined, then filled
+            $g = $grow ? 0.9 : 0;
+            $box = [$at($x1 - ($x1 < $x2 ? $g : -$g), $yt - $g), $at($x2 + ($x1 < $x2 ? $g : -$g), $yt - $g), $at($x2 + ($x1 < $x2 ? $g : -$g), $ym), $at($x1 - ($x1 < $x2 ? $g : -$g), $ym)];
+            $pyr = [$at($x1 - ($x1 < $x2 ? $g : -$g), $ym), $at($x2 + ($x1 < $x2 ? $g : -$g), $ym), $at(0, $yp + $g)];
+            imagefilledpolygon($C, $flat($box), $col ?? $body);
+            imagefilledpolygon($C, $flat($pyr), $col ?? $tip);
+        }
+        // the letter, narrowed as the face turns away
+        $fw = ($x2 - $x1); $cxf = ($x1 + $x2) / 2; $gh = 15;
+        imagesetthickness($C, max(1, (int) round(1.7 * $K)));
+        foreach ($glyphs[$i % 4] as $stroke) {
+            for ($j = 1; $j < count($stroke); $j++) {
+                [$ax, $ay] = $at($cxf + ($stroke[$j - 1][0] - 0.5) * $fw * 0.62, $yt + 5 + (1 - $stroke[$j - 1][1]) * $gh);
+                [$bx, $by] = $at($cxf + ($stroke[$j][0] - 0.5) * $fw * 0.62, $yt + 5 + (1 - $stroke[$j][1]) * $gh);
+                imageline($C, $ax, $ay, $bx, $by, $mix(0xFBF7EC, 0.75 + 0.25 * $lit));
+            }
+        }
+        imagesetthickness($C, 1);
+    }
+    $w = (int) round($W * $s); $h = (int) round($H * $s);
+    $T = imagecreatetruecolor($w, $h); imagesavealpha($T, true); imagealphablending($T, false);
+    imagefill($T, 0, 0, imagecolorallocatealpha($T, 0, 0, 0, 127));
+    imagecopyresampled($T, $C, 0, 0, 0, 0, $w, $h, imagesx($C), imagesy($C));
+    imagedestroy($C);
+    imagealphablending($im, true);
+    imagecopy($im, $T, (int) round($cx - $W / 2 * $s), (int) round($baseY - ($H - 4) * $s), 0, 0, $w, $h);
+    imagedestroy($T);
+}
+
 // The wire from under the red rule at the top left, out past the right edge, and its three
 // grackles. $u (0..1) is the position in a 24-second loop, or null for the still. Over a loop:
 // the one on the right takes off and is gone, and later flies back in; the one on the left
@@ -3255,6 +3421,10 @@ function ig_build_list_page_paper(array $films, $date, $moreCount = 0, $anim = n
     if ($dec) {
         $n = min(count($films), 10); $rh = ig_list_row_geometry($n)['rowHeight'];
         imagefilledrectangle($im, $margin, 296, $w - $margin, 297, $divider);   // the rule under the date
+        if (ig_hanukkah_last_day($date)) {   // standing on it: the hanukkiah, and a dreidel spinning beside it
+            ig_paper_hanukkiah($im, 925, 294, 0.78, $u);
+            ig_paper_dreidel($im, 822, 295, 0.9, $u);
+        }
         for ($i = 0; $i < $n; $i++) {
             $ry = 336 + $i * $rh;
             if ($i % 2 === 1) imagefilledrectangle($im, $margin, $ry - 15, $w - $margin, $ry + $rh - 15, $stripe);
@@ -8034,6 +8204,10 @@ function ig_build_feature_page_paper(array $film, $date) {
     }
     // December: the bluestem along the foot, a little lower than the list page's, with the grackle
     // standing in it on any page where it found no wire.
+    if ($dec && ig_hanukkah_last_day($date)) {   // up in the header's corner
+        ig_paper_hanukkiah($im, 930, 142, 0.6, null);
+        ig_paper_dreidel($im, 856, 143, 0.7, null);
+    }
     if ($dec) {
         ig_paper_bluestem($im, null, 0.78);
         if (!$perched) ig_paper_grackle($im, 842, 1322, 1.05, -1, ['bill' => 0.12, 'tail' => -0.22]);
