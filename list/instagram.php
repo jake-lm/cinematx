@@ -2011,10 +2011,11 @@ function ig_paginate(array $films, $maxPerPage, $fill = false) {
 function ig_list_row_geometry($count) {
     static $tiers = [
         // items => [thumbW, thumbH, rowHeight, titleSize, metaSize, titleOffsetY, metaOffsetY, timeOffsetY]
-        4  => [113, 170, 215, 36, 24, 41, 77, 111],
-        6  => [79,  118, 145, 30, 21, 35, 67, 96],
-        8  => [56,  84,  108, 24, 18, 28, 55, 80],
-        10 => [41,  62,  85,  20, 16, 23, 47, 69],
+        // Two lines of type a row (see ig_row_text()); timeOffsetY is the second line's too.
+        4  => [113, 170, 215, 44, 28, 50, 98, 98],
+        6  => [79,  118, 145, 36, 24, 42, 84, 84],
+        8  => [56,  84,  108, 31, 21, 35, 71, 71],
+        10 => [41,  62,  85,  27, 19, 30, 61, 61],
     ];
     $count = max(1, (int) $count);
     $tier = 1;
@@ -2033,6 +2034,71 @@ function ig_list_row_geometry($count) {
         'metaOffsetY'  => $t[6],
         'timeOffsetY'  => $t[7],
     ];
+}
+
+// ── A list row's small type ──────────────────────────────────────────────
+//
+// Each row is two lines: the title, with the director after it in the small type
+// where there's room; then the showtimes and, after them, the venue. (It was three:
+// title, venue and director, times. Two lines let the type be larger, for reading
+// on a phone.) The times go first because they're what's wanted and, when the line
+// runs out, the venue is what gets cut short, not them.
+
+// Where a venue's named on a row. Flick Clique names the monthly series, not a place,
+// so it's its location that's useful (as on the website's own poster card,
+// list/index.php); every other venue with a location (Alamo, opted in per day) needs
+// both to say which of five it is.
+function ig_row_venue(array $film) {
+    return $film['venue'] === 'Flick Clique' && $film['location']
+        ? $film['location']
+        : ($film['location'] ? "{$film['venue']} — {$film['location']}" : $film['venue']);
+}
+
+// Where the title line ends: the title, set in $font at $size from $x, and its print tag.
+function ig_row_title_end(array $film, $size, $font, $title, $x) {
+    $box = imagettfbbox($size, 0, $font, $title);
+    return $x + ($box[2] - $box[0]) + ig_print_tag_reserve($film, $size);
+}
+
+// The row's small type, fitted: the director after the title line (which ends at
+// $after), or null when there's no room left there for it; the times, never cut
+// short (set a little smaller if they must be, to fit); the venue after the times, or,
+// in the larger rows of a short list, on a line of its own under them when it won't
+// fit there in full. Each is [text, x, size, line], line 0 being the title's.
+function ig_row_text(array $film, $metaSize, $textX, $after, $maxW) {
+    $width = fn($s, $sz) => ($b = imagettfbbox($sz, 0, IG_FONT_BODY, $s)) ? $b[2] - $b[0] : 0;
+    $dir = null;
+    if (!empty($film['director'])) {
+        $x = $after + (int) round($metaSize * 0.8);
+        $room = $textX + $maxW - $x;
+        if ($room >= 5 * $metaSize) $dir = [ig_fit_text('dir. ' . $film['director'], IG_FONT_BODY, $metaSize, $room), $x, $metaSize, 0];
+    }
+    $times = ig_format_times($film['timestamps'] ?? [$film['timestamp']]);
+    $ts = $metaSize;
+    while ($ts > 0.75 * $metaSize && $width($times, $ts) > $maxW) $ts--;
+    $times = ig_fit_text($times, IG_FONT_BODY, $ts, $maxW);
+    $place = ig_row_venue($film);
+    $x = $textX + $width($times, $ts);
+    $room = $textX + $maxW - $x;
+    if ($metaSize >= 23 && $width('  ·  ' . $place, $metaSize) > $room) $venue = [ig_fit_text($place, IG_FONT_BODY, $metaSize, $maxW), $textX, $metaSize, 2];
+    elseif ($room >= 5 * $metaSize) $venue = [ig_fit_text('  ·  ' . $place, IG_FONT_BODY, $metaSize, $room), $x, $metaSize, 1];
+    else $venue = null;
+    return ['dir' => $dir, 'times' => [$times, $textX, $ts, 1], 'venue' => $venue];
+}
+
+// Draws it: line 0 on the title's baseline ($titleY), line 1 on $metaY, line 2 under
+// that. $draw($size, $x, $y, $color, $font, $text) is how a theme sets its type,
+// imagettftext() by default; with $halo set it lays only ig_cold_halo()'s margins,
+// in that ground, for a theme to draw the type over afterwards.
+function ig_row_draw($im, array $row, $metaSize, $titleY, $metaY, $muted, $accent, $draw = null, $halo = null) {
+    $draw ??= fn($s, $x, $y, $c, $f, $t) => imagettftext($im, $s, 0, $x, $y, $c, $f, $t);
+    $ys = [$titleY, $metaY, $metaY + (int) round(1.4 * $metaSize)];
+    foreach (['dir' => $muted, 'times' => $accent, 'venue' => $muted] as $k => $c) {
+        if (!$row[$k]) continue;
+        [$text, $x, $size, $line] = $row[$k];
+        if ($halo !== null) ig_cold_halo($im, $size, (int) $x, $ys[$line], IG_FONT_BODY, $text, $halo);
+        else $draw($size, (int) $x, $ys[$line], $c, IG_FONT_BODY, $text);
+    }
 }
 
 // ── Themes ───────────────────────────────────────────────────────────────
@@ -3258,20 +3324,8 @@ function ig_build_list_page_paper(array $films, $date, $moreCount = 0, $anim = n
         imagettftext($im, $geo['titleSize'], 0, $textX, $y + $geo['titleOffsetY'], $ink, IG_FONT_HEADLINE, $title);
         ig_format_tag_title($im, $film, $textX, $y + $geo['titleOffsetY'], $geo['titleSize'], $title, IG_FONT_HEADLINE);
 
-        // Flick Clique names the monthly series, not a place — same reasoning
-        // as the website's own poster card (list/index.php): the location is
-        // what's actually useful on a compact list row, the series name isn't.
-        // Every other venue with a location (Alamo, opted in per day) still
-        // needs both to disambiguate which of five it is.
-        $venue = $film['venue'] === 'Flick Clique' && $film['location']
-            ? $film['location']
-            : ($film['location'] ? "{$film['venue']} — {$film['location']}" : $film['venue']);
-        if ($film['director']) $venue .= '  ·  dir. ' . $film['director'];
-        $meta  = ig_fit_text($venue, IG_FONT_BODY, $geo['metaSize'], $textMaxWidth);
-        imagettftext($im, $geo['metaSize'], 0, $textX, $y + $geo['metaOffsetY'], $muted, IG_FONT_BODY, $meta);
-
-        $time = ig_fit_text(ig_format_times($film['timestamps'] ?? [$film['timestamp']]), IG_FONT_BODY, $geo['metaSize'], $textMaxWidth);
-        imagettftext($im, $geo['metaSize'], 0, $textX, $y + $geo['timeOffsetY'], $red, IG_FONT_BODY, $time);
+        $row = ig_row_text($film, $geo['metaSize'], $textX, ig_row_title_end($film, $geo['titleSize'], IG_FONT_HEADLINE, $title, $textX), $textMaxWidth);
+        ig_row_draw($im, $row, $geo['metaSize'], $y + $geo['titleOffsetY'], $y + $geo['metaOffsetY'], $muted, $red);
 
         $y += $rowHeight;
         if ($i < $lastIndex && !$dec) {
@@ -3470,20 +3524,8 @@ function ig_build_list_page_marquee(array $films, $date, $moreCount = 0, $anim =
         imagettftext($im, $geo['titleSize'], 0, $textX, $y + $geo['titleOffsetY'], $ink, IG_FONT_MARQUEE_TITLE, $title);
         ig_format_tag_title($im, $film, $textX, $y + $geo['titleOffsetY'], $geo['titleSize'], $title, IG_FONT_MARQUEE_TITLE);
 
-        // Flick Clique names the monthly series, not a place — same reasoning
-        // as the website's own poster card (list/index.php): the location is
-        // what's actually useful on a compact list row, the series name isn't.
-        // Every other venue with a location (Alamo, opted in per day) still
-        // needs both to disambiguate which of five it is.
-        $venue = $film['venue'] === 'Flick Clique' && $film['location']
-            ? $film['location']
-            : ($film['location'] ? "{$film['venue']} — {$film['location']}" : $film['venue']);
-        if ($film['director']) $venue .= '  ·  dir. ' . $film['director'];
-        $meta  = ig_fit_text($venue, IG_FONT_BODY, $geo['metaSize'], $textMaxWidth);
-        imagettftext($im, $geo['metaSize'], 0, $textX, $y + $geo['metaOffsetY'], $muted, IG_FONT_BODY, $meta);
-
-        $time = ig_fit_text(ig_format_times($film['timestamps'] ?? [$film['timestamp']]), IG_FONT_BODY, $geo['metaSize'], $textMaxWidth);
-        imagettftext($im, $geo['metaSize'], 0, $textX, $y + $geo['timeOffsetY'], $gold, IG_FONT_BODY, $time);
+        $row = ig_row_text($film, $geo['metaSize'], $textX, ig_row_title_end($film, $geo['titleSize'], IG_FONT_MARQUEE_TITLE, $title, $textX), $textMaxWidth);
+        ig_row_draw($im, $row, $geo['metaSize'], $y + $geo['titleOffsetY'], $y + $geo['metaOffsetY'], $muted, $gold);
 
         $y += $rowHeight;
         if ($i < $lastIndex) {
@@ -4245,12 +4287,8 @@ function ig_build_list_page_marquee_chill(array $films, $date, $moreCount = 0, $
         $title = ig_fit_text(mb_strtoupper($film['title']), IG_FONT_MARQUEE_TITLE, $g['titleSize'], $tw - ig_print_tag_reserve($film, $g['titleSize']));
         imagettftext($im, $g['titleSize'], 0, $textX, $y + $g['titleOffsetY'], $ink, IG_FONT_MARQUEE_TITLE, $title);
         ig_format_tag_title($im, $film, $textX, $y + $g['titleOffsetY'], $g['titleSize'], $title, IG_FONT_MARQUEE_TITLE);
-        $venue = $film['venue'] === 'Flick Clique' && $film['location']
-            ? $film['location']
-            : ($film['location'] ? "{$film['venue']} — {$film['location']}" : $film['venue']);
-        if ($film['director']) $venue .= '  ·  dir. ' . $film['director'];
-        imagettftext($im, $g['metaSize'], 0, $textX, $y + $g['metaOffsetY'], $muted, IG_FONT_BODY, ig_fit_text($venue, IG_FONT_BODY, $g['metaSize'], $tw));
-        imagettftext($im, $g['metaSize'], 0, $textX, $y + $g['timeOffsetY'], $red, IG_FONT_BODY, ig_fit_text(ig_format_times($film['timestamps'] ?? [$film['timestamp']]), IG_FONT_BODY, $g['metaSize'], $tw));
+        $row = ig_row_text($film, $g['metaSize'], $textX, ig_row_title_end($film, $g['titleSize'], IG_FONT_MARQUEE_TITLE, $title, $textX), $tw);
+        ig_row_draw($im, $row, $g['metaSize'], $y + $g['titleOffsetY'], $y + $g['metaOffsetY'], $muted, $red);
         $y += $g['rowHeight'];
     }
     $totalMore = $extra + $moreCount;
@@ -4563,12 +4601,9 @@ function ig_build_list_page_zine_drizzle(array $films, $date, $moreCount = 0, $a
         $title = ig_fit_text(mb_strtoupper($film['title']), IG_FONT_ZINE_TITLE, $geo['titleSize'], $textMaxWidth - ig_print_tag_reserve($film, $geo['titleSize']));
         $say($geo['titleSize'], $textX, $y + $geo['titleOffsetY'], $ink, IG_FONT_ZINE_TITLE, $title, $rowBg);
         ig_format_tag_title($im, $film, $textX, $y + $geo['titleOffsetY'], $geo['titleSize'], $title, IG_FONT_ZINE_TITLE);
-        $venue = $film['venue'] === 'Flick Clique' && $film['location']
-            ? $film['location']
-            : ($film['location'] ? "{$film['venue']} — {$film['location']}" : $film['venue']);
-        if ($film['director']) $venue .= '  ·  dir. ' . $film['director'];
-        $say($geo['metaSize'], $textX, $y + $geo['metaOffsetY'], $muted, IG_FONT_BODY, ig_fit_text($venue, IG_FONT_BODY, $geo['metaSize'], $textMaxWidth), $rowBg);
-        $say($geo['metaSize'], $textX, $y + $geo['timeOffsetY'], $spot, IG_FONT_BODY, ig_fit_text(ig_format_times($film['timestamps'] ?? [$film['timestamp']]), IG_FONT_BODY, $geo['metaSize'], $textMaxWidth), $rowBg);
+        $row = ig_row_text($film, $geo['metaSize'], $textX, ig_row_title_end($film, $geo['titleSize'], IG_FONT_ZINE_TITLE, $title, $textX), $textMaxWidth);
+        ig_row_draw($im, $row, $geo['metaSize'], $y + $geo['titleOffsetY'], $y + $geo['metaOffsetY'], $muted, $spot,
+            fn($sz, $x, $yy, $c, $f, $t) => $say($sz, $x, $yy, $c, $f, $t, $rowBg));
         $y += $rowHeight;
         if ($i < $lastIndex) ig_torn_line($im, $margin, $w - $margin, $y - 15, $divider);
     }
@@ -4840,20 +4875,8 @@ function ig_build_list_page_zine(array $films, $date, $moreCount = 0, $anim = nu
         imagettftext($im, $geo['titleSize'], 0, $textX, $y + $geo['titleOffsetY'], $ink, IG_FONT_ZINE_TITLE, $title);
         ig_format_tag_title($im, $film, $textX, $y + $geo['titleOffsetY'], $geo['titleSize'], $title, IG_FONT_ZINE_TITLE);
 
-        // Flick Clique names the monthly series, not a place — same reasoning
-        // as the website's own poster card (list/index.php): the location is
-        // what's actually useful on a compact list row, the series name isn't.
-        // Every other venue with a location (Alamo, opted in per day) still
-        // needs both to disambiguate which of five it is.
-        $venue = $film['venue'] === 'Flick Clique' && $film['location']
-            ? $film['location']
-            : ($film['location'] ? "{$film['venue']} — {$film['location']}" : $film['venue']);
-        if ($film['director']) $venue .= '  ·  dir. ' . $film['director'];
-        $meta  = ig_fit_text($venue, IG_FONT_BODY, $geo['metaSize'], $textMaxWidth);
-        imagettftext($im, $geo['metaSize'], 0, $textX, $y + $geo['metaOffsetY'], $muted, IG_FONT_BODY, $meta);
-
-        $time = ig_fit_text(ig_format_times($film['timestamps'] ?? [$film['timestamp']]), IG_FONT_BODY, $geo['metaSize'], $textMaxWidth);
-        imagettftext($im, $geo['metaSize'], 0, $textX, $y + $geo['timeOffsetY'], $pink, IG_FONT_BODY, $time);
+        $row = ig_row_text($film, $geo['metaSize'], $textX, ig_row_title_end($film, $geo['titleSize'], IG_FONT_ZINE_TITLE, $title, $textX), $textMaxWidth);
+        ig_row_draw($im, $row, $geo['metaSize'], $y + $geo['titleOffsetY'], $y + $geo['metaOffsetY'], $muted, $pink);
 
         $y += $rowHeight;
         if ($i < $lastIndex) {
@@ -5317,28 +5340,16 @@ function ig_build_list_page_newsprint(array $films, $date, $moreCount = 0, $anim
 
         $title = ig_fit_text(mb_strtoupper($film['title']), IG_FONT_NEWSPRINT_TITLE, $geo['titleSize'], $textMaxWidth - ig_print_tag_reserve($film, $geo['titleSize']));
 
-        // Flick Clique names the monthly series, not a place — same reasoning
-        // as the website's own poster card (list/index.php): the location is
-        // what's actually useful on a compact list row, the series name isn't.
-        // Every other venue with a location (Alamo, opted in per day) still
-        // needs both to disambiguate which of five it is.
-        $venue = $film['venue'] === 'Flick Clique' && $film['location']
-            ? $film['location']
-            : ($film['location'] ? "{$film['venue']} — {$film['location']}" : $film['venue']);
-        if ($film['director']) $venue .= '  ·  dir. ' . $film['director'];
-        $meta  = ig_fit_text($venue, IG_FONT_BODY, $geo['metaSize'], $textMaxWidth);
-        $time  = ig_fit_text(ig_format_times($film['timestamps'] ?? [$film['timestamp']]), IG_FONT_BODY, $geo['metaSize'], $textMaxWidth);
+        $row = ig_row_text($film, $geo['metaSize'], $textX, ig_row_title_end($film, $geo['titleSize'], IG_FONT_NEWSPRINT_TITLE, $title, $textX), $textMaxWidth);
 
         if ($dec) {   // every line's margin first, so none of them bites into the line above
             $ground = $i % 2 === 1 ? $stripe : $paper;
             ig_cold_halo($im, $geo['titleSize'], $textX, $y + $geo['titleOffsetY'], IG_FONT_NEWSPRINT_TITLE, $title, $ground);
-            ig_cold_halo($im, $geo['metaSize'], $textX, $y + $geo['metaOffsetY'], IG_FONT_BODY, $meta, $ground);
-            ig_cold_halo($im, $geo['metaSize'], $textX, $y + $geo['timeOffsetY'], IG_FONT_BODY, $time, $ground);
+            ig_row_draw($im, $row, $geo['metaSize'], $y + $geo['titleOffsetY'], $y + $geo['metaOffsetY'], null, null, null, $ground);
         }
         imagettftext($im, $geo['titleSize'], 0, $textX, $y + $geo['titleOffsetY'], $ink, IG_FONT_NEWSPRINT_TITLE, $title);
         ig_format_tag_title($im, $film, $textX, $y + $geo['titleOffsetY'], $geo['titleSize'], $title, IG_FONT_NEWSPRINT_TITLE);
-        imagettftext($im, $geo['metaSize'], 0, $textX, $y + $geo['metaOffsetY'], $muted, IG_FONT_BODY, $meta);
-        imagettftext($im, $geo['metaSize'], 0, $textX, $y + $geo['timeOffsetY'], $red, IG_FONT_BODY, $time);
+        ig_row_draw($im, $row, $geo['metaSize'], $y + $geo['titleOffsetY'], $y + $geo['metaOffsetY'], $muted, $red);
 
         $y += $rowHeight;
         // The rule under a row. (In October the stripes are laid first, so a rule that the next row's
@@ -5759,20 +5770,8 @@ function ig_build_list_page_neon(array $films, $date, $moreCount = 0, $anim = nu
             ig_format_tag($im, $afterTitle + 16, $y + $geo['titleOffsetY'] - $geo['titleSize'] * 0.36 - $tagH / 2, $tagH, $fmtTag);
         }
 
-        // Flick Clique names the monthly series, not a place — same reasoning
-        // as the website's own poster card (list/index.php): the location is
-        // what's actually useful on a compact list row, the series name isn't.
-        // Every other venue with a location (Alamo, opted in per day) still
-        // needs both to disambiguate which of five it is.
-        $venue = $film['venue'] === 'Flick Clique' && $film['location']
-            ? $film['location']
-            : ($film['location'] ? "{$film['venue']} — {$film['location']}" : $film['venue']);
-        if ($film['director']) $venue .= '  ·  dir. ' . $film['director'];
-        $meta  = ig_fit_text($venue, IG_FONT_BODY, $geo['metaSize'], $textMaxWidth);
-        imagettftext($im, $geo['metaSize'], 0, $textX, $y + $geo['metaOffsetY'], $muted, IG_FONT_BODY, $meta);
-
-        $time = ig_fit_text(ig_format_times($film['timestamps'] ?? [$film['timestamp']]), IG_FONT_BODY, $geo['metaSize'], $textMaxWidth);
-        imagettftext($im, $geo['metaSize'], 0, $textX, $y + $geo['timeOffsetY'], $pink, IG_FONT_BODY, $time);
+        $row = ig_row_text($film, $geo['metaSize'], $textX, $afterTitle + ig_print_tag_reserve($film, $geo['titleSize']), $textMaxWidth);
+        ig_row_draw($im, $row, $geo['metaSize'], $y + $geo['titleOffsetY'], $y + $geo['metaOffsetY'], $muted, $pink);
 
         $y += $rowHeight;
     }
@@ -6395,28 +6394,16 @@ function ig_build_list_page_darkroom(array $films, $date, $moreCount = 0, $anim 
 
         $title = ig_fit_text(mb_strtoupper($film['title']), IG_FONT_DARKROOM_TITLE, $geo['titleSize'], $textMaxWidth - ig_print_tag_reserve($film, $geo['titleSize']));
 
-        // Flick Clique names the monthly series, not a place — same reasoning
-        // as the website's own poster card (list/index.php): the location is
-        // what's actually useful on a compact list row, the series name isn't.
-        // Every other venue with a location (Alamo, opted in per day) still
-        // needs both to disambiguate which of five it is.
-        $venue = $film['venue'] === 'Flick Clique' && $film['location']
-            ? $film['location']
-            : ($film['location'] ? "{$film['venue']} — {$film['location']}" : $film['venue']);
-        if ($film['director']) $venue .= '  ·  dir. ' . $film['director'];
-        $meta = ig_fit_text($venue, IG_FONT_BODY, $geo['metaSize'], $textMaxWidth);
-        $time = ig_fit_text(ig_format_times($film['timestamps'] ?? [$film['timestamp']]), IG_FONT_BODY, $geo['metaSize'], $textMaxWidth);
+        $row = ig_row_text($film, $geo['metaSize'], $textX, ig_row_title_end($film, $geo['titleSize'], IG_FONT_DARKROOM_TITLE, $title, $textX), $textMaxWidth);
 
         if ($dec) {   // a margin of the row's own dark about the type, every line's before any of it
             $ground = $i % 2 === 1 ? $stripe : $bg;
             ig_cold_halo($im, $geo['titleSize'], $textX, $y + $geo['titleOffsetY'], IG_FONT_DARKROOM_TITLE, $title, $ground);
-            ig_cold_halo($im, $geo['metaSize'], $textX, $y + $geo['metaOffsetY'], IG_FONT_BODY, $meta, $ground);
-            ig_cold_halo($im, $geo['metaSize'], $textX, $y + $geo['timeOffsetY'], IG_FONT_BODY, $time, $ground);
+            ig_row_draw($im, $row, $geo['metaSize'], $y + $geo['titleOffsetY'], $y + $geo['metaOffsetY'], null, null, null, $ground);
         }
         imagettftext($im, $geo['titleSize'], 0, $textX, $y + $geo['titleOffsetY'], $amber, IG_FONT_DARKROOM_TITLE, $title);
         ig_format_tag_title($im, $film, $textX, $y + $geo['titleOffsetY'], $geo['titleSize'], $title, IG_FONT_DARKROOM_TITLE);
-        imagettftext($im, $geo['metaSize'], 0, $textX, $y + $geo['metaOffsetY'], $dec ? ig_hex($im, '#A89A89') : $muted, IG_FONT_BODY, $meta);
-        imagettftext($im, $geo['metaSize'], 0, $textX, $y + $geo['timeOffsetY'], $dec ? ig_hex($im, '#D4552F') : $rust, IG_FONT_BODY, $time);
+        ig_row_draw($im, $row, $geo['metaSize'], $y + $geo['titleOffsetY'], $y + $geo['metaOffsetY'], $dec ? ig_hex($im, '#A89A89') : $muted, $dec ? ig_hex($im, '#D4552F') : $rust);
 
         $y += $rowHeight;
         if ($i < $lastIndex) {
@@ -7557,12 +7544,8 @@ function ig_build_list_page_austin_drivein(array $films, $date, $moreCount = 0, 
         $title = ig_fit_text(mb_strtoupper($film['title']), IG_FONT_HEADLINE, $g['titleSize'], $tw - ig_print_tag_reserve($film, $g['titleSize']));
         imagettftext($im, $g['titleSize'], 0, $textX, $y + $g['titleOffsetY'], $ink, IG_FONT_HEADLINE, $title);
         ig_format_tag_title($im, $film, $textX, $y + $g['titleOffsetY'], $g['titleSize'], $title, IG_FONT_HEADLINE);
-        $venue = $film['venue'] === 'Flick Clique' && $film['location']
-            ? $film['location']
-            : ($film['location'] ? "{$film['venue']} — {$film['location']}" : $film['venue']);
-        if ($film['director']) $venue .= '  ·  dir. ' . $film['director'];
-        imagettftext($im, $g['metaSize'], 0, $textX, $y + $g['metaOffsetY'], $muted, IG_FONT_BODY, ig_fit_text($venue, IG_FONT_BODY, $g['metaSize'], $tw));
-        imagettftext($im, $g['metaSize'], 0, $textX, $y + $g['timeOffsetY'], $time, IG_FONT_BODY, ig_fit_text(ig_format_times($film['timestamps'] ?? [$film['timestamp']]), IG_FONT_BODY, $g['metaSize'], $tw));
+        $row = ig_row_text($film, $g['metaSize'], $textX, ig_row_title_end($film, $g['titleSize'], IG_FONT_HEADLINE, $title, $textX), $tw);
+        ig_row_draw($im, $row, $g['metaSize'], $y + $g['titleOffsetY'], $y + $g['metaOffsetY'], $muted, $time);
         $y += $g['rowHeight'];
     }
     $totalMore = $extra + $moreCount;
@@ -7693,20 +7676,8 @@ function ig_build_list_page_austin(array $films, $date, $moreCount = 0, $anim = 
         imagettftext($im, $geo['titleSize'], 0, $textX, $y + $geo['titleOffsetY'], $plum, IG_FONT_HEADLINE, $title);
         ig_format_tag_title($im, $film, $textX, $y + $geo['titleOffsetY'], $geo['titleSize'], $title, IG_FONT_HEADLINE);
 
-        // Flick Clique names the monthly series, not a place — same reasoning
-        // as the website's own poster card (list/index.php): the location is
-        // what's actually useful on a compact list row, the series name isn't.
-        // Every other venue with a location (Alamo, opted in per day) still
-        // needs both to disambiguate which of five it is.
-        $venue = $film['venue'] === 'Flick Clique' && $film['location']
-            ? $film['location']
-            : ($film['location'] ? "{$film['venue']} — {$film['location']}" : $film['venue']);
-        if ($film['director']) $venue .= '  ·  dir. ' . $film['director'];
-        $meta  = ig_fit_text($venue, IG_FONT_BODY, $geo['metaSize'], $textMaxWidth);
-        imagettftext($im, $geo['metaSize'], 0, $textX, $y + $geo['metaOffsetY'], $muted, IG_FONT_BODY, $meta);
-
-        $time = ig_fit_text(ig_format_times($film['timestamps'] ?? [$film['timestamp']]), IG_FONT_BODY, $geo['metaSize'], $textMaxWidth);
-        imagettftext($im, $geo['metaSize'], 0, $textX, $y + $geo['timeOffsetY'], $terracotta, IG_FONT_BODY, $time);
+        $row = ig_row_text($film, $geo['metaSize'], $textX, ig_row_title_end($film, $geo['titleSize'], IG_FONT_HEADLINE, $title, $textX), $textMaxWidth);
+        ig_row_draw($im, $row, $geo['metaSize'], $y + $geo['titleOffsetY'], $y + $geo['metaOffsetY'], $muted, $terracotta);
 
         $y += $rowHeight;
         if ($i < $lastIndex) {
