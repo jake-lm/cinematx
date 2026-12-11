@@ -47,6 +47,7 @@ function ig_anim_frames($theme, $date = null) {
     if ($theme === 'newsprint' && $date !== null && ig_december($date)) return 6 * IG_ANIM_FRAMES;  // December's vein of bats, and four gusts of wind: 48s
     if ($theme === 'darkroom' && $date !== null && ig_december($date)) return 6 * IG_ANIM_FRAMES;  // December's long exposure of the night sky: 48s
     if ($theme === 'zine' && $date !== null && ig_december($date)) return 6 * IG_ANIM_FRAMES;  // December's paper clouds and a passing shower: 48s
+    if ($theme === 'marquee' && $date !== null && ig_december($date)) return (int) (7.5 * IG_ANIM_FRAMES);  // December's chilly afternoon: the clouds drifting slowly over, two gusts: 60s
     if ($theme === 'austin' && $date !== null && ig_december($date)) return (int) (7.5 * IG_ANIM_FRAMES);  // December's dusk at the drive-in, from the countdown to the runout: 60s
     if ($theme === 'paper') return 3 * IG_ANIM_FRAMES;         // the widow's long drop and climb: 24s
     if ($theme === 'marquee') return 4 * IG_ANIM_FRAMES;       // a breeze with two gusts, and the time for its leaves to fall right across the page: 32s

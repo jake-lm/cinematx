@@ -2252,7 +2252,7 @@ function ig_november($date) {
 }
 
 // December: winter and the holidays, theme by theme, on the same terms as November.
-const IG_DECEMBER_ANIMATED = ['paper', 'neon', 'newsprint', 'darkroom', 'zine', 'austin'];
+const IG_DECEMBER_ANIMATED = ['paper', 'neon', 'newsprint', 'darkroom', 'zine', 'austin', 'marquee'];
 function ig_december($date) {
     return (int) date('n', $date) === 12;
 }
@@ -2386,7 +2386,7 @@ function ig_marquee_leaf_path(array &$L, $T, $w) {
 // The leaves in the breeze: drifters falling from the top all through the loop, and leaves the
 // gusts catch at the left edge and carry across the listings. Every leaf's flight is a function
 // of the frame, so the loop closes.
-function ig_marquee_leaves($im, $w, $anim) {
+function ig_marquee_leaves($im, $w, $anim, $palette = null) {
     $T = $anim['frames']; $f = $anim['frame'] % $T;
     static $leaves = null;
     if ($leaves === null) {
@@ -2408,7 +2408,7 @@ function ig_marquee_leaves($im, $w, $anim) {
         }
         foreach ($leaves as $i => $L) { ig_marquee_leaf_path($L, $T, $w); $leaves[$i] = $L; }
     }
-    $palette = [[0xB6, 0x48, 0x1A], [0xE0, 0x96, 0x2B], [0xCC, 0x6A, 0x1E], [0x8C, 0x4A, 0x1E]];
+    $palette ??= [[0xB6, 0x48, 0x1A], [0xE0, 0x96, 0x2B], [0xCC, 0x6A, 0x1E], [0x8C, 0x4A, 0x1E]];
 
     // a faint rush of wind lines across the page while a gust blows
     $gust = ig_marquee_gust($f, $T);
@@ -3352,6 +3352,7 @@ function ig_build_list_page_paper(array $films, $date, $moreCount = 0, $anim = n
 // comes from the shared ig_list_row_geometry() — only the palette and the
 // bulb frame change, so this stays a drop-in for the same pagination math.
 function ig_build_list_page_marquee(array $films, $date, $moreCount = 0, $anim = null) {
+    if (ig_december($date)) return ig_build_list_page_marquee_chill($films, $date, $moreCount, $anim);
     $w = 1080;
     $h = 1350;
     $im = imagecreatetruecolor($w, $h);
@@ -3508,6 +3509,841 @@ function ig_build_list_page_marquee(array $films, $date, $moreCount = 0, $anim =
 
     if ($anim !== null && $season) ig_marquee_leaves($im, $w, $anim);
 
+    return $im;
+}
+
+// ── December's marquee: a chilly fall afternoon on the street ─────────────────
+// Friday: cold, grey and blowing. The theatre's attraction board fills the card, its milk glass lit
+// even in the daytime, the list on it in black letters, the enamel frame round it running its chase of
+// bulbs. Above it a strip of overcast sky over the cornice, the clouds going over on the wind, and a
+// bare branch reaching in from the tree next door; below it the canopy's lights, the lobby doors glowing
+// and the sidewalk. The wind comes in two gusts (ig_marquee_gust()): the branch leans and its last
+// leaves shiver, dry leaves blow across the board, and the ones in the gutter skitter along. A 60s loop:
+// every cloud makes one crossing and the gutter leaves one trip along the street, so it closes.
+const IG_MQD_STILL  = 0.30;
+const IG_MQD_X      = [44, 892];                    // the attraction board's outer edges (its top is the page's $top): the
+                                                    // list sits to the left, as on the other Decembers, the blade on the right
+const IG_MQD_BOTTOM = 1104;
+const IG_MQD_BAND   = 30;                           // the enamel frame the bulbs sit in
+const IG_MQD_STREET = 1294;                         // where the sidewalk starts
+const IG_MQD_BLADE  = [914, 158, 1042, 1080];       // the vertical sign
+const IG_MQD_CASES  = [[58, 148], [932, 1022]];     // the poster cases, either side of the entrance
+const IG_MQD_INK    = '#1A1714';
+// December's leaves: the last of them, dry and brown, the colour gone out of them
+const IG_MARQUEE_DRY = [[0x7A, 0x4A, 0x24], [0xA0, 0x5A, 0x26], [0xA8, 0x84, 0x4A], [0x6A, 0x44, 0x2A]];
+
+// Everything that doesn't move, for a sign whose top is at $top: the sky, the cornice and the brick
+// wall, the sign's enamel frame and its lit panel, the canopy with its row of bulbs underneath, the
+// lobby doors and the sidewalk. Cached.
+function ig_mqd_backdrop($top) {
+    static $cache = [];
+    if (isset($cache[$top])) return $cache[$top];
+    $w = 1080; $h = 1350;
+    [$sx1, $sx2] = IG_MQD_X; $sy2 = IG_MQD_BOTTOM; $hz = $top - 24; $st = IG_MQD_STREET;
+    $im = imagecreatetruecolor($w, $h);
+    imagealphablending($im, true);
+    $mix = fn($a, $b, $t) => (int) round($a + ($b - $a) * $t);
+    $grad = function ($x1, $y1, $x2, $y2, $c1, $c2) use ($im, $mix) {             // a vertical gradient, top colour to bottom
+        for ($y = $y1; $y <= $y2; $y++) {
+            $t = ($y - $y1) / max(1, $y2 - $y1);
+            imageline($im, $x1, $y, $x2, $y, $mix($c1 >> 16, $c2 >> 16, $t) << 16 | $mix($c1 >> 8 & 255, $c2 >> 8 & 255, $t) << 8 | $mix($c1 & 255, $c2 & 255, $t));
+        }
+    };
+    $grad(0, 0, $w, $hz - 1, 0x76838F, 0xB4BABE);                                     // overcast: cold grey-blue, paler down low
+    // the brick: courses of 11px, staggered, each brick a little different
+    imagefilledrectangle($im, 0, $hz + 18, $w, $st, 0x46291F);
+    $hash = fn($n) => ig_rain_hash($n, 409);
+    for ($r = 0, $y = $hz + 18; $y < $st; $r++, $y += 11) {
+        for ($x = -($r % 2) * 17, $c = 0; $x < $w; $x += 34, $c++) {
+            $v = 0.84 + 0.24 * $hash($r * 97 + $c);
+            imagefilledrectangle($im, $x, $y, $x + 31, $y + 8, $mix(0, 0x70, $v) << 16 | $mix(0, 0x3C, $v) << 8 | $mix(0, 0x2E, $v));
+        }
+    }
+    // the limestone cornice, and its shadow on the wall
+    imagefilledrectangle($im, 0, $hz, $w, $hz + 17, 0xB5AA97);
+    imagefilledrectangle($im, 0, $hz, $w, $hz + 2, 0xD0C6B4);
+    for ($x = 4; $x < $w; $x += 16) imagefilledrectangle($im, $x, $hz + 10, $x + 8, $hz + 15, 0x8E8474);
+    imagefilledrectangle($im, 0, $hz + 16, $w, $hz + 17, 0x6E6456);
+    for ($i = 0; $i < 10; $i++) imageline($im, 0, $hz + 18 + $i, $w, $hz + 18 + $i, (70 + 5 * $i) << 24);
+    // the attraction board: its shadow on the wall, the enamel, the panel lit from behind
+    imagefilledrectangle($im, $sx1 + 10, $top + 12, $sx2 + 10, $sy2 + 12, 80 << 24);
+    imagefilledrectangle($im, $sx1, $top, $sx2, $sy2, 0x4A1519);
+    imagefilledrectangle($im, $sx1 + 3, $top + 3, $sx2 - 3, $sy2 - 3, 0x7A2328);
+    imagefilledrectangle($im, $sx1 + 3, $top + 3, $sx2 - 3, $top + 5, 0x9C3D3F);
+    $b = IG_MQD_BAND; $px1 = $sx1 + $b; $px2 = $sx2 - $b; $py1 = $top + $b; $py2 = $sy2 - $b;
+    imagefilledrectangle($im, $px1 - 3, $py1 - 3, $px2 + 3, $py2 + 3, 0x3A1013);
+    $cx = ($px1 + $px2) / 2; $cy = ($py1 + $py2) / 2;
+    for ($y = $py1; $y <= $py2; $y++) for ($x = $px1; $x <= $px2; $x++) {
+        $t = pow(min(1.0, hypot(($x - $cx) / (($px2 - $px1) * 0.62), ($y - $cy) / (($py2 - $py1) * 0.62))), 2.2);
+        imagesetpixel($im, $x, $y, $mix(0xF7, 0xE4, $t) << 16 | $mix(0xF3, 0xDB, $t) << 8 | $mix(0xE9, 0xCA, $t));
+    }
+
+    // the canopy over the entrance: its enamel fascia between brass trims, a row of bulbs along it,
+    // and its shade on the storefront underneath
+    $cv = $sy2 + 8;
+    imagefilledrectangle($im, 14, $cv, $w - 14, $cv + 34, 0x5A191D);
+    imagefilledrectangle($im, 14, $cv, $w - 14, $cv + 2, 0xC29A56);
+    imagefilledrectangle($im, 14, $cv + 32, $w - 14, $cv + 34, 0x8A6A3A);
+    for ($x = 34; $x < $w - 20; $x += 32) {
+        imagefilledellipse($im, $x, $cv + 17, 15, 15, 98 << 24 | 0xF5C870);
+        imagefilledellipse($im, $x, $cv + 17, 6, 6, 0xFBE3A8);
+    }
+    $sf = $cv + 35;                                                                   // the storefront, from under the canopy to the sidewalk
+    for ($i = 0; $i < 26; $i++) imageline($im, 0, $sf + $i, $w, $sf + $i, (50 + 3 * $i) << 24);
+    // the entrance: a recess, darker, with the box office in the middle and a pair of doors either side
+    imagefilledrectangle($im, 200, $sf + 4, 880, $st, 0x2A1D17);
+    imagefilledrectangle($im, 200, $sf + 4, 880, $sf + 7, 0x1A110D);
+    foreach ([214, 662] as $px) {
+        for ($d = 0; $d < 2; $d++) {
+            $dx1 = $px + 102 * $d; $dx2 = $dx1 + 96; $dy1 = $sf + 22;
+            imagefilledrectangle($im, $dx1 - 3, $sf + 10, $dx2 + 3, $st, 0x1E150E);     // the bronze frame
+            $grad($dx1 + 3, $sf + 13, $dx2 - 3, $dy1 - 4, 0xA8763C, 0x8A5C2C);            // the transom
+            ig_mqd_door($im, $dx1, $d === 0);                                         // the door, shut
+        }
+    }
+    // the box office: an enamel booth, its window lit, TICKETS over it in brass
+    $bx1 = 440; $bx2 = 640;
+    imagefilledrectangle($im, $bx1, $sf + 10, $bx2, $st, 0x6A1E22);
+    imagefilledrectangle($im, $bx1, $sf + 10, $bx2, $sf + 13, 0xC29A56);
+    imagefilledrectangle($im, $bx1 + 8, $sf + 16, $bx2 - 8, $sf + 38, 0x2A0C0F);
+    $tb = imagettfbbox(15, 0, IG_FONT_BODY, 'T I C K E T S');
+    imagettftext($im, 15, 0, (int) (($bx1 + $bx2 - ($tb[2] - $tb[0])) / 2), $sf + 34, 0xE2BE74, IG_FONT_BODY, 'T I C K E T S');
+    $wy1 = $sf + 48; $wy2 = $st - 44; $wx1 = $bx1 + 24; $wx2 = $bx2 - 24;
+    imagefilledrectangle($im, $wx1 - 5, $wy1 - 5, $wx2 + 5, $wy2 + 5, 0xC29A56);
+    $grad($wx1, $wy1, $wx2, $wy2, 0xF6D896, 0xC88E4C);
+    imagefilledpolygon($im, [$wx1 + 18, $wy1, $wx1 + 44, $wy1, $wx1 + 14, $wy2, $wx1, $wy2, $wx1, $wy1 + 30], 104 << 24 | 0xFFF6E0);
+    imagefilledrectangle($im, ($wx1 + $wx2) / 2 - 1, $wy1, ($wx1 + $wx2) / 2 + 1, $wy2, 0xC29A56);
+    imagefilledrectangle($im, ($wx1 + $wx2) / 2 - 24, $wy2 - 9, ($wx1 + $wx2) / 2 + 24, $wy2, 0x2A1D17);   // the slot for the money
+    imagefilledrectangle($im, $bx1 + 4, $wy2 + 6, $bx2 - 4, $wy2 + 12, 0xC29A56);                       // the counter
+    imagefilledrectangle($im, $bx1 + 4, $wy2 + 12, $bx2 - 4, $wy2 + 14, 0x3A1013);
+    for ($x = $bx1 + 20; $x < $bx2 - 10; $x += 40) imagefilledrectangle($im, $x, $wy2 + 22, $x + 24, $st - 8, 0x5A181C);   // panels below
+    // the poster cases either side, brass, lit: the posters go in per page (ig_mqd_cases())
+    foreach (IG_MQD_CASES as [$x1, $x2]) {
+        imagefilledrectangle($im, $x1 + 6, $sf + 18, $x2 + 6, $st - 6, 80 << 24);
+        imagefilledrectangle($im, $x1, $sf + 12, $x2, $st - 12, 0xB08A4A);
+        imagefilledrectangle($im, $x1 + 5, $sf + 17, $x2 - 5, $st - 17, 0xF4EEDF);
+    }
+    // the sidewalk, its joints running away from us, and the curb
+    $grad(0, $st, $w, $h - 9, 0xA6A199, 0x928D85);
+    imagefilledrectangle($im, 0, $st, $w, $st + 2, 0x6A6560);
+    foreach ([60, 330, 600, 870, 1140] as $x) imageline($im, $x, $st + 3, $x - 40, $h - 9, 0x7E7972);
+    imagefilledrectangle($im, 0, $h - 9, $w, $h - 8, 0xBDB8AF);
+    imagefilledrectangle($im, 0, $h - 7, $w, $h, 0x5C5853);
+    $cache[$top] = $im;
+    return $im;
+}
+
+// The blade: the tall sign standing out from the wall on the right, CINEMA down it in lit letters on a
+// dark field inside the enamel, the same chase running round its edge. Static parts here; the bulbs go
+// in with the board's.
+function ig_mqd_blade($im) {
+    [$x1, $y1, $x2, $y2] = IG_MQD_BLADE;
+    imagefilledrectangle($im, IG_MQD_X[1] - 2, $y1 + 160, $x1, $y1 + 170, 0x221C1A);   // its brackets to the wall
+    imagefilledrectangle($im, IG_MQD_X[1] - 2, $y2 - 80, $x1, $y2 - 70, 0x221C1A);
+    imagefilledrectangle($im, $x1 + 8, $y1 + 10, $x2 + 8, $y2 + 10, 80 << 24);
+    imagefilledrectangle($im, $x1, $y1, $x2, $y2, 0x4A1519);
+    imagefilledrectangle($im, $x1 + 3, $y1 + 3, $x2 - 3, $y2 - 3, 0x7A2328);
+    imagefilledrectangle($im, $x1 + 3, $y1 + 3, $x2 - 3, $y1 + 5, 0x9C3D3F);
+    $b = IG_MQD_BAND;
+    imagefilledrectangle($im, $x1 + $b, $y1 + $b, $x2 - $b, $y2 - $b, 0x2A0C0F);
+    $cell = ($y2 - $y1 - 2 * $b - 20) / 6; $cx = ($x1 + $x2) / 2;
+    foreach (str_split('CINEMA') as $i => $ch) {
+        $bb = imagettfbbox(78, 0, IG_FONT_MARQUEE_TITLE, $ch);
+        $lx = (int) round($cx - ($bb[2] + $bb[0]) / 2); $ly = (int) round($y1 + $b + 10 + ($i + 0.5) * $cell - ($bb[5] + $bb[1]) / 2);
+        foreach ([[4, 116], [2, 104]] as [$r, $a])                                      // a glow round each letter
+            for ($k = 0; $k < 8; $k++) imagettftext($im, 78, 0, $lx + (int) round($r * cos($k * M_PI / 4)), $ly + (int) round($r * sin($k * M_PI / 4)), $a << 24 | 0xF7CF6A, IG_FONT_MARQUEE_TITLE, $ch);
+        imagettftext($im, 78, 0, $lx, $ly, 0xFBEBC4, IG_FONT_MARQUEE_TITLE, $ch);
+    }
+}
+
+// The posters in the two cases by the doors: today's first two films on the list, or the spotlit film
+// in both.
+function ig_mqd_cases($im, array $posters) {
+    $st = IG_MQD_STREET; $sf = IG_MQD_BOTTOM + 43;
+    foreach (IG_MQD_CASES as $i => [$x1, $x2]) {
+        $url = $posters[$i] ?? $posters[0] ?? null;
+        if (!$url) continue;
+        $ph = $st - 17 - ($sf + 17) - 12; $pw = min($x2 - $x1 - 22, (int) round($ph * 2 / 3));
+        $t = ig_fetch_thumb($url, $pw, $ph);
+        if ($t) { imagecopy($im, $t, (int) (($x1 + $x2 - $pw) / 2), $sf + 23, 0, 0, $pw, $ph); imagedestroy($t); }
+    }
+}
+
+// The clouds: long, low cartoon clouds on a flat base, a few broad, shallow humps along the top rather
+// than a heap of round lumps, in two flat tones, a pale body and a grey band of shade along the bottom.
+// The far ones smaller and greyer. They drift slowly on the wind, each once across the card in the
+// loop, wrapping round the sides (the strip they ride in is the card's width), so the loop closes.
+// [base y, width, height, x of its middle at the start, seed, far], back to front
+const IG_MQD_CLOUDS = [
+    [104, 210, 46, 300, 5, true], [160, 250, 52, 760, 6, true], [196, 190, 42, 40, 7, true],
+    [80, 400, 96, 120, 1, false], [142, 460, 108, 640, 2, false], [214, 340, 84, 980, 3, false],
+];
+
+// One cloud, $cw by $ch: humps along a flat base, drawn in the shade, then again in the body a little
+// higher, and everything below the base cut away, so the shade shows as a band along the bottom and
+// up the lower ends. Drawn at three times the size and brought down; cached.
+function ig_mqd_cloud($cw, $ch, $seed, $far) {
+    static $cache = [];
+    $key = "$cw:$ch:$seed";
+    if (isset($cache[$key])) return $cache[$key];
+    $k = 3; $W = $cw * $k; $H = $ch * $k;
+    $big = imagecreatetruecolor($W, $H); imagesavealpha($big, true); imagealphablending($big, false);
+    $clear = imagecolorallocatealpha($big, 0, 0, 0, 127);
+    imagefill($big, 0, 0, $clear); imagealphablending($big, true);
+    [$body, $shade] = $far ? [0xC8CDD1, 0xA9B1B8] : [0xE0E3E3, 0xA4ACB4];
+    $hash = fn($n) => ig_rain_hash($seed * 37 + $n, 433);
+    $base = 0.86 * $H;
+    // the humps: wide and low, the tallest a little off the middle, the ends tapering down
+    $n = 3 + ($seed % 2); $humps = [];
+    $peak = 0.35 + 0.3 * $hash(1);
+    for ($i = 0; $i < $n; $i++) {
+        $x = 0.16 + 0.68 * $i / ($n - 1) + 0.06 * ($hash(10 + $i) - 0.5);
+        $tall = max(0.25, 1 - 1.6 * abs($x - $peak)) * (0.8 + 0.3 * $hash(20 + $i));
+        $rx = min(0.17 + 0.07 * $hash(30 + $i), $x - 0.02, 0.98 - $x) * $W;             // kept inside, so the ends come round rather than cut off
+        $ry = $tall * 0.62 * $H;
+        $humps[] = [$x * $W, $base - 0.30 * $ry, $rx, $ry];
+    }
+    $humps[] = [0.5 * $W, $base - 0.11 * $H, 0.47 * $W, 0.13 * $H];                  // the long base that ties them together, rounding off at the ends
+    foreach ($humps as [$x, $y, $rx, $ry]) imagefilledellipse($big, (int) $x, (int) $y, (int) (2 * $rx), (int) (2 * $ry), $body);
+    imagealphablending($big, false);
+    imagefilledrectangle($big, 0, (int) $base, $W, $H, $clear);                       // the flat base
+    // the shade, a band along the bottom of whatever's there
+    for ($y = (int) ($base - 0.13 * $H); $y < (int) $base; $y++) for ($x = 0; $x < $W; $x++)
+        if ((imagecolorat($big, $x, $y) >> 24) < 64) imagesetpixel($big, $x, $y, $shade);
+    $s = imagecreatetruecolor($cw, $ch); imagesavealpha($s, true); imagealphablending($s, false);
+    imagefill($s, 0, 0, imagecolorallocatealpha($s, 0, 0, 0, 127));
+    imagecopyresampled($s, $big, 0, 0, 0, 0, $cw, $ch, $W, $H);
+    imagedestroy($big);
+    return $cache[$key] = $s;
+}
+
+// The clouds at $u (0..1 through the loop), in the sky above the cornice.
+function ig_mqd_clouds($im, $u, $top) {
+    $hz = $top - 24;
+    $S = imagecreatetruecolor(1080, $hz); imagealphablending($S, true);
+    imagecopy($S, $im, 0, 0, 0, 0, 1080, $hz);
+    foreach (IG_MQD_CLOUDS as [$y, $cw, $ch, $x0, $seed, $far]) {
+        $x = fmod($x0 + $u * 1080, 1080.0);
+        $spr = ig_mqd_cloud($cw, $ch, $seed, $far);
+        foreach ([$x, $x - 1080] as $cx) imagecopy($S, $spr, (int) round($cx - $cw / 2), $y - (int) round(0.86 * $ch), 0, 0, $cw, $ch);
+    }
+    imagecopy($im, $S, 0, 0, 0, 0, 1080, $hz);
+    imagedestroy($S);
+}
+
+// The branch reaching in at the top right from the tree next door: a limb, its boughs and twigs, and
+// the last dozen or so dry leaves hanging on. $gust leans it downwind and makes the leaves shiver; $f
+// is the frame, for the shiver. Drawn at three times the size and brought down.
+function ig_mqd_branch($im, $gust, $f, $u, $shift = [0, 0]) {
+    $k = 3; $ox = 700; $oy = 0; $W = 380; $H = 250;
+    $L = imagecreatetruecolor($W * $k, $H * $k); imagesavealpha($L, true); imagealphablending($L, false);
+    imagefill($L, 0, 0, imagecolorallocatealpha($L, 0, 0, 0, 127)); imagealphablending($L, true);
+    $bark = imagecolorallocate($L, 0x2E, 0x26, 0x22);
+    $sway = 2.0 * sin(2 * M_PI * 6 * $u) + (12 + 3 * sin(1.3 * $f)) * $gust;      // a little always, a lot in a gust
+    $at = function ($x, $y) use ($sway, $ox, $oy, $k) {                               // a point on the branch, bent by the wind
+        $d = min(1.0, max(0.0, (1100 - $x) / 320));
+        $dx = $sway * pow($d, 1.6);
+        return [($x + $dx - $ox) * $k, ($y + 0.35 * abs($dx) - $oy) * $k];
+    };
+    $limbs = [   // [points, thickness at the start, at the end]
+        [[[1100, 18], [1040, 46], [985, 66], [930, 92], [868, 108], [808, 104], [760, 112]], 13, 3],
+        [[[1012, 56], [996, 100], [978, 140], [950, 176]], 6, 2],
+        [[[930, 92], [912, 60], [890, 34], [872, 14]], 5, 2],
+        [[[868, 108], [846, 140], [832, 176], [824, 204]], 4, 1.5],
+        [[[985, 66], [960, 34], [948, 8]], 4, 1.5],
+        [[[808, 104], [784, 84], [770, 70]], 3, 1.2],
+        [[[978, 140], [998, 168], [1006, 196]], 3, 1.2],
+        [[[1040, 46], [1052, 92], [1048, 128]], 4, 1.5],
+    ];
+    $tips = [];
+    foreach ($limbs as [$pts, $t0, $t1]) {
+        $n = count($pts) - 1;
+        for ($i = 0; $i < $n; $i++) {
+            [$x1, $y1] = $at(...$pts[$i]); [$x2, $y2] = $at(...$pts[$i + 1]);
+            $th = (int) round($k * ($t0 + ($t1 - $t0) * $i / $n));
+            imagesetthickness($L, max(1, $th));
+            imageline($L, (int) $x1, (int) $y1, (int) $x2, (int) $y2, $bark);
+            imagefilledellipse($L, (int) $x2, (int) $y2, $th, $th, $bark);
+        }
+        $tips[] = $pts[$n]; $tips[] = $pts[(int) floor($n / 2)];
+    }
+    imagesetthickness($L, 1);
+    $vein = imagecolorallocate($L, 0x2E, 0x1C, 0x0E);
+    $cols = array_merge(IG_MARQUEE_DRY, [[0xB8, 0x92, 0x3E]]);
+    foreach ($tips as $i => [$x, $y]) {
+        if ($i % 3 === 2) continue;
+        [$px, $py] = $at($x, $y);
+        $shiver = $gust * 0.6 * sin(1.7 * $f + 2.3 * $i) + 0.08 * sin(2 * M_PI * 6 * $u + $i);
+        [$cr, $cg, $cb] = $cols[$i % 5];
+        ig_autumn_leaf($L, $px, $py + 9 * $k, (18 + 4 * ($i % 3)) * $k, M_PI / 2 + 0.3 * (($i % 4) - 1.5) + $shiver, 0.6 + 0.4 * abs(cos(1.2 * $f * $gust + $i)), imagecolorallocate($L, $cr, $cg, $cb), $vein);
+    }
+    $S = imagecreatetruecolor($W, $H); imagesavealpha($S, true); imagealphablending($S, false);
+    imagefill($S, 0, 0, imagecolorallocatealpha($S, 0, 0, 0, 127));
+    imagecopyresampled($S, $L, 0, 0, 0, 0, $W, $H, $W * $k, $H * $k);
+    imagedestroy($L);
+    imagecopy($im, $S, $ox + $shift[0], $oy + $shift[1], 0, 0, $W, $H);
+    imagedestroy($S);
+}
+
+// Dry leaves in the gutter, frame $f of $T: still between gusts, skittering along the sidewalk and
+// tumbling while one blows. Each makes a whole trip along the street over the loop, so it closes.
+function ig_mqd_gutter($im, $f, $T, $car = false) {
+    static $cum = [];
+    if (!isset($cum[$T])) {
+        $c = [0.0];
+        for ($i = 0; $i < $T; $i++) $c[] = $c[$i] + pow(ig_marquee_gust($i, $T), 1.5);
+        $cum[$T] = $c;
+    }
+    $c = $cum[$T]; $s = $c[$f % $T] / $c[$T];                                         // how far along the wind has pushed them, 0..1
+    $g = ig_marquee_gust($f, $T);
+    $vein = imagecolorallocate($im, 0x2E, 0x1C, 0x0E);
+    $hash = fn($n) => ig_rain_hash($n, 421);
+    $sec = $f / IG_ANIM_FPS; $kick = 90;                                              // how far a car's wake carries a leaf
+    $ease = fn($v) => ($v = max(0.0, min(1.0, $v))) * $v * (3 - 2 * $v);
+    for ($i = 0; $i < 9; $i++) {
+        $span = 1080 + 160;
+        $base = fmod($hash(4 * $i) * $span + $s * ($span - $kick * count(IG_MQD_CARS)), $span) - 80;
+        // the cars' wake: once a car's tail has gone by, the leaf is tossed up and carried on a way. The
+        // wind carries it that much less over the loop, so it still ends where it began.
+        $w = 0; $toss = 0;
+        foreach (IG_MQD_CARS as [$start, $len]) {
+            $past = $sec - ($start + ($base + 40 + $len) / IG_MQD_CAR_SPEED);
+            $w += $car ? $ease($past / 0.9) : ($sec > $start + 1 ? 1 : 0);
+            if ($car && $past > 0 && $past < 0.8) $toss += 22 * sin(M_PI * $past / 0.8) * (0.6 + 0.4 * $hash(4 * $i + 2));
+        }
+        $x = fmod($base + 80 + $kick * $w, $span) - 80;
+        $hop = 6 * $g * abs(sin(0.9 * $f + 1.7 * $i)) * ($hash(4 * $i + 1) > 0.4 ? 1 : 0.3) + $toss;
+        $y = 1335 + 4 * $hash(4 * $i + 2) - $hop;
+        [$cr, $cg, $cb] = IG_MARQUEE_DRY[$i % 4];
+        ig_autumn_leaf($im, $x, $y, 22 + 6 * $hash(4 * $i + 3), 2 * M_PI * ($hash(4 * $i + 1) + 2 * $s + $w), 0.3 + 0.3 * $g * abs(sin(1.1 * $f + $i)) + ($toss ? 0.4 : 0), imagecolorallocate($im, $cr, $cg, $cb), $vein);
+    }
+}
+
+// The heading in the sky: the chip, "Today in Austin", the date. On a spotlight ($kickerDate) the date
+// rides on the kicker's line, to leave room for the title under it.
+function ig_mqd_heading($im, $date, $kickerDate = false) {
+    $chipBox = imagettfbbox(20, 0, IG_FONT_BODY, 'CINEMA, TX'); $chipW = $chipBox[2] - $chipBox[0];
+    ig_pill($im, 80, 62, 80 + $chipW + 48, 102, ig_hex($im, '#922E32'));
+    imagettftext($im, 20, 0, 104, 89, ig_hex($im, '#F5EFE3'), IG_FONT_BODY, 'CINEMA, TX');
+    if ($kickerDate) {
+        $tx = 80 + $chipW + 72;
+        imagettftext($im, 21, 0, $tx, 90, ig_hex($im, '#26323F'), IG_FONT_BODY, 'TODAY IN AUSTIN');
+        $b = imagettfbbox(21, 0, IG_FONT_BODY, 'TODAY IN AUSTIN');
+        imagettftext($im, 21, 0, $tx + ($b[2] - $b[0]) + 18, 90, ig_hex($im, '#3E4A57'), IG_FONT_BODY, '·  ' . date('l, F j', $date));
+    } else {
+        imagettftext($im, 22, 0, 80, 144, ig_hex($im, '#26323F'), IG_FONT_BODY, 'TODAY IN AUSTIN');
+        imagettftext($im, 46, 0, 80, 196, ig_hex($im, '#15181D'), IG_FONT_HEADLINE, date('l, F j', $date));
+    }
+}
+
+// One of the lobby doors at $dx1 (the left edge of its opening), swung $theta out towards us on the
+// hinge at its left ($hingeLeft) or right: the lit lobby through the opening, whoever's inside it
+// ($inside: [sprite, left, top], clipped to the opening), then the door itself, glass over a bronze
+// frame, brass pull and kick plate, narrowing as it swings. The glass is tinted, not opaque, so
+// someone behind it shows through faintly.
+function ig_mqd_door($im, $dx1, $hingeLeft, $theta = 0.0, $inside = null) {
+    $st = IG_MQD_STREET; $dy1 = IG_MQD_BOTTOM + 65; $dw = 96; $dx2 = $dx1 + $dw;
+    $mix = fn($a, $b, $t) => (int) round($a + ($b - $a) * $t);
+    for ($y = $dy1; $y <= $st; $y++) {                                                // the lobby: warm light, a red carpet
+        $t = ($y - $dy1) / ($st - $dy1);
+        imageline($im, $dx1, $y, $dx2, $y, $mix(0xFB, 0xD8, $t) << 16 | $mix(0xDC, 0x9A, $t) << 8 | $mix(0xA0, 0x58, $t));
+    }
+    imagefilledrectangle($im, $dx1, $st - 14, $dx2, $st, 0x6E2226);
+    if ($inside) {
+        [$spr, $sx, $sy] = $inside;
+        $C = imagecreatetruecolor($dw + 1, $st - $dy1 + 1); imagealphablending($C, true);
+        imagecopy($C, $im, 0, 0, $dx1, $dy1, $dw + 1, $st - $dy1 + 1);
+        imagecopy($C, $spr, $sx - $dx1, $sy - $dy1, 0, 0, imagesx($spr), imagesy($spr));
+        imagecopy($im, $C, $dx1, $dy1, 0, 0, $dw + 1, $st - $dy1 + 1);
+        imagedestroy($C);
+    }
+    $c = cos($theta); $pw = (int) round($dw * $c);
+    if ($pw < 3) return;
+    $px1 = $hingeLeft ? $dx1 : $dx2 - $pw; $px2 = $px1 + $pw;
+    $at = fn($x) => (int) round($hingeLeft ? $dx1 + ($x - $dx1) * $c : $dx2 - ($dx2 - $x) * $c);   // a point on the closed door, swung
+    imagefilledrectangle($im, $px1, $dy1 - 3, $px2, $dy1 - 1, 0x1E150E);              // the frame: top and sides (the kick plate is the bottom)
+    imagefilledrectangle($im, $px1, $dy1, $px1 + 2, $st, 0x1E150E);
+    imagefilledrectangle($im, $px2 - 2, $dy1, $px2, $st, 0x1E150E);
+    $tint = (int) round(84 - 34 * sin($theta));                                       // the glass, seen more edge-on as it opens
+    for ($y = $dy1; $y < $st - 22; $y++) {
+        $t = ($y - $dy1) / ($st - $dy1);
+        imageline($im, $px1 + 3, $y, $px2 - 3, $y, $tint << 24 | $mix(0xB8, 0x98, $t) << 16 | $mix(0x80, 0x62, $t) << 8 | $mix(0x40, 0x2C, $t));
+    }
+    if ($pw > 30) imagefilledpolygon($im, [$at($dx1 + 26), $dy1, $at($dx1 + 54), $dy1, $at($dx1 + 18), $st - 22, $at($dx1 + 3), $st - 22, $at($dx1 + 3), $st - 40], 104 << 24 | 0xFFF6E0);   // a sheen
+    $hx = $at($hingeLeft ? $dx2 - 14 : $dx1 + 10);                                    // the pull, in brass
+    imagefilledrectangle($im, $hx, $dy1 + 30, $hx + max(1, (int) round(4 * $c)), $dy1 + 72, 0xD0A862);
+    imagefilledrectangle($im, $px1 + 3, $st - 22, $px2 - 3, $st - 18, 0x1E150E);      // the kick plate
+    imagefilledrectangle($im, $px1 + 3, $st - 18, $px2 - 3, $st, 0x9C7A42);
+}
+
+// Someone in a camel coat, a red scarf and a knit cap, $h px tall, feet at the bottom middle of the
+// sprite returned. $pose 'side' walks to the left, $phase through the stride (a step every pi);
+// 'back' faces the building, stepping in place with $phase, the right hand reaching ($reach 0..1)
+// towards $hand, a point given relative to the feet. Drawn at three times the size with a dark edge.
+function ig_mqd_person($face, $phase, $h, $stride = 1.0, $reach = 0.0, $hand = [0, 0], $look = 0, $lean = 0.0) {
+    // $face: 0 side-on, walking left; 1 the back, facing into the building; between, part way round.
+    // $stride scales the gait (0 standing); $reach the right arm out to $hand (from the feet, in output
+    // px); $lean the shoulders over to the side, as into a pull.
+    $k = 3; $U = $h * $k / 100;
+    $W = (int) ceil(0.9 * $h) * $k; $H = (int) ceil(1.08 * $h) * $k;
+    $L = imagecreatetruecolor($W, $H); imagesavealpha($L, true); imagealphablending($L, false);
+    imagefill($L, 0, 0, imagecolorallocatealpha($L, 0, 0, 0, 127)); imagealphablending($L, true);
+    $ox = $W / 2; $oy = $H - 2 * $k;
+    [$coat, $coatD, $pants, $shoe, $skin, $hair, $cap, $scarf] = [                 // a camel coat, a red scarf and a knit cap; or a navy peacoat, a mustard scarf and her hair up
+        [0xA06E3C, 0x80572F, 0x2C2A30, 0x1A1614, 0xC9997A, 0x2E211A, 0x34505E, 0xA12E30],
+        [0x2E3B55, 0x222C42, 0x3A3A40, 0x1A1614, 0x8D5A3C, 0x1E1612, 0x1E1612, 0xC8962E],
+    ][$look];
+    $limb = function ($x1, $y1, $x2, $y2, $th, $col) use ($L) {
+        imagesetthickness($L, (int) round($th)); imageline($L, (int) $x1, (int) $y1, (int) $x2, (int) $y2, $col); imagesetthickness($L, 1);
+        imagefilledellipse($L, (int) $x1, (int) $y1, (int) $th, (int) $th, $col); imagefilledellipse($L, (int) $x2, (int) $y2, (int) $th, (int) $th, $col);
+    };
+    $poly = fn($pts, $col) => imagefilledpolygon($L, array_map(fn($v) => (int) round($v), $pts), $col);
+    $y = max(0.0, min(1.0, $face)); $c = 1 - $y;                                      // how far round, how side-on
+    $sw = sin($phase) * $stride;
+    $hipY = $oy - 47 * $U + 1.4 * $U * abs($sw); $hipX = $ox + 1.5 * $U * $y * $sw;    // seen from behind, the weight going side to side
+    // the legs: swinging forward and back side-on, which seen from behind is a foot lifting
+    foreach ([[1, 0x1E1C22], [-1, $pants]] as [$s, $col]) {                          // the far leg (her right), then the near
+        $a = $s * 0.42 * $sw;
+        $fx = $ox - $s * 4.5 * $U * $y - 46 * $U * sin($a) * $c; $fy = $hipY + 46 * $U * cos($a) - 5 * $U * $y * max(0.0, $s * $sw);
+        $limb($hipX - $s * 4.5 * $U * $y, $hipY, $fx, $fy, 7 * $U, $col);
+        imagefilledellipse($L, (int) ($fx - 3 * $U * $c), (int) ($fy + 0.5 * $U), (int) ((12 - 4 * $y) * $U), (int) (5 * $U), $shoe);
+    }
+    $shY = $hipY - 37 * $U; $sx = $ox + $lean * $U;                                    // the shoulders
+    $b = -0.36 * $sw;
+    $sh = 1 + 9 * $y;                                                                 // how far apart the shoulders look
+    // the right arm: behind the coat side-on, out at her right seen from behind, reaching for the door
+    $rs = [$sx + $sh * $U, $shY + 3 * $U];
+    $rest = [$rs[0] - 30 * $U * sin($b) * $c + 2 * $U * $y, $rs[1] + 30 * $U * cos($b)];
+    $to = [$ox + $hand[0] * $k, $oy + $hand[1] * $k];
+    $r = $reach * $reach * (3 - 2 * $reach);
+    $right = fn() => $limb($rs[0], $rs[1], $rest[0] + ($to[0] - $rest[0]) * $r, $rest[1] + ($to[1] - $rest[1]) * $r, 6.5 * $U, $y > 0.4 ? $coat : $coatD);
+    if ($y <= 0.4) $right();
+    $tw = 8 + 2 * $y;
+    $poly([$sx - $tw * $U, $shY, $sx + $tw * $U, $shY, $ox + (10 + 2.5 * $y) * $U, $hipY + 12 * $U, $ox - (12 + 0.5 * $y) * $U, $hipY + 12 * $U], $coat);
+    if ($y > 0.5) $poly([$ox - 0.6 * $U, $hipY - 4 * $U, $ox + 0.6 * $U, $hipY - 4 * $U, $ox + 0.6 * $U, $hipY + 12 * $U, $ox - 0.6 * $U, $hipY + 12 * $U], $coatD);   // the vent
+    $ls = [$sx - $sh * $U, $shY + 3 * $U];                                            // the left arm, the near one side-on
+    $limb($ls[0], $ls[1], $ls[0] + 30 * $U * sin($b) * $c - 2 * $U * $y, $ls[1] + 30 * $U * cos($b), 6.5 * $U, $coat);
+    if ($y > 0.4) $right();
+    imagefilledellipse($L, (int) ($sx - 1 * $U * $c), (int) ($shY - 1 * $U), (int) ((15 + 2 * $y) * $U), (int) (7 * $U), $scarf);
+    if ($c > 0.15) {                                                                  // its tail, flying back, gone round behind as she turns
+        $fl = 2 * sin(2 * $phase) * $stride;
+        $poly([$sx + 4 * $U * $c, $shY - 2 * $U, $sx + 15 * $U * $c, $shY + (4 + $fl) * $U, $sx + 13 * $U * $c, $shY + 8 * $U, $sx + 3 * $U * $c, $shY + 3 * $U], $scarf);
+    }
+    $hx = $sx - 2 * $U * $c; $hy = $shY - 9 * $U;                                     // the head: the face turning away, the back of the head coming round
+    imagefilledellipse($L, (int) $hx, (int) $hy, (int) (14 * $U), (int) (15 * $U), $hair);
+    if ($c > 0.02) imagefilledarc($L, (int) ($hx - 7 * $U * $y), (int) $hy, (int) (14 * $U * $c), (int) (15 * $U), 90, 270, $skin, IMG_ARC_PIE);
+    if ($c > 0.02) imagefilledarc($L, (int) ($hx - 7 * $U * $y), (int) ($hy + 3 * $U), (int) (13 * $U * $c), (int) (10 * $U), 90, 270, $skin, IMG_ARC_PIE);
+    if ($c > 0.5) imagefilledellipse($L, (int) ($hx - 7 * $U), (int) ($hy + 1 * $U), (int) (3 * $U), (int) (3 * $U), $skin);   // the nose
+    if ($y > 0.55) foreach ([-1, 1] as $s) imagefilledellipse($L, (int) ($hx + $s * 7 * $U), (int) ($hy + 1 * $U), (int) (2.5 * $U), (int) (4 * $U), $skin);   // ears
+    imagefilledarc($L, (int) $hx, (int) ($hy - 1 * $U), (int) (15.5 * $U), (int) (16 * $U), 180, 360, $cap, IMG_ARC_PIE);
+    if ($look === 0) imagefilledrectangle($L, (int) ($hx - 7.8 * $U), (int) ($hy - 2 * $U), (int) ($hx + 7.8 * $U), (int) ($hy + 0.5 * $U), $cap);
+    else imagefilledellipse($L, (int) ($hx + 5 * $U * $c), (int) ($hy - (7 + 1.5 * $y) * $U), (int) ((8 + $y) * $U), (int) (8 * $U), $hair);   // the bun
+    $w = intdiv($W, $k); $hh = intdiv($H, $k);
+    $S = imagecreatetruecolor($w, $hh); imagesavealpha($S, true); imagealphablending($S, false);
+    imagefill($S, 0, 0, imagecolorallocatealpha($S, 0, 0, 0, 127));
+    imagecopyresampled($S, $L, 0, 0, 0, 0, $w, $hh, $W, $H);
+    imagedestroy($L);
+    $E = imagecreatetruecolor($w, $hh); imagesavealpha($E, true); imagealphablending($E, false);   // the dark edge: the shape, darkened, a pixel out all round
+    imagefill($E, 0, 0, imagecolorallocatealpha($E, 0, 0, 0, 127));
+    $D = imagecreatetruecolor($w, $hh); imagesavealpha($D, true); imagealphablending($D, false);
+    imagecopy($D, $S, 0, 0, 0, 0, $w, $hh);
+    imagefilter($D, IMG_FILTER_BRIGHTNESS, -255); imagefilter($D, IMG_FILTER_COLORIZE, 0x1A, 0x12, 0x0E);
+    imagealphablending($E, true);
+    foreach ([[-1, 0], [1, 0], [0, -1], [0, 1]] as [$dx, $dy]) imagecopy($E, $D, $dx, $dy, 0, 0, $w, $hh);
+    imagecopy($E, $S, 0, 0, 0, 0, $w, $hh);
+    imagedestroy($D); imagedestroy($S);
+    return $E;
+}
+
+// Someone going to the pictures, at $sec into the loop, all in one unbroken movement: in from the right
+// along the sidewalk, slowing over the last steps to the right-hand pair of doors and turning to them
+// as they come, a hand out for the pull before they've quite stopped, the door drawn open in one long
+// pull and let swing on, a step through it while it's still swinging, and on across the lobby, turning
+// as they go, seen through the glass as the door eases shut behind them. Timed in seconds from $start.
+// $mirror plays it the other way round, in from the left to the left-hand pair (the card's doors
+// mirror about x = 537); $look is who it is (see ig_mqd_person()).
+// [start (s), mirrored, look]
+const IG_MQD_WALKERS = [[4.0, false, 0], [24.0, true, 1]];
+function ig_mqd_walker($im, $sec, $start = 4.0, $mirror = false, $look = 0) {
+    $t = $sec - $start;
+    if ($t < 0 || $t > 13) return;
+    $door = 662; $hy = IG_MQD_BOTTOM + 65 + 67;                                       // the pull, low on its bar
+    $stand = 712; $from = 1130; $v = 72; $feet = 1303; $h = 112;                      // keeping to the inside of the sidewalk, clear of the footer;
+                                                                                      // stopping a step short of the pull, to reach out for it
+    $slow = 60; $Tb = 2 * $slow / $v;                                                 // slowing evenly over the last 60px
+    $tA = ($from - $stand - $slow) / $v; $tS = $tA + $Tb;                             // when they start slowing; when they stop
+    $ts = $tS + 0.95;                                                                 // when they step off again, through the door
+    $ease = fn($q) => ($q = max(0.0, min(1.0, $q))) * $q * (3 - 2 * $q);
+    $omega = $v / 40 * M_PI;                                                          // the gait's pace, walking
+    // one long pull, the door let go of and swinging on wide; then easing shut behind them
+    $open = deg2rad(74) * $ease(($t - $tS - 0.3) / 1.3) * (1 - $ease(($t - $tS - 2.3) / 1.5));
+    $mx = fn($x) => $mirror ? 1074 - $x : $x;
+    $shadow = function ($x, $y, $sc) use ($im, $mx) { imagefilledellipse($im, (int) $mx($x), (int) $y + 1, (int) (36 * $sc), 7, 92 << 24); };
+    $put = function ($spr, $x, $y) use ($mirror, $mx) {
+        if ($mirror) imageflip($spr, IMG_FLIP_HORIZONTAL);
+        return [$spr, (int) round($mx($x) - imagesx($spr) / 2), (int) round($y - imagesy($spr) + 2)];
+    };
+    $door_ = fn($dx1, $hingeLeft, $theta, $inside = null) => ig_mqd_door($im, $mirror ? 1074 - ($dx1 + 96) : $dx1, $mirror ? !$hingeLeft : $hingeLeft, $theta, $inside);
+    // facing: 0 side-on to the left, 0.5 their back to us, 1 side-on to the right
+    $facing = 0.5 * $ease(($t - $tS + 0.55) / 0.8) + 0.5 * $ease(($t - $ts - 0.75) / 0.8);
+    if ($t < $ts) {                                                                   // up the sidewalk, slowing, turning, reaching, pulling
+        if ($t < $tA) { $x = $from - $v * $t; $speed = $v; }
+        else { $u = min($t - $tA, $Tb); $x = $stand + $slow - ($v * $u - $v * $u * $u / (2 * $Tb)); $speed = $v * (1 - $u / $Tb); }
+        $phase = ($from - $x) / 40 * M_PI;
+        $stride = $t < $tS ? 0.2 + 0.8 * $speed / $v : 0.2 * (1 - $ease(($t - $tS) / 0.3));
+        $y = $feet; $sc = 1;
+        $reach = $ease(($t - $tS + 0.3) / 0.6);
+        $lean = -2.5 * $ease(($t - $tS - 0.3) / 0.5);                                 // into the pull
+    } else {                                                                          // through the door and away across the lobby
+        $tau = $t - $ts;
+        // where they are: through the doorway, a little way in, turning, and off to the right
+        $K = [[0.0, $stand, $feet, 1.0], [0.9, $stand - 4, $feet - 11, 0.9], [1.6, $stand + 12, $feet - 15, 0.85], [4.9, 905, $feet - 15, 0.84]];
+        $n = count($K) - 1; $i = 0;
+        while ($i < $n - 1 && $tau > $K[$i + 1][0]) $i++;
+        $q = min(1.0, ($tau - $K[$i][0]) / ($K[$i + 1][0] - $K[$i][0]));
+        $tan = function ($j, $d) use ($K, $n) {                                       // Catmull–Rom slopes, starting from standing
+            if ($j === 0) return 0.0;
+            $a = $K[$j - 1]; $b = $K[min($n, $j + 1)];
+            return ($b[$d] - $a[$d]) / ($b[0] - $a[0]);
+        };
+        $hd = $K[$i + 1][0] - $K[$i][0];
+        $herm = fn($d) => (2 * $q ** 3 - 3 * $q ** 2 + 1) * $K[$i][$d] + ($q ** 3 - 2 * $q ** 2 + $q) * $hd * $tan($i, $d)
+                        + (-2 * $q ** 3 + 3 * $q ** 2) * $K[$i + 1][$d] + ($q ** 3 - $q ** 2) * $hd * $tan($i + 1, $d);
+        if ($tau > $K[$n][0]) return;
+        [$x, $y, $sc] = [$herm(1), $herm(2), $herm(3)];
+        $stride = 0.9 * $ease($tau / 0.4) * $sc;
+        $phase = ($from - $stand) / 40 * M_PI + $omega * ($tau - 0.2 * (1 - $ease($tau / 0.4)));
+        $reach = 1 - $ease(($tau + 0.7) / 0.5);                                       // let go as they step off
+        $lean = -2.5 * (1 - $ease(($tau + 0.7) / 0.5));
+    }
+    // the hand stays on the pull while it's held; the door's let go before it's wide
+    $handX = $door + (96 - 14 + 2) * cos($open);
+    $reach = min($reach, 1 - $ease(($t - $tS - 1.05) / 0.45));
+    $fc = $facing <= 0.5 ? 2 * $facing : 2 * (1 - $facing);
+    $spr = ig_mqd_person($fc, $phase, $h * $sc, $stride, $reach, [$handX - $x, $hy - $y], $look, $lean);
+    if ($facing > 0.5) imageflip($spr, IMG_FLIP_HORIZONTAL);                          // turned on round to the right
+    if ($y > IG_MQD_STREET + 3) {                                                     // still outside, in front of the door
+        $door_($door, true, $open);
+        $shadow($x, $y, $sc);
+        [, $px, $py] = $put($spr, $x, $y);
+        imagecopy($im, $spr, $px, $py, 0, 0, imagesx($spr), imagesy($spr));
+        return;
+    }
+    $at = $put($spr, $x, $y);                                                         // inside, seen through the glass of both doors
+    $door_($door, true, $open, $at);
+    $door_($door + 102, false, 0.0, $at);
+}
+
+// December's leaves in the wind, at no regular pace: stragglers dropping in from above at odd moments
+// through the loop, a scatter carried in from the left by each gust (some ahead of it, some after),
+// and a few torn off the branch when the gusts are at their height. Every leaf's flight is worked out
+// from its own spawn (see ig_marquee_leaf_path()), so the loop closes.
+function ig_mqd_leaves($im, $anim) {
+    $T = $anim['frames']; $f = $anim['frame'] % $T;
+    static $sets = [];
+    if (!isset($sets[$T])) {
+        $hh = fn($n) => ig_rain_hash($n, 439);
+        $leaves = [];
+        for ($i = 0; $i < 9; $i++) {                                                  // stragglers
+            $leaves[] = ['s' => (int) floor($T * ($i + 0.05 + 0.9 * $hh($i)) / 9), 'x' => 60 + 880 * $hh(20 + $i), 'y' => -70,   // each somewhere in its own ninth, so no long lull
+                'vx' => 0.3 + 0.9 * $hh(40 + $i), 'vy' => 1.8 + 1.6 * $hh(60 + $i), 'push' => 7 + 6 * $hh(80 + $i), 'lift' => 0,
+                'size' => 24 + 12 * $hh(100 + $i), 'col' => $i % 4, 'seed' => 6.28 * $hh(120 + $i)];
+        }
+        foreach ([[0.333, 7], [0.743, 4]] as $g => [$c, $n]) {                         // carried in on a gust
+            for ($i = 0; $i < $n; $i++) {
+                $j = 200 + 20 * $g + $i;
+                $leaves[] = ['s' => (int) round(($c - 0.09 + 0.13 * pow($hh($j), 1.4)) * $T), 'x' => -70, 'y' => 240 + 880 * $hh($j + 300),
+                    'vx' => 0.9, 'vy' => 1.3 + 0.8 * $hh($j + 400), 'push' => 10 + 6 * $hh($j + 500), 'lift' => 0,
+                    'size' => 26 + 10 * $hh($j + 600), 'col' => ($i + $g) % 4, 'seed' => 6.28 * $hh($j + 700)];
+            }
+        }
+        foreach ([0.30, 0.345, 0.74] as $i => $c) {                                    // torn off the branch
+            $leaves[] = ['s' => (int) round(($c + 0.02 * $hh(900 + $i)) * $T), 'x' => 820 + 160 * $hh(910 + $i), 'y' => 80 + 70 * $hh(920 + $i),
+                'vx' => 0.5, 'vy' => 1.4, 'push' => 8, 'lift' => 0, 'size' => 22, 'col' => $i % 4, 'seed' => 6.28 * $hh(930 + $i)];
+        }
+        foreach ($leaves as $i => $L) { ig_marquee_leaf_path($L, $T, 1080); $leaves[$i] = $L; }
+        $sets[$T] = $leaves;
+    }
+    $gust = ig_marquee_gust($f, $T);
+    if ($gust > 0.06) {                                                               // a faint rush of wind lines while a gust blows
+        for ($j = 0; $j < 12; $j++) {
+            $x = fmod($f * 17 + $j * 211, 1080 + 420) - 210; $y = 150 + $j * 96 + (crc32("wl$j") % 40); $len = 80 + 170 * $gust;
+            $c = imagecolorallocatealpha($im, 0xB5, 0xAF, 0xA0, (int) round(127 - 56 * $gust));
+            imagesetthickness($im, 2);
+            imageline($im, (int) $x, (int) $y, (int) ($x + $len * 0.5), (int) ($y - 3), $c);
+            imageline($im, (int) ($x + $len * 0.5), (int) ($y - 3), (int) ($x + $len), (int) ($y + 2), $c);
+            imagesetthickness($im, 1);
+        }
+    }
+    foreach ($sets[$T] as $L) {
+        $n = ($f - $L['s'] + $T) % $T;
+        if ($n >= $L['exit']) continue;
+        [$x, $y, $rot, $ph] = $L['path'][$n];
+        [$cr, $cg, $cb] = IG_MARQUEE_DRY[$L['col']];
+        ig_autumn_leaf($im, $x, $y, $L['size'], $rot, 0.45 + 0.55 * abs(cos($ph)), imagecolorallocate($im, $cr, $cg, $cb), imagecolorallocate($im, 0x3A, 0x1A, 0x08));
+    }
+}
+
+// Cars going by in the street, left to right, just this side of the curb: a rounded old teal sedan
+// and a cream station wagon, each while one of the walkers (IG_MQD_WALKERS) is on the sidewalk. Chrome along their
+// sides, hubcaps turning, a wisp of exhaust in the cold behind them. Their wake kicks up the leaves
+// in the gutter (see ig_mqd_gutter()). [when the nose comes in at the left (s), length, model]
+const IG_MQD_CARS      = [[6.0, 370, 'sedan'], [26.5, 390, 'wagon']];
+const IG_MQD_CAR_SPEED = 760;                       // px a second
+const IG_MQD_ROAD      = 1360;                      // the road they're on, just below the card's foot
+const IG_MQD_CAR_H     = 124;
+
+// Where a car's tail is at $sec (its left end), or null when it's not in view.
+function ig_mqd_car_x($sec, $car) {
+    [$start, $L] = $car;
+    $x = -$L + IG_MQD_CAR_SPEED * ($sec - $start);
+    return $x > -$L - 10 && $x < 1090 ? $x : null;
+}
+
+// A car $L long, its wheels turned through $turn radians, as a sprite with its tail at the left and the
+// road at the bottom. Drawn at three times the size and brought down.
+function ig_mqd_car_sprite($turn, $L, $model) {
+    $k = 3; $Hc = IG_MQD_CAR_H;
+    $W = ($L + 8) * $k; $H = ($Hc + 6) * $k;
+    $C = imagecreatetruecolor($W, $H); imagesavealpha($C, true); imagealphablending($C, false);
+    imagefill($C, 0, 0, imagecolorallocatealpha($C, 0, 0, 0, 127)); imagealphablending($C, true);
+    $gy = ($Hc + 2) * $k;                                                             // the road
+    $P = fn($fx, $fy) => [(4 + $fx * $L) * $k, $gy - $fy * $Hc * $k];
+    $flat = fn($pts) => array_map(fn($v) => (int) round($v), array_merge(...$pts));
+    $poly = fn($pts, $col, $steps = 8) => imagefilledpolygon($C, $flat(ig_drivein_spline(array_map(fn($p) => $P(...$p), $pts), $steps)), $col);
+    if ($model === 'wagon') {                                                         // the roof carried right back over the load bay
+        [$paint, $light, $dark] = [0xD6CAAE, 0xEAE1CB, 0xB0A386];
+        $body  = [[0.012, 0.20], [0.0, 0.33], [0.008, 0.55], [0.035, 0.90], [0.10, 0.955], [0.59, 0.955], [0.70, 0.62], [0.86, 0.565], [0.975, 0.50], [1.0, 0.34], [0.988, 0.20], [0.5, 0.185]];
+        $band  = [[0.012, 0.50], [0.30, 0.575], [0.70, 0.615], [0.86, 0.56], [0.97, 0.495], [0.86, 0.53], [0.70, 0.585], [0.30, 0.545], [0.012, 0.47]];
+        $glass = [[0.05, 0.61], [0.065, 0.87], [0.11, 0.915], [0.585, 0.915], [0.675, 0.625], [0.30, 0.61]];
+        $posts = [0.27, 0.47];
+    } else {
+        [$paint, $light, $dark] = [0x3D6B70, 0x5E8F93, 0x2C5054];
+        $body  = [[0.012, 0.20], [0.0, 0.33], [0.016, 0.50], [0.13, 0.56], [0.25, 0.585], [0.345, 0.90], [0.43, 0.965], [0.59, 0.955], [0.70, 0.62], [0.86, 0.565], [0.975, 0.50], [1.0, 0.34], [0.988, 0.20], [0.5, 0.185]];
+        $band  = [[0.02, 0.50], [0.13, 0.555], [0.25, 0.58], [0.70, 0.615], [0.86, 0.56], [0.97, 0.495], [0.86, 0.53], [0.70, 0.585], [0.25, 0.55], [0.13, 0.525]];
+        $glass = [[0.275, 0.60], [0.355, 0.87], [0.435, 0.925], [0.585, 0.915], [0.675, 0.625], [0.47, 0.61]];
+        $posts = [0.47];
+    }
+    $poly($body, $paint, 10);
+    $poly($band, $light);                                                             // light along its shoulders
+    imagefilledpolygon($C, $flat([$P(0.01, 0.20), $P(0.99, 0.20), $P(0.995, 0.28), $P(0.005, 0.28)]), $dark);   // shade along its sills
+    $poly($glass, 0x26313A);
+    [$a] = [$P(0.555, 0.77)]; imagefilledellipse($C, (int) $a[0], (int) $a[1], (int) (0.042 * 370 * $k), (int) (0.20 * $Hc * $k), 0x141A1F);   // the driver
+    [$a] = [$P(0.55, 0.64)]; imagefilledellipse($C, (int) $a[0], (int) $a[1], (int) (0.08 * 370 * $k), (int) (0.12 * $Hc * $k), 0x141A1F);
+    foreach ($posts as $px) imagefilledpolygon($C, $flat([$P($px, 0.60), $P($px + 0.025, 0.60), $P($px + 0.025, 0.93), $P($px, 0.93)]), $paint);
+    imagefilledpolygon($C, $flat([$P(0.52, 0.62), $P(0.56, 0.62), $P(0.60, 0.90), $P(0.575, 0.905)]), 100 << 24 | 0xDDE8EE);   // glare
+    imagefilledpolygon($C, $flat([$P(0.30, 0.61), $P(0.33, 0.61), $P(0.375, 0.86), $P(0.355, 0.865)]), 106 << 24 | 0xDDE8EE);
+    imagesetthickness($C, 2 * $k);                                                    // chrome along the side, door seams, handles, lamps, bumpers
+    [$a, $b] = [$P(0.03, 0.44), $P(0.97, 0.44)]; imageline($C, (int) $a[0], (int) $a[1], (int) $b[0], (int) $b[1], 0xC9CCC8);
+    imagesetthickness($C, $k);
+    foreach ([0.47, 0.70] as $sx) { [$a, $b] = [$P($sx, 0.60), $P($sx - 0.01, 0.24)]; imageline($C, (int) $a[0], (int) $a[1], (int) $b[0], (int) $b[1], $dark); }
+    foreach ([0.42, 0.64] as $hx) { [$a] = [$P($hx, 0.53)]; imagefilledrectangle($C, (int) $a[0], (int) $a[1], (int) ($a[0] + 9 * $k), (int) ($a[1] + 2 * $k), 0xC9CCC8); }
+    imagesetthickness($C, 1);
+    [$a] = [$P(0.985, 0.43)]; imagefilledellipse($C, (int) $a[0], (int) $a[1], 7 * $k, 10 * $k, 0xF4E6B8);
+    [$a] = [$P(0.006, 0.42)]; imagefilledellipse($C, (int) $a[0], (int) $a[1], 5 * $k, 11 * $k, 0xB2282C);
+    foreach ([[0.0, 0.25], [0.97, 1.0]] as [$x1, $x2]) imagefilledpolygon($C, $flat([$P($x1, 0.22), $P($x2, 0.22), $P($x2, 0.29), $P($x1, 0.29)]), 0xC9CCC8);
+    $r = 0.074 * 370;                                                                 // the wheels: arches, tyres, hubcaps turning
+    foreach ([0.19, 0.80] as $wx) {
+        [$cx, $cy] = $P($wx, 0); $cy -= $r * $k;
+        imagefilledellipse($C, (int) $cx, (int) ($cy + 2 * $k), (int) (2.5 * $r * $k), (int) (2.5 * $r * $k), 0x1B1F22);
+        imagefilledellipse($C, (int) $cx, (int) $cy, (int) (2 * $r * $k), (int) (2 * $r * $k), 0x1A1918);
+        imagefilledellipse($C, (int) $cx, (int) $cy, (int) (1.1 * $r * $k), (int) (1.1 * $r * $k), 0xB8BAB4);
+        imagesetthickness($C, 2 * $k);
+        for ($j = 0; $j < 3; $j++) {
+            $ang = $turn + $j * 2 * M_PI / 3;
+            imageline($C, (int) $cx, (int) $cy, (int) ($cx + 0.5 * $r * $k * cos($ang)), (int) ($cy + 0.5 * $r * $k * sin($ang)), 0x7A7C78);
+        }
+        imagesetthickness($C, 1);
+        imagefilledellipse($C, (int) $cx, (int) $cy, (int) (0.3 * $r * $k), (int) (0.3 * $r * $k), 0xDADCD6);
+    }
+    $w = $L + 8; $h = $Hc + 6;
+    $S = imagecreatetruecolor($w, $h); imagesavealpha($S, true); imagealphablending($S, false);
+    imagefill($S, 0, 0, imagecolorallocatealpha($S, 0, 0, 0, 127));
+    imagecopyresampled($S, $C, 0, 0, 0, 0, $w, $h, $W, $H);
+    imagedestroy($C);
+    return $S;
+}
+
+// A car at $sec, and the exhaust it's left hanging in the cold behind it.
+function ig_mqd_car($im, $sec, $car) {
+    [$start, $L, $model] = $car; $v = IG_MQD_CAR_SPEED; $road = IG_MQD_ROAD;
+    // a faint wisp from the tailpipe: puffs let out every fifth of a second, each swelling and thinning
+    // away within moments where it was left
+    for ($e = $start + 0.05; $e < $start + (1080 + $L) / $v; $e += 0.2) {
+        $age = $sec - $e;
+        if ($age < 0 || $age > 0.7) continue;
+        $px = -$L + $v * ($e - $start) + 2 + 14 * $age; $py = $road - 24 - 12 * $age;
+        $rad = 6 + 16 * sqrt($age / 0.7);
+        imagefilledellipse($im, (int) $px, (int) $py, (int) (2.4 * $rad), (int) (1.5 * $rad), (int) (104 + 23 * $age / 0.7) << 24 | 0xF2F1EE);
+    }
+    $x = ig_mqd_car_x($sec, $car);
+    if ($x === null) return;
+    $spr = ig_mqd_car_sprite(($x + $L) / (0.074 * 370), $L, $model);
+    $bob = (int) round(1.2 * sin(9 * $sec + $start));
+    imagefilledellipse($im, (int) ($x + $L / 2), $road + 2, $L + 20, 16, 80 << 24);    // its shadow on the road
+    imagecopy($im, $spr, (int) round($x) - 4, $road - (IG_MQD_CAR_H + 2) + $bob, 0, 0, imagesx($spr), imagesy($spr));
+}
+
+// What moves, on top of everything else: the bulbs, the branch, the leaves in the air and in the
+// gutter. $u is how far through the loop (0..1); a still passes $anim null.
+function ig_mqd_overlay($im, $u, $top, $anim, $branch = [0, 0]) {
+    [$sx1, $sx2] = IG_MQD_X; $b = IG_MQD_BAND / 2;
+    $T = $anim['frames'] ?? (int) (7.5 * IG_ANIM_FRAMES);
+    $f = (int) round($u * $T) % $T;
+    $gust = ig_marquee_gust($f, $T);
+    $glow = imagecolorallocatealpha($im, 0xF7, 0xCF, 0x6A, 96); $bulb = ig_hex($im, '#FBE2A0');
+    ig_marquee_bulbs($im, $sx1 + $b, $top + $b, $sx2 - $b, IG_MQD_BOTTOM - $b, 40, $glow, $bulb, false, $anim);
+    [$bx1, $by1, $bx2, $by2] = IG_MQD_BLADE;
+    ig_marquee_bulbs($im, $bx1 + $b, $by1 + $b, $bx2 - $b, $by2 - $b, 40, $glow, $bulb, false, $anim);
+    ig_mqd_branch($im, $gust, $f, $u, $branch);
+    $sec = $u * $T / IG_ANIM_FPS;
+    if ($anim !== null) foreach (IG_MQD_WALKERS as [$start, $mirror, $look]) ig_mqd_walker($im, $sec, $start, $mirror, $look);
+    ig_mqd_gutter($im, $f, $T, $anim !== null);
+    if ($anim !== null) foreach (IG_MQD_CARS as $car) ig_mqd_car($im, $sec, $car);
+    if ($anim !== null) ig_mqd_leaves($im, $anim);
+}
+
+function ig_build_list_page_marquee_chill(array $films, $date, $moreCount = 0, $anim = null) {
+    $w = 1080; $h = 1350;
+    $top = 250;
+    $u = $anim !== null ? ($anim['frame'] % $anim['frames']) / $anim['frames'] : IG_MQD_STILL;
+    $im = imagecreatetruecolor($w, $h);
+    imagealphablending($im, true);
+    imagecopy($im, ig_mqd_backdrop($top), 0, 0, 0, 0, $w, $h);
+    ig_mqd_clouds($im, $u, $top);
+    ig_mqd_blade($im);
+    ig_mqd_cases($im, array_map(fn($f) => ig_hero_url($f['poster'] ?? null), array_slice($films, 0, 2)));
+    ig_mqd_heading($im, $date);
+    [$sx1, $sx2] = IG_MQD_X; $px1 = $sx1 + IG_MQD_BAND; $px2 = $sx2 - IG_MQD_BAND;
+    $py1 = $top + IG_MQD_BAND; $py2 = IG_MQD_BOTTOM - IG_MQD_BAND;
+    $ink    = ig_hex($im, IG_MQD_INK);
+    $red    = ig_hex($im, '#922E32');
+    $muted  = ig_hex($im, '#6E665A');
+    $stripe = imagecolorallocatealpha($im, 0xB8, 0xAC, 0x92, 104);
+
+    // the list, in black letters on the lit board
+    $margin = $px1 + 30; $right = $px2 - 26;
+    $y = $py1 + 34;
+    $rows = array_slice($films, 0, 10); $extra = count($films) - count($rows);
+    $more = $extra + $moreCount > 0 ? 40 : 0;
+    $g = ig_list_row_geometry(min(count($films), 10));
+    $sc = min(1.0, ($py2 - 10 - $more - $y + 15) / max(1, count($rows) * $g['rowHeight']));
+    foreach (['thumbW', 'thumbH', 'rowHeight', 'titleSize', 'metaSize', 'titleOffsetY', 'metaOffsetY', 'timeOffsetY'] as $key) $g[$key] = (int) round($g[$key] * $sc);
+    $textX = $margin + $g['thumbW'] + 24; $tw = $right - $textX;
+    if (empty($films)) imagettftext($im, 26, 0, $margin, $y + 30, $muted, IG_FONT_BODY, 'Nothing scraped for today — check back later.');
+    foreach ($rows as $i => $film) {
+        if ($i % 2 === 1) imagefilledrectangle($im, $px1 + 12, $y - 13, $px2 - 12, $y + $g['rowHeight'] - 15, $stripe);
+        $thumb = ig_fetch_thumb($film['poster'], $g['thumbW'], $g['thumbH']);
+        if ($thumb) { imagecopy($im, $thumb, $margin, $y, 0, 0, $g['thumbW'], $g['thumbH']); imagedestroy($thumb); }
+        else {
+            imagefilledrectangle($im, $margin, $y, $margin + $g['thumbW'], $y + $g['thumbH'], $stripe);
+            $initial = mb_strtoupper(mb_substr($film['title'], 0, 1));
+            $is = max(18, (int) round($g['titleSize'] * 1.2));
+            $ib = imagettfbbox($is, 0, IG_FONT_MARQUEE_TITLE, $initial);
+            imagettftext($im, $is, 0, (int) ($margin + ($g['thumbW'] - ($ib[2] - $ib[0])) / 2), $y + (int) ($g['thumbH'] / 2) + (int) round($is / 3), $muted, IG_FONT_MARQUEE_TITLE, $initial);
+        }
+        $title = ig_fit_text(mb_strtoupper($film['title']), IG_FONT_MARQUEE_TITLE, $g['titleSize'], $tw - ig_print_tag_reserve($film, $g['titleSize']));
+        imagettftext($im, $g['titleSize'], 0, $textX, $y + $g['titleOffsetY'], $ink, IG_FONT_MARQUEE_TITLE, $title);
+        ig_format_tag_title($im, $film, $textX, $y + $g['titleOffsetY'], $g['titleSize'], $title, IG_FONT_MARQUEE_TITLE);
+        $venue = $film['venue'] === 'Flick Clique' && $film['location']
+            ? $film['location']
+            : ($film['location'] ? "{$film['venue']} — {$film['location']}" : $film['venue']);
+        if ($film['director']) $venue .= '  ·  dir. ' . $film['director'];
+        imagettftext($im, $g['metaSize'], 0, $textX, $y + $g['metaOffsetY'], $muted, IG_FONT_BODY, ig_fit_text($venue, IG_FONT_BODY, $g['metaSize'], $tw));
+        imagettftext($im, $g['metaSize'], 0, $textX, $y + $g['timeOffsetY'], $red, IG_FONT_BODY, ig_fit_text(ig_format_times($film['timestamps'] ?? [$film['timestamp']]), IG_FONT_BODY, $g['metaSize'], $tw));
+        $y += $g['rowHeight'];
+    }
+    $totalMore = $extra + $moreCount;
+    if ($totalMore > 0) {
+        $label = "+{$totalMore} MORE";
+        $textY = min($py2 - 16, $y + 14);
+        imagettftext($im, 22, 0, $margin, $textY, $red, IG_FONT_BODY, $label);
+        if ($moreCount > 0) {
+            $box = imagettfbbox(22, 0, IG_FONT_BODY, $label);
+            $ax = $margin + ($box[2] - $box[0]) + 18;
+            ig_draw_arrow($im, $ax, $textY - 9, $ax + 28, $red);
+        }
+    }
+    imagettftext($im, 22, 0, 80, IG_MQD_STREET + 30, ig_hex($im, '#3A3530'), IG_FONT_BODY, 'Full schedule at cinematx.net');
+    ig_mqd_overlay($im, $u, $top, $anim);
+    return $im;
+}
+
+// December's marquee spotlight, laid out like the other Decembers': the title and its particulars in
+// the sky, and on the board the whole poster, the times and the place beside it, the synopsis along
+// the foot. The same afternoon, held still, a little different for each film.
+function ig_build_feature_page_marquee_chill(array $film, $date) {
+    $w = 1080; $h = 1350;
+    $top = 302;
+    $im = imagecreatetruecolor($w, $h);
+    imagealphablending($im, true);
+    imagecopy($im, ig_mqd_backdrop($top), 0, 0, 0, 0, $w, $h);
+    $u = (crc32((string) $film['title']) % 997) / 997;
+    ig_mqd_clouds($im, $u, $top);
+    ig_mqd_blade($im);
+    ig_mqd_cases($im, [ig_hero_url($film['poster'] ?? null)]);
+    ig_mqd_heading($im, $date, true);
+    [$sx1, $sx2] = IG_MQD_X; $px1 = $sx1 + IG_MQD_BAND; $px2 = $sx2 - IG_MQD_BAND;
+    $py1 = $top + IG_MQD_BAND; $py2 = IG_MQD_BOTTOM - IG_MQD_BAND;
+    $ink   = ig_hex($im, IG_MQD_INK);
+    $muted = ig_hex($im, '#6E665A');
+    $red   = ig_hex($im, '#922E32');
+    $rule  = imagecolorallocatealpha($im, 0x6E, 0x66, 0x5A, 90);
+    $place = imagecolorallocatealpha($im, 0xB8, 0xAC, 0x92, 90);
+    $width = function ($text, $font, $size) { $b = imagettfbbox($size, 0, $font, $text); return $b[2] - $b[0]; };
+
+    // the title and its particulars, in the sky
+    $maxW = 800;
+    $fit = ig_fit_title_wrapped(mb_strtoupper($film['title']), IG_FONT_MARQUEE_TITLE, 54, $maxW - ig_print_tag_reserve($film, 54), 2, 60, 34);
+    $two = count($fit['lines']) > 1;
+    if ($two) $fit = ig_fit_title_wrapped(mb_strtoupper($film['title']), IG_FONT_MARQUEE_TITLE, 40, $maxW - ig_print_tag_reserve($film, 40), 2, 48, 30);
+    $y = $two ? 152 : 172;
+    foreach ($fit['lines'] as $i => $line) {
+        if ($i > 0) $y += $fit['lineHeight'];
+        imagettftext($im, $fit['size'], 0, 80, $y, ig_hex($im, '#15181D'), IG_FONT_MARQUEE_TITLE, $line);
+        if ($i === count($fit['lines']) - 1) ig_format_tag_title($im, $film, 80, $y, $fit['size'], $line, IG_FONT_MARQUEE_TITLE, 'top');
+    }
+    $facts = array_values(array_filter([
+        !empty($film['director']) ? 'Directed by ' . $film['director'] : '',
+        $film['year'] ?? '', !empty($film['runtime']) ? round($film['runtime']) . ' min' : '', $film['genres'] ?? '',
+    ], fn($v) => $v !== '' && $v !== null));
+    if ($facts) imagettftext($im, 22, 0, 80, min($top - 40, $y + 42), ig_hex($im, '#2C3742'), IG_FONT_BODY, ig_fit_text(implode('   ·   ', $facts), IG_FONT_BODY, 22, 816));
+
+    // on the board: the synopsis along the foot, the poster and the times above it
+    $margin = $px1 + 30; $right = $px2 - 30; $inner = $right - $margin;
+    $synSize = 22; $synStep = 33;
+    $syn = !empty($film['overview']) ? ig_wrap_lines($film['overview'], IG_FONT_BODY, $synSize, $inner, 4) : [];
+    $synFirst = $py2 - 28 - (count($syn) - 1) * $synStep;
+    $ptop = $py1 + 32;
+    $posterMaxH = ($syn ? $synFirst - 56 : $py2 - 28) - $ptop;
+    $url = ig_hero_url($film['poster'] ?? null);
+    $fitP = ig_paper_poster_fit($url, 380, max(260, $posterMaxH));
+    [$pw, $ph] = $fitP ? [$fitP[1], $fitP[2]] : [(int) round(min(380, $posterMaxH * 2 / 3)), $posterMaxH];
+    if ($fitP) { imagecopy($im, $fitP[0], $margin, $ptop, 0, 0, $pw, $ph); imagedestroy($fitP[0]); }
+    else {
+        imagefilledrectangle($im, $margin, $ptop, $margin + $pw, $ptop + $ph, $place);
+        $c = mb_strtoupper(mb_substr($film['title'], 0, 1));
+        imagettftext($im, 100, 0, (int) ($margin + ($pw - $width($c, IG_FONT_MARQUEE_TITLE, 100)) / 2), (int) ($ptop + $ph / 2 + 50), $muted, IG_FONT_MARQUEE_TITLE, $c);
+    }
+    $cx = $margin + $pw + 40; $cw = $right - $cx; $cy = $ptop + 18;
+    imagettftext($im, 20, 0, $cx, $cy, $muted, IG_FONT_BODY, strtoupper(date('D · M j', $date)));
+    $times = array_values(array_filter($film['timestamps'] ?? [$film['timestamp'] ?? null]));
+    $n = count($times); $twoCol = $n > 5; $ts = $twoCol ? 28 : ($n > 3 ? 36 : 46); $step = (int) round($ts * 1.45);
+    $cy += 6;
+    foreach ($times as $i => $t) {
+        if (!$twoCol || $i % 2 === 0) $cy += $step;
+        imagettftext($im, $ts, 0, $cx + ($twoCol && $i % 2 ? (int) ($cw / 2) : 0), $cy, $red, IG_FONT_MARQUEE_TITLE, date('g:i A', $t));
+    }
+    $cy += 12;
+    foreach (ig_wrap_lines((string) ($film['venue'] ?? ''), IG_FONT_BODY, 24, $cw, 3) as $ln) { $cy += 38; imagettftext($im, 24, 0, $cx, $cy, $ink, IG_FONT_BODY, $ln); }
+    foreach (ig_wrap_lines((string) ($film['location'] ?? ''), IG_FONT_BODY, 20, $cw, 2) as $ln) { $cy += 32; imagettftext($im, 20, 0, $cx, $cy, $muted, IG_FONT_BODY, $ln); }
+    if (!empty($film['billing'])) { $cy += 6; foreach (ig_wrap_lines((string) $film['billing'], IG_FONT_BODY, 19, $cw, 3) as $ln) { $cy += 30; imagettftext($im, 19, 0, $cx, $cy, $ink, IG_FONT_BODY, $ln); } }
+    if ($syn) {
+        imagefilledrectangle($im, $margin, $synFirst - 44, $right, $synFirst - 43, $rule);
+        foreach ($syn as $i => $line) imagettftext($im, $synSize, 0, $margin, $synFirst + $i * $synStep, $ink, IG_FONT_BODY, $line);
+    }
+    imagettftext($im, 22, 0, 80, IG_MQD_STREET + 30, ig_hex($im, '#3A3530'), IG_FONT_BODY, 'Full schedule at cinematx.net');
+    ig_mqd_overlay($im, $u, $top, null, [150, -70]);                                   // the branch further up into the corner, clear of the title
     return $im;
 }
 
@@ -7242,6 +8078,7 @@ function ig_build_feature_page_paper(array $film, $date) {
 // bulb frame the list page uses, so a single swiped-to page still reads as
 // part of the same marquee carousel.
 function ig_build_feature_page_marquee(array $film, $date) {
+    if (ig_december($date)) return ig_build_feature_page_marquee_chill($film, $date);
     $w = 1080;
     $h = 1350;
     $im = imagecreatetruecolor($w, $h);
@@ -9005,8 +9842,8 @@ function ig_plan_pages(array $films, $date, array $compose) {
 
     $plan     = [];
     $consumed = 0;
-    // Paper, and December's Neon, Newsprint, Darkroom, Zine and Austin, pack the first list page full; the other themes share the films out evenly.
-    foreach (ig_paginate($films, $maxPerPage, $theme === 'paper' || (in_array($theme, ['neon', 'newsprint', 'darkroom', 'zine', 'austin'], true) && ig_december($date))) as $page) {
+    // Paper, and December's Neon, Newsprint, Darkroom, Zine, Austin and Marquee, pack the first list page full; the other themes share the films out evenly.
+    foreach (ig_paginate($films, $maxPerPage, $theme === 'paper' || (in_array($theme, ['neon', 'newsprint', 'darkroom', 'zine', 'austin', 'marquee'], true) && ig_december($date))) as $page) {
         $consumed += count($page);
         $moreCount = count($films) - $consumed; // 0 on the last list page
         $plan[]    = ['type' => 'list', 'films' => $page, 'moreCount' => $moreCount, 'theme' => $theme];
