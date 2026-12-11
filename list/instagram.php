@@ -3767,7 +3767,8 @@ function ig_mqd_clouds($im, $u, $top) {
     foreach (IG_MQD_CLOUDS as [$y, $cw, $ch, $x0, $seed, $far]) {
         $x = fmod($x0 + $u * 1080, 1080.0);
         $spr = ig_mqd_cloud($cw, $ch, $seed, $far);
-        foreach ([$x, $x - 1080] as $cx) imagecopy($S, $spr, (int) round($cx - $cw / 2), $y - (int) round(0.86 * $ch), 0, 0, $cw, $ch);
+        // around the frame: on its way out at the right as its other self comes in at the left
+        foreach ([$x - 1080, $x, $x + 1080] as $cx) imagecopy($S, $spr, (int) round($cx - $cw / 2), $y - (int) round(0.86 * $ch), 0, 0, $cw, $ch);
     }
     imagecopy($im, $S, 0, 0, 0, 0, 1080, $hz);
     imagedestroy($S);
