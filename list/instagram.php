@@ -2949,6 +2949,7 @@ function ig_paper_grackle($im, $fx, $fy, $s, $face, array $p = []) {
 // the shamash lit, the flames flickering, a warm glow about them on the paper. One of the days of
 // ig_hanukkah_last_day(); add the next year's when its date is known.
 const IG_HANUKKAH_LAST_DAYS = ['2026-12-12'];
+const IG_HANUKKAH_LOOP = 30.0;   // the seconds its video runs: the story, then a long rest before it starts again
 function ig_hanukkah_last_day($date) {
     return in_array(date('Y-m-d', $date), IG_HANUKKAH_LAST_DAYS, true);
 }
@@ -3041,72 +3042,400 @@ function ig_paper_hanukkiah($im, $cx, $baseY, $s, $u) {
     imagedestroy($T);
 }
 
-// A dreidel spinning on its point at ($cx, $baseY), $s times its natural size (about 30px across and 52
-// tall): a four-sided top in blue, a letter on each face (nun, gimel, hey, shin, drawn as strokes, so it
-// wants no font), turning about 16 times over the loop ($u, 0..1; null for the still, caught part way
-// round). Its faces narrow and widen as they come round, and take the light as they face it.
-function ig_paper_dreidel($im, $cx, $baseY, $s, $u) {
-    $k = 3; $K = $s * $k; $W = 44; $H = 66;
-    $C = imagecreatetruecolor((int) ($W * $K), (int) ($H * $K)); imagesavealpha($C, true); imagealphablending($C, false);
+// ── The dreidel, and the grackle that brings it ──────────────────────────
+//
+// On Hanukkah's last day the foot of the Paper card, where the grass usually is, is a table: the hanukkiah
+// stands on it, and a grackle flies in with a dreidel by its stem, sets it on its point, spins it with a wag of
+// its head, and lets go. It wobbles, tips over and falls on its side; the grackle comes back for it, stands it up,
+// lifts it and carries it off; and round again.
+// The dreidel is modelled in three dimensions (a box, a point, a handle), drawn face by face, and followed
+// across the table as a rigid body, so what it does when it falls is what a top does.
+
+const IG_DD_EL = 0.2;      // how far above the table the camera looks down, in radians
+
+function ig_m_mul(array $A, array $B): array {
+    $R = [];
+    for ($i = 0; $i < 3; $i++) for ($j = 0; $j < 3; $j++) $R[$i][$j] = $A[$i][0] * $B[0][$j] + $A[$i][1] * $B[1][$j] + $A[$i][2] * $B[2][$j];
+    return $R;
+}
+function ig_m_vec(array $M, array $v): array {
+    return [$M[0][0] * $v[0] + $M[0][1] * $v[1] + $M[0][2] * $v[2], $M[1][0] * $v[0] + $M[1][1] * $v[1] + $M[1][2] * $v[2], $M[2][0] * $v[0] + $M[2][1] * $v[1] + $M[2][2] * $v[2]];
+}
+function ig_m_roty($a) { $c = cos($a); $s = sin($a); return [[$c, 0, $s], [0, 1, 0], [-$s, 0, $c]]; }
+function ig_m_rotz($a) { $c = cos($a); $s = sin($a); return [[$c, -$s, 0], [$s, $c, 0], [0, 0, 1]]; }
+
+// How a dreidel sits: $alpha leans its axis (tip to handle) from the vertical, $psi turns that lean about the
+// vertical (0 leans it to the right), $theta spins it about its own axis.
+function ig_dd_orient($alpha, $psi, $theta): array {
+    return ig_m_mul(ig_m_roty($psi), ig_m_mul(ig_m_rotz(-$alpha), ig_m_roty(-$theta)));   // (the front of the box goes left as $theta grows: the way a flick from the right sends it)
+}
+
+// The dreidel's own units, y up from its point: a box 21 across from 15 to 40, a point below it, a handle above.
+function ig_dd_verts(): array {
+    static $v = null;
+    if ($v) return $v;
+    $v = [[0, 0, 0]];
+    foreach ([15, 40] as $y) foreach ([[1, 1], [-1, 1], [-1, -1], [1, -1]] as [$a, $b]) $v[] = [$a * 10.5, $y, $b * 10.5];
+    $v[] = [0, 58.5, 0];
+    return $v;
+}
+
+// Sets a dreidel down on its point at $o0 at time $t0 and follows it, as $pose($t) = [alpha, psi, theta] has it
+// lean, wobble, fall and roll: it pivots on whichever of its corners is lowest, and never sinks into the table.
+// Returns [origin, orientation] at $t. The path is remembered, so asking for the frames in order is cheap.
+function ig_dd_ground($t0, array $o0, $t, callable $pose): array {
+    static $mem = [];
+    $dt = 1 / 96; $V = ig_dd_verts();
+    $key = md5(json_encode([$t0, $o0, round($pose($t0 + 7.3)[0], 6)]));
+    if (!isset($mem[$key])) {
+        [$a, $p, $th] = $pose($t0); $M = ig_dd_orient($a, $p, $th);
+        $mem[$key] = [[$o0, $M, 0]];
+    }
+    $need = max(0, (int) round(($t - $t0) / $dt));
+    while (count($mem[$key]) <= $need) {
+        $i = count($mem[$key]);
+        [$o, $M, $piv] = $mem[$key][$i - 1];
+        $pw = [$o[0], $o[1], $o[2]]; $pv = ig_m_vec($M, $V[$piv]); foreach ([0, 1, 2] as $k) $pw[$k] += $pv[$k];
+        [$a, $p, $th] = $pose($t0 + $i * $dt); $M2 = ig_dd_orient($a, $p, $th);
+        $rv = ig_m_vec($M2, $V[$piv]); $o2 = [$pw[0] - $rv[0], $pw[1] - $rv[1], $pw[2] - $rv[2]];
+        $low = $piv; $ly = $o2[1] + $rv[1];
+        foreach ($V as $k => $v) { $y = $o2[1] + ig_m_vec($M2, $v)[1]; if ($y < $ly - 1e-9) { $ly = $y; $low = $k; } }
+        if ($low !== $piv) { $o2[1] -= $ly; $piv = $low; }
+        $mem[$key][$i] = [$o2, $M2, $piv];
+    }
+    return [$mem[$key][$need][0], $mem[$key][$need][1]];
+}
+
+function ig_hull(array $pts): array {
+    usort($pts, fn($a, $b) => $a[0] <=> $b[0] ?: $a[1] <=> $b[1]);
+    $cross = fn($o, $a, $b) => ($a[0] - $o[0]) * ($b[1] - $o[1]) - ($a[1] - $o[1]) * ($b[0] - $o[0]);
+    $lo = []; foreach ($pts as $p) { while (count($lo) >= 2 && $cross($lo[count($lo) - 2], $lo[count($lo) - 1], $p) <= 0) array_pop($lo); $lo[] = $p; }
+    $up = []; foreach (array_reverse($pts) as $p) { while (count($up) >= 2 && $cross($up[count($up) - 2], $up[count($up) - 1], $p) <= 0) array_pop($up); $up[] = $p; }
+    array_pop($lo); array_pop($up);
+    return array_merge($lo, $up);
+}
+
+// Draws a dreidel whose point (the model's origin) is at $o in world units ($o[1] up from the table, the table's
+// edge nearest the viewer on screen row $gy), $s pixels to the unit, turned as $M says: a four-sided top in
+// blue, a letter (nun, gimel, hey, shin, strokes, no font) on each face, and its shadow on the table.
+function ig_dd_draw($im, array $o, array $M, $s, $gy, $shadow = true) {
+    $e = IG_DD_EL; $ce = cos($e); $se = sin($e); $K = 3; $h = 10.5;
+    $half = (int) ceil(64 * $s); $W = 2 * $half;
+    $cxp = $s * $o[0]; $cyp = $gy - $s * ($o[1] * $ce - $o[2] * $se);
+    $C = imagecreatetruecolor($W * $K, $W * $K); imagesavealpha($C, true); imagealphablending($C, false);
     imagefill($C, 0, 0, imagecolorallocatealpha($C, 0, 0, 0, 127)); imagealphablending($C, true);
-    $ox = $W / 2 * $K; $gy = ($H - 4) * $K;
-    $at = fn($x, $y) => [(int) round($ox + $x * $K), (int) round($gy + $y * $K)];
-    $flat = fn($pts) => array_merge(...array_map(fn($p) => [$p[0], $p[1]], $pts));
-    $theta = $u === null ? deg2rad(28) : 2 * M_PI * 16 * $u;
-    $half = 10.5; $R = $half * M_SQRT2; $yt = -40; $ym = -15; $yp = 0;                // the box's half-width, its corner radius; the top, the shoulder, the point
-    $glyphs = [                                                                       // nun, gimel, hey, shin: strokes in a unit box ($y up)
+    $pt = fn($v) => [(int) round(($half + $s * $v[0]) * $K), (int) round(($half - $s * ($v[1] * $ce - $v[2] * $se)) * $K)];   // a point relative to the origin
+    $flat = fn($ps) => array_merge(...array_map(fn($p) => [$p[0], $p[1]], $ps));
+    $mix = fn($c, $f) => (min(255, (int) round((($c >> 16) & 255) * $f)) << 16) | (min(255, (int) round((($c >> 8) & 255) * $f)) << 8) | min(255, (int) round(($c & 255) * $f));
+    $view = [0, $se, $ce];
+    $dot = fn($a, $b) => $a[0] * $b[0] + $a[1] * $b[1] + $a[2] * $b[2];
+    $L = [-0.5, 0.66, 0.56];
+    $rot = fn($v) => ig_m_vec($M, $v);
+
+    // its shadow: the table's picture of it, thrown a little to the right and back
+    $sh = [];
+    foreach (ig_dd_verts() as $v) {
+        $w = $rot($v); $Y = $o[1] + $w[1];
+        $sh[] = $pt([$w[0] + 0.32 * $Y, -$o[1], $w[2] - 0.1 * $Y]);
+    }
+    $hull = ig_hull($sh);
+    if ($shadow && count($hull) >= 3) imagefilledpolygon($C, $flat($hull), 92 << 24 | 0x3A2A1A);
+
+    $cs = [[1, 1], [-1, 1], [-1, -1], [1, -1]]; $nq = [[0, 0, 1], [-1, 0, 0], [0, 0, -1], [1, 0, 0]];
+    $items = [];
+    for ($i = 0; $i < 4; $i++) {
+        [$a, $b] = [$cs[$i], $cs[($i + 1) % 4]];
+        $q = [[$a[0] * $h, 15, $a[1] * $h], [$b[0] * $h, 15, $b[1] * $h], [$b[0] * $h, 40, $b[1] * $h], [$a[0] * $h, 40, $a[1] * $h]];
+        $n = $rot($nq[$i]); $c = $rot([($a[0] + $b[0]) * $h / 2, 27.5, ($a[1] + $b[1]) * $h / 2]);
+        if ($dot($n, $view) > 0.02) $items[] = [$dot($c, $view), 'quad', $i, $q, $n];
+        $t = [[0, 0, 0], $q[0], $q[1]];                                              // the point's face under it
+        $va = $q[0]; $vb = $q[1];
+        $pn = [$va[1] * $vb[2] - $va[2] * $vb[1], $va[2] * $vb[0] - $va[0] * $vb[2], $va[0] * $vb[1] - $va[1] * $vb[0]]; $pl = sqrt($dot($pn, $pn)); $pn = [$pn[0] / $pl, $pn[1] / $pl, $pn[2] / $pl];
+        $pnw = $rot($pn); $pc = $rot([($a[0] + $b[0]) * $h / 3, 10, ($a[1] + $b[1]) * $h / 3]);
+        if ($dot($pnw, $view) > 0.02) $items[] = [$dot($pc, $view), 'tri', $i, $t, $pnw];
+    }
+    $nt = $rot([0, 1, 0]);
+    if ($dot($nt, $view) > 0.02) $items[] = [$dot($rot([0, 40, 0]), $view), 'top', 0, [[$h, 40, $h], [-$h, 40, $h], [-$h, 40, -$h], [$h, 40, -$h]], $nt];
+    $items[] = [$dot($rot([0, 48, 0]), $view), 'handle', 0, null, null];
+    usort($items, fn($x, $y) => $x[0] <=> $y[0]);
+
+    $glyphs = [
         [[[0.28, 0.92], [0.28, 0.22], [0.12, 0.05], [0.85, 0.05]], [[0.1, 0.92], [0.55, 0.92]]],
         [[[0.62, 0.92], [0.3, 0.55], [0.3, 0.05]], [[0.3, 0.05], [0.78, 0.05]], [[0.62, 0.92], [0.85, 0.12]]],
         [[[0.1, 0.92], [0.9, 0.92]], [[0.78, 0.92], [0.78, 0.05]], [[0.22, 0.66], [0.22, 0.05]]],
         [[[0.08, 0.92], [0.2, 0.1], [0.8, 0.1], [0.92, 0.92]], [[0.5, 0.92], [0.5, 0.1]]],
     ];
-    $faces = [];
-    for ($i = 0; $i < 4; $i++) {
-        $a1 = $theta + deg2rad(45 + 90 * $i); $a2 = $a1 + M_PI / 2;
-        $x1 = $R * sin($a1); $x2 = $R * sin($a2);
-        $depth = ($R * cos($a1) + $R * cos($a2)) / 2;
-        if ($depth > 0.001) $faces[] = [$i, $x1, $x2, $depth / $R];
-    }
-    // its shadow on the rule it spins on
-    imagefilledellipse($C, (int) $ox, (int) ($gy + 0.5 * $K), (int) (22 * $K), (int) (4 * $K), 70 << 24 | 0x3A2A1A);
-    // the handle: a short stem and a knob, which don't turn
-    [$hx, $hy] = $at(0, $yt - 11); [$hx2, $hy2] = $at(0, $yt);
-    imagefilledrectangle($C, (int) ($hx - 2.1 * $K), $hy, (int) ($hx + 2.1 * $K), $hy2, 0x6B4A22);
-    imagefilledrectangle($C, (int) ($hx - 1.4 * $K), $hy, (int) ($hx + 1.4 * $K), $hy2, 0xC08A44);
-    imagefilledellipse($C, $hx, $hy, (int) (6.4 * $K), (int) (4 * $K), 0x6B4A22);
-    imagefilledellipse($C, $hx, (int) ($hy - 0.2 * $K), (int) (5 * $K), (int) (3 * $K), 0xD9A459);
-    foreach ($faces as [$i, $x1, $x2, $lit]) {
-        $shade = (int) round(0.62 + 0.38 * $lit * 1.0 > 1 ? 1 : 0.62 + 0.38 * $lit * 1.0 / 1.0);
-        $mix = fn($c, $f) => (((int) round((($c >> 16) & 255) * $f)) << 16) | (((int) round((($c >> 8) & 255) * $f)) << 8) | (int) round(($c & 255) * $f);
-        $f = 0.6 + 0.4 * $lit;
-        $body = $mix(0x4468BD, $f); $tip = $mix(0x35539A, $f); $edge = $mix(0x1E3265, $f);
-        foreach ([[1.0, $edge], [0.0, null]] as [$grow, $col]) {                       // outlined, then filled
-            $g = $grow ? 0.9 : 0;
-            $box = [$at($x1 - ($x1 < $x2 ? $g : -$g), $yt - $g), $at($x2 + ($x1 < $x2 ? $g : -$g), $yt - $g), $at($x2 + ($x1 < $x2 ? $g : -$g), $ym), $at($x1 - ($x1 < $x2 ? $g : -$g), $ym)];
-            $pyr = [$at($x1 - ($x1 < $x2 ? $g : -$g), $ym), $at($x2 + ($x1 < $x2 ? $g : -$g), $ym), $at(0, $yp + $g)];
-            imagefilledpolygon($C, $flat($box), $col ?? $body);
-            imagefilledpolygon($C, $flat($pyr), $col ?? $tip);
-        }
-        // the letter, narrowed as the face turns away
-        $fw = ($x2 - $x1); $cxf = ($x1 + $x2) / 2; $gh = 15;
-        imagesetthickness($C, max(1, (int) round(1.7 * $K)));
-        foreach ($glyphs[$i % 4] as $stroke) {
-            for ($j = 1; $j < count($stroke); $j++) {
-                [$ax, $ay] = $at($cxf + ($stroke[$j - 1][0] - 0.5) * $fw * 0.62, $yt + 5 + (1 - $stroke[$j - 1][1]) * $gh);
-                [$bx, $by] = $at($cxf + ($stroke[$j][0] - 0.5) * $fw * 0.62, $yt + 5 + (1 - $stroke[$j][1]) * $gh);
-                imageline($C, $ax, $ay, $bx, $by, $mix(0xFBF7EC, 0.75 + 0.25 * $lit));
+    foreach ($items as [$d, $kind, $i, $verts, $n]) {
+        if ($kind === 'handle') {
+            $a = $pt($rot([0, 39, 0])); $b = $pt($rot([0, 54, 0])); $k = $pt($rot([0, 55.2, 0]));
+            foreach ([[4.6, 0x6B4A22], [2.6, 0xC08A44], [0.9, 0xE5BC78]] as [$wd, $col]) {
+                imagesetthickness($C, max(1, (int) round($wd * $s * $K)));
+                imageline($C, $a[0], $a[1], $b[0], $b[1], $col);
             }
+            imagesetthickness($C, 1);
+            $rk = 3.5 * $s * $K;
+            imagefilledellipse($C, $k[0], $k[1], (int) round(2 * $rk), (int) round(2 * $rk), 0x6B4A22);
+            imagefilledellipse($C, $k[0], $k[1], (int) round(1.72 * $rk), (int) round(1.72 * $rk), 0xC08A44);
+            imagefilledellipse($C, (int) ($k[0] - 0.3 * $rk), (int) ($k[1] - 0.3 * $rk), (int) round(0.7 * $rk), (int) round(0.5 * $rk), 0xE9C58C);
+            continue;
         }
+        $lit = max(0.0, $dot($n, $L)); $f = 0.52 + 0.62 * $lit;
+        $base = $kind === 'quad' ? 0x4468BD : ($kind === 'tri' ? 0x35539A : 0x5A7FD4);
+        $ps = array_map(fn($v) => $pt($rot($v)), $verts);
+        imagefilledpolygon($C, $flat($ps), $mix($base, $f));
+        imagesetthickness($C, max(1, (int) round(0.9 * $s * $K)));
+        imagepolygon($C, $flat($ps), $mix(0x1E3265, $f));
         imagesetthickness($C, 1);
+        if ($kind === 'quad') {
+            $nm = $nq[$i]; $r = [$nm[2], 0, -$nm[0]];                                       // across the face, left to right as seen from outside: ŷ × n
+            imagesetthickness($C, max(1, (int) round(1.7 * $s * $K)));
+            foreach ($glyphs[$i] as $stroke) for ($j = 1; $j < count($stroke); $j++) {
+                $pp = [];
+                foreach ([$stroke[$j - 1], $stroke[$j]] as [$gu, $gv]) {
+                    $m = [$nm[0] * ($h + 0.1) + $r[0] * ($gu - 0.5) * 13, 20 + $gv * 15, $nm[2] * ($h + 0.1) + $r[2] * ($gu - 0.5) * 13];
+                    $pp[] = $pt($rot($m));
+                }
+                imageline($C, $pp[0][0], $pp[0][1], $pp[1][0], $pp[1][1], $mix(0xFBF7EC, 0.78 + 0.22 * $lit));
+            }
+            imagesetthickness($C, 1);
+        }
     }
-    $w = (int) round($W * $s); $h = (int) round($H * $s);
-    $T = imagecreatetruecolor($w, $h); imagesavealpha($T, true); imagealphablending($T, false);
-    imagefill($T, 0, 0, imagecolorallocatealpha($T, 0, 0, 0, 127));
-    imagecopyresampled($T, $C, 0, 0, 0, 0, $w, $h, imagesx($C), imagesy($C));
-    imagedestroy($C);
     imagealphablending($im, true);
-    imagecopy($im, $T, (int) round($cx - $W / 2 * $s), (int) round($baseY - ($H - 4) * $s), 0, 0, $w, $h);
+    imagecopyresampled($im, $C, (int) round($cxp - $half), (int) round($cyp - $half), 0, 0, $W, $W, $W * $K, $W * $K);
+    imagedestroy($C);
+}
+
+// ── The grackle ──────────────────────────────────────────────────────────
+
+// Where a grackle's beak is held, relative to its feet, in the same posing as ig_paper_grackle(): the point between
+// the two halves of the bill, a little back from its tip, where it would hold a stem. $face is -1 for left, 1 for right.
+function ig_grackle_beak($s, array $p, $face = -1): array {
+    $turn = fn($pt, $a, $cx, $cy) => [$cx + ($pt[0] - $cx) * cos($a) - ($pt[1] - $cy) * sin($a), $cy + ($pt[0] - $cx) * sin($a) + ($pt[1] - $cy) * cos($a)];
+    $q = $turn($turn([-50, -50], $p['bill'] ?? 0.0, -14, -40), $p['tilt'] ?? 0.0, 0, -26);
+    return [($face < 0 ? $q[0] : -$q[0]) * $s, $q[1] * $s];
+}
+
+// A grackle part way through turning round: drawn as usual, then squashed across to the fraction $k of its width (0 is
+// edge-on); $face is the way it faces on this side of the turn.
+function ig_grackle_squashed($im, $fx, $fy, $s, $face, array $pose, $k) {
+    $k = max(0.2, $k);                                                                     // edge-on, a bird still has some thickness
+    $H = (int) ceil(112 * $s) + 6; $W = 2 * $H;
+    $T = imagecreatetruecolor($W, $W); imagesavealpha($T, true); imagealphablending($T, false);
+    imagefill($T, 0, 0, imagecolorallocatealpha($T, 0, 0, 0, 127));
+    ig_paper_grackle($T, $H, $H, $s, $face, $pose);
+    $dw = max(1, (int) round($W * $k));
+    imagealphablending($im, true);
+    imagecopyresampled($im, $T, (int) round($fx - $dw / 2), (int) round($fy - $H), 0, 0, $dw, $W, $W, $W);
     imagedestroy($T);
+}
+
+// A dreidel hanging by its stem from a beak at ($bx, $by), $s pixels to the unit, swung $sway radians from the vertical.
+function ig_dd_hung($im, $bx, $by, $s, $sway, $theta = 0.55) {
+    $L = ig_dd_script(1.0)['L']; $e = IG_DD_EL;
+    $M = ig_dd_orient($sway, 0, $theta); $v = ig_m_vec($M, [0, $L, 0]);
+    ig_dd_draw($im, [($bx - $s * $v[0]) / $s, 0, 0], $M, $s, $by + $s * ($v[1] * cos($e) - $v[2] * sin($e)), false);   // its point, then, is where the origin is drawn
+}
+
+// ── The scene ────────────────────────────────────────────────────────────
+//
+// The wire's grackle (see ig_paper_wire()) flies off at 0.6s, and a couple of seconds later a bigger one, nearer the viewer,
+// comes in low from the right with a dreidel by its stem. It lands and sets the dreidel on its point; opens its bill; steps back; and flicks
+// the dreidel with it, which sets it spinning. Then it dances beside it while it spins, wobbles, tips over and falls
+// on its side. When it lies still the grackle walks up, takes the knob in its bill and flies off with it; a couple of seconds on,
+// the wire's grackle comes back to its place as the loop ends. 24 seconds; the bottom grackle is out of sight at the seam.
+function ig_dd_script($s) {
+    return ['xs' => 745 / $s, 'in0' => 3.7, 'in1' => 5.0, 'low0' => 5.05, 'low1' => 72 / 12, 'rls' => 6.45, 'tw0' => 7.35,
+            'tc' => 13.9, 'tf' => 0.6, 'ap0' => 15.2, 'pk0' => 192 / 12, 'pk1' => 17.25, 'out1' => 19.5,
+            'L' => 48.5, 'th' => 0.55, 'w0' => 1.25 * 2 * M_PI, 'af' => 0.8, 'N' => 5, 'arm' => deg2rad(8), 'far' => 470 / $s, 'bs' => 0.69];
+}
+
+// The bill angle that puts a grackle's beak $h pixels above its feet, at body tilt $tilt and size $bs.
+function ig_dd_bill_for($bs, $tilt, $h) {
+    $lo = -1.5; $hi = 1.3;
+    for ($i = 0; $i < 30; $i++) {
+        $mid = ($lo + $hi) / 2;
+        if (-ig_grackle_beak($bs, ['tilt' => $tilt, 'bill' => $mid])[1] > $h) $hi = $mid; else $lo = $mid;
+    }
+    return ($lo + $hi) / 2;
+}
+
+// Everything at time $t: the dreidel's place and orientation ('o', 'M', 'dreidel' = whether it is there to see) and the
+// bottom grackle ('bird': where it is, anchored by 'beak' (world units) or its 'feet' (px, and a hop's height), its
+// 'pose' for ig_paper_grackle(), which way it 'face's). $s is the dreidel's size in px to the unit.
+function ig_dd_state($t, $s) {
+    $S = ig_dd_script($s); extract($S);
+    $e = IG_DD_EL; $ce = cos($e); $se = sin($e);
+    $eio = fn($q) => $q <= 0 ? 0.0 : ($q >= 1 ? 1.0 : $q * $q * (3 - 2 * $q));
+    $eout = fn($q) => $q <= 0 ? 0.0 : ($q >= 1 ? 1.0 : 1 - pow(1 - $q, 3));
+    $ein = fn($q) => $q <= 0 ? 0.0 : ($q >= 1 ? 1.0 : $q * $q * $q);
+    $lerp = fn($a, $b, $q) => $a + ($b - $a) * $q;
+    $dir = [cos($arm), sin($arm), 0];                                                      // the way the bird comes and goes: off to the right, a little up
+    $Lh = [0, $L, 0];                                                                      // where the beak holds the handle
+    $spin0 = $tw0 + 0.1; $rel = $spin0 + 0.7;
+    $dT = $tc - $rel; $th_rel = $th + $w0 * ($rel - $spin0) / 2;
+    $wc = 0.22 * $w0; $th_c = $th_rel + $w0 * $dT * (1 - 0.312);
+    $thf = ceil(($th_c + $wc * 0.8) / (M_PI / 2) - 1e-9) * (M_PI / 2);
+    $dalpha = ($af - 0.03) * 2.4 / $dT;
+    $cc = (M_PI / 2 - $af - $dalpha * $tf) / ($tf * $tf);
+    $rate0 = 2 * M_PI * $N * 2.2 / $dT;                                                   // how fast the lean is circling as it starts to fall (rad/s)
+    $dpsi = 2 * M_PI + deg2rad(35); $Tp = 0.5;                                              // it goes on round, once more, and settles 35° round toward the viewer
+    $pa = $rate0 * $Tp / $dpsi; $pb = 3 - 2 * $pa; $pc = $pa - 2;                           // a curve that leaves at the speed it arrived at and comes to rest
+    $pose = function ($tt) use ($S, $spin0, $rel, $dT, $th_rel, $th_c, $thf, $dalpha, $cc, $eio, $dpsi, $Tp, $pa, $pb, $pc) {
+        extract($S);
+        if ($tt < $spin0) return [0, 0, $th];
+        if ($tt < $rel) { $q = ($tt - $spin0) / ($rel - $spin0); return [0, 0, $th + $w0 * ($rel - $spin0) * $q * $q / 2]; }
+        if ($tt < $tc) {
+            $x = ($tt - $rel) / $dT;
+            return [0.03 + ($af - 0.03) * pow($x, 2.4), -2 * M_PI * $N * pow($x, 2.2), $th_rel + $w0 * $dT * ($x - 0.312 * pow($x, 2.5))];   // the lean goes round the way the dreidel spins
+        }
+        $tau = $tt - $tc; $kap = min(1.0, $tau / 1.1);
+        $thv = $th_c + ($thf - $th_c) * (1 - (1 - $kap) * (1 - $kap));
+        if ($tau < $tf) $al = $af + $dalpha * $tau + $cc * $tau * $tau;
+        else { $ss = $tau - $tf; $al = M_PI / 2 - 0.15 * exp(-$ss / 0.22) * abs(sin(2 * M_PI * $ss / 0.5)); }
+        if ($tt >= $pk0) $al = (M_PI / 2) * (1 - $eio(($tt - $pk0) / ($pk1 - $pk0)));
+        $k = min(1.0, $tau / $Tp);
+        return [$al, -2 * M_PI * $N - $dpsi * ($pa * $k + $pb * $k * $k + $pc * $k * $k * $k), $thv];
+    };
+    $o0 = [$xs, 0, 0];
+    $at = fn($v, $p) => [$v[0] + $p[0], $v[1] + $p[1], $v[2] + $p[2]];
+    $mul = fn($v, $k) => [$v[0] * $k, $v[1] * $k, $v[2] * $k];
+    $px = fn($P) => $s * $P[0]; $ph = fn($P) => $s * ($P[1] * $ce - $P[2] * $se);          // a world point's x on screen, and its height above the table in pixels
+
+    $bsz = $s * $bs;                                                                       // the bottom grackle's size: px to its unit
+    $hover = [$xs, $L + 8, 0]; $held = [$xs, $L, 0];
+    $bHold = ig_dd_bill_for($bsz, 0.0, $ph($held));                                         // standing, holding the stem upright: how high it has to hold its head
+    $f0 = $px($held) - ig_grackle_beak($bsz, ['tilt' => 0.0, 'bill' => $bHold])[0];         // and so where it stands
+    $stand = fn($tilt, $bill, $open = 0.0, $tail = 0.0) => ['tilt' => $tilt, 'bill' => $bill, 'open' => $open, 'tail' => $tail, 'flap' => null];
+
+    // the carry in, and the lowering of the dreidel to the table as the bird lands
+    $Pcarry = function ($tt) use ($S, $hover, $held, $dir, $eout, $eio, $at, $mul) {
+        extract($S);
+        if ($tt < $low0) return $at($hover, $mul($dir, $far * (1 - $eout(($tt - $in0) / ($in1 - $in0)))));
+        if ($tt < $low1) { $q = $eio(($tt - $low0) / ($low1 - $low0)); return [$hover[0], $hover[1] + ($held[1] - $hover[1]) * $q, 0]; }
+        return $held;
+    };
+    $res = ['bird' => null, 'dreidel' => false];
+    if ($t < $low1) {
+        $P = $Pcarry($t); $lag = $Pcarry($t - 0.18);
+        $win = 1 - $eio(($t - $low0) / ($low1 - $low0));
+        $osc = ($t > $in1) ? 0.07 * sin(2 * M_PI * 1.3 * ($t - $in1)) * exp(-2.6 * ($t - $in1)) : 0;
+        $M = ig_dd_orient((atan2($P[0] - $lag[0], $L) + $osc) * $win, 0, $th);
+        $pv = ig_m_vec($M, $Lh);
+        $q = $eio(($t - $low0) / ($low1 - $low0));                                          // levelling out and putting its feet down
+        $res['o'] = [$P[0] - $pv[0], $P[1] - $pv[1], $P[2] - $pv[2]]; $res['M'] = $M; $res['dreidel'] = $t >= $in0 - 0.05;
+        $res['bird'] = ['beak' => $P, 'face' => -1, 'pose' => ['tilt' => -0.55 * (1 - $q), 'bill' => $lerp(0.12, $bHold, $q), 'tail' => 0.1 * (1 - $q), 'open' => 0.0, 'flap' => cos(2 * M_PI * 3 * $t)]];
+        return $res;
+    }
+
+    // from here to the grab: the dreidel on the table
+    // A bird moves in hops: $q (0..1) of the way from $a to $b in $n of them, $H px high, its feet moving only while it is in the air. [x, height]
+    $hopTo = function ($a, $b, $q, $n, $H) use ($eio) {
+        if ($q <= 0) return [$a, 0.0];
+        if ($q >= 1) return [$b, 0.0];
+        $k = $q * $n; $i = (int) floor($k); $f = $k - $i; $air = 0.72;
+        $p = $f < $air ? $eio($f / $air) : 1.0;
+        return [$a + ($b - $a) * ($i + $p) / $n, $f < $air ? $H * sin(M_PI * $f / $air) : 0.0];
+    };
+    if ($t < $pk1) {
+        [$o, $M] = ig_dd_ground($low1, $o0, $t, $pose);
+        $res['o'] = $o; $res['M'] = $M; $res['dreidel'] = true;
+        [$oL, $ML] = ig_dd_ground($low1, $o0, $pk0, $pose); $PL = $at($oL, ig_m_vec($ML, $Lh));   // the knob, where it lies
+
+        // the dance, from when it has stepped back from the flick until it goes for the dreidel
+        $d0 = $tw0 + 0.5; $dcx = 950; $x0 = $f0 + 42;
+        $dance = function ($tt) use ($d0, $dcx, $x0, $eio, $lerp, $stand, $hopTo) {   // a quiet one: small steps, a nod, now and then a flick of the tail and a chirp
+            $tau = max(0.0, $tt - $d0); $Te = 1.5; $site = fn($i) => $dcx + [-7, 0, 7, 0][$i % 4];
+            if ($tau < $Te) {                                                               // first it hops over to the dance floor
+                [$x, $h] = $hopTo($x0, $site(0), $tau / $Te, 5, 5);
+                $e = $eio($tau / 0.5);
+                return [$x, $h, $stand(0.0, $lerp(0.5, 0.38, $e), 0.0, 0.08 * $e), -1];
+            }
+            $tau -= $Te; $per = 1.2; $k = (int) floor($tau / $per); $f = $tau / $per - $k;
+            $air = $f < 0.45 ? sin(M_PI * $f / 0.45) : 0.0;
+            $x = $lerp($site($k), $site($k + 1), $eio($f / 0.45));
+            $chirp = ($k % 3 === 1 && $f > 0.3 && $f < 0.8) ? 0.4 * abs(sin(M_PI * ($f - 0.3) / 0.5 * 2)) : 0.0;
+            return [$x, 4 * $air, $stand(0.04 * sin(2 * M_PI * $f), 0.5 + 0.12 * sin(2 * M_PI * ($f - 0.25)), $chirp, 0.08 - 0.2 * $air * (($k % 2) ? 1 : 0.3)), -1];
+        };
+        if ($t < $ap0) {
+            if ($t < $rls) { $feet = $f0; $hop = 0.0; $pz = $stand(0.0, $bHold); }
+            elseif ($t < $tw0 - 0.25) {                                                     // lets go, steps back
+                $q = $eio(($t - $rls) / 0.3); $rl = max(0.0, min(1.0, ($t - $rls - 0.15) / ($tw0 - 0.25 - $rls - 0.15))); $r = $eio($rl);
+                [$feet, $hop] = $hopTo($f0, $f0 + 42, $rl, 3, 5);                            // three hops back
+                $pz = $stand(0.0, $lerp($bHold, 0.45, $r), $r < 1 ? $q * (1 - $r) : 0.0);
+            } elseif ($t < $tw0) { $q = $eio(($t - ($tw0 - 0.25)) / 0.25); $feet = $f0 + 42; $hop = 0.0; $pz = $stand(0.12 * $q, $lerp(0.45, 0.85, $q)); }   // winds up
+            elseif ($t < $tw0 + 0.15) { $q = $eio(($t - $tw0) / 0.15); [$feet, $hop] = $hopTo($f0 + 42, $f0 + 26, ($t - $tw0) / 0.15, 1, 5); $pz = $stand($lerp(0.12, -0.10, $q), $lerp(0.85, 0.05, $q), 0.5 * $q); }   // the flick
+            elseif ($t < $tw0 + 0.5) { $q = $eio(($t - $tw0 - 0.15) / 0.35); [$feet, $hop] = $hopTo($f0 + 26, $f0 + 42, ($t - $tw0 - 0.15) / 0.35, 2, 4); $pz = $stand($lerp(-0.10, 0.0, $q), $lerp(0.05, 0.5, $q), 0.5 * (1 - $q)); }
+            else { [$feet, $hop, $pz, $fc] = $dance($t); }
+            $res['bird'] = ['feet' => [$feet, $hop], 'face' => $fc ?? -1, 'pose' => $pz];
+            return $res;
+        }
+        // goes for it: walks up with its head low, bill open, and takes the knob; then flies, pulling it up
+        $zrow = -$s * $PL[2] * $se;                                                       // the knob lies nearer the viewer: its row on the table, below the dreidel's own
+        $hL = $s * $PL[1] * $ce; $tiltG = -0.45; $billG = ig_dd_bill_for($bsz, $tiltG, $hL);
+        if ($t < $pk0) {
+            $ql = ($t - $ap0) / ($pk0 - $ap0); $q = $eio($ql); [$dx, $dh, $dp] = $dance($ap0);
+            $fT = $px($PL) - ig_grackle_beak($bsz, ['tilt' => $tiltG, 'bill' => $billG])[0];
+            [$wx, $wh] = $hopTo($dx, $fT, $ql, max(1, (int) round(abs($dx - $fT) / 24)), 5);
+            $res['bird'] = ['feet' => [$wx, $wh + $dh * (1 - $q) + $zrow * $eio($q * 1.4)], 'face' => -1,
+                            'pose' => $stand($lerp($dp['tilt'], $tiltG, $q), $lerp($dp['bill'], $billG, $q), $q < 0.8 ? min(1.0, $q * 2) : max(0.0, (1 - $q) * 5), $lerp($dp['tail'], 0.0, $q))];
+            return $res;
+        }
+        $q = $eio(($t - $pk0) / 0.4);
+        $res['bird'] = ['beak' => $at($o, ig_m_vec($M, $Lh)), 'face' => -1,
+                        'pose' => ['tilt' => $lerp($tiltG, -0.55, $q), 'bill' => $lerp($billG, 0.12, $q), 'tail' => 0.1 * $q, 'open' => 0.0, 'flap' => cos(2 * M_PI * 3 * $t)]];
+        return $res;
+    }
+
+    // carried away, hanging from the beak: it rises, turns round in the air, and flies off facing the way it goes
+    [$o1, $M1] = ig_dd_ground($low1, $o0, $pk1, $pose);
+    $Pup = $at($o1, ig_m_vec($M1, $Lh)); $lift = 18; $go = $pk1 + 0.8;
+    $Pout = function ($tt) use ($S, $Pup, $dir, $eio, $ein, $at, $mul, $lift, $go) {
+        extract($S);
+        $P = [$Pup[0], $Pup[1] + $lift * $eio(($tt - $pk1) / 0.6), 0];
+        if ($tt > $go) $P = $at($P, $mul($dir, $far * $ein(($tt - $go) / ($out1 - $go))));
+        return $P;
+    };
+    $P = $Pout($t); $lag = $Pout($t - 0.18);
+    $psiH = -deg2rad(35) * (1 - $eio(($t - $pk1) / 0.9));                                   // it was grabbed 35° off a face: it carries on from there, and comes round to face front as it is lifted
+    $M = ig_dd_orient(atan2($P[0] - $lag[0], $L), $psiH, $thf);
+    $pv = ig_m_vec($M, $Lh);
+    $res['o'] = [$P[0] - $pv[0], $P[1] - $pv[1], $P[2] - $pv[2]]; $res['M'] = $M; $res['dreidel'] = $t < $out1 + 0.05;
+    $turn = M_PI * $eio(($t - ($pk1 + 0.1)) / 0.8);                                         // 0 facing left, π facing right
+    $res['bird'] = ['beak' => $P, 'face' => $turn < M_PI / 2 ? -1 : 1, 'turn' => $turn < M_PI ? $turn : null,
+                    'pose' => ['tilt' => $lerp(-0.55, -0.12, $eio(($t - $pk1) / 0.9)), 'bill' => 0.12, 'tail' => 0.1, 'open' => 0.0, 'flap' => cos(2 * M_PI * 3 * $t)]];
+    return $res;
+}
+
+// one frame of it, onto $im: the table's edge at row $gy
+function ig_dd_frame($im, $t, $s, $gy) {
+    $st = ig_dd_state($t, $s);
+    if ($st['dreidel']) ig_dd_draw($im, $st['o'], $st['M'], $s, $gy);
+    $b = $st['bird'];
+    if ($b === null) return;
+    $bsz = $s * ig_dd_script($s)['bs'];
+    $turn = $b['turn'] ?? null;
+    if (isset($b['beak'])) {
+        $e = IG_DD_EL;
+        $bx = $s * $b['beak'][0]; $by = $gy - $s * ($b['beak'][1] * cos($e) - $b['beak'][2] * sin($e));
+        if ($bx > 1100) return;
+        [$ox, $oy] = ig_grackle_beak($bsz, $b['pose'], $turn === null ? $b['face'] : -1);
+        if ($turn !== null) $ox *= cos($turn);                                                // the beak swings round the bird as it turns
+        $fx = $bx - $ox; $fy = $by - $oy;
+    } else {
+        $fx = $b['feet'][0]; $fy = $gy - $b['feet'][1];
+    }
+    if ($turn !== null) ig_grackle_squashed($im, $fx, $fy, $bsz, $b['face'], $b['pose'], abs(cos($turn)));
+    else ig_paper_grackle($im, $fx, $fy, $bsz, $b['face'], $b['pose']);
+}
+
+// The Hanukkah table at the foot of a Paper card: its edge a rule across the page, the hanukkiah standing on it,
+// and the dreidel's scene to the right of it. $u (0..1) is the place in the 24-second loop, or null for the still,
+// which catches the dreidel spinning. $hkx and $hk place and size the hanukkiah, $dd is the size of the dreidel's unit.
+function ig_paper_hanukkah_table($im, $u, $rule, $hkx = 570, $hk = 0.7, $dd = 1.75) {
+    $gy = 1318;
+    imagefilledrectangle($im, 80, $gy, 1000, $gy + 1, $rule);
+    ig_paper_hanukkiah($im, $hkx, $gy, $hk, $u);
+    ig_dd_frame($im, $u === null ? 11.0 : $u * IG_HANUKKAH_LOOP, $dd, $gy);
 }
 
 // The wire from under the red rule at the top left, out past the right edge, and its three
@@ -3114,9 +3443,9 @@ function ig_paper_dreidel($im, $cx, $baseY, $s, $u) {
 // the one on the right takes off and is gone, and later flies back in; the one on the left
 // points its bill at the sky and calls, twice; the middle one hops about to face the other way
 // and, later, back; tails flick; and the wire jumps and settles at every departure and landing.
-function ig_paper_wire($im, $u) {
-    $L = 24.0; $t = $u === null ? 0.0 : $u * $L;
-    $leave = 5.2; $back = 14.0; $flight = 1.7; $land = $back + $flight;
+function ig_paper_wire($im, $u, $L = 24.0) {
+    $t = $u === null ? 0.0 : $u * $L;
+    $leave = 0.6; $back = 21.0; $flight = 1.7; $land = $back + $flight;
     $hops = [11.4, 20.6]; $hopLen = 0.45;
 
     // damped jolts: [when, size in pixels, which way first]
@@ -3125,6 +3454,7 @@ function ig_paper_wire($im, $u) {
         $d = $t - $at;
         if ($d > 0 && $u !== null) $jolt += $dir * $amp * exp(-$d / 0.75) * sin(2 * M_PI * 2.1 * $d);
     }
+    if ($u !== null) $jolt *= 1 - ig_ease(max(0.0, min(1.0, ($t - ($L - 1.4)) / 1.4)));   // the last landing's wobble has died away by the loop's end
     $away = $u !== null && $t >= $leave && $t < $land;
     $breeze = $u === null ? 0.0 : 1.6 * sin(2 * M_PI * 5 * $u) + 0.8 * sin(2 * M_PI * 11 * $u + 1.3);
     $wire = function ($x) use ($jolt, $breeze) {
@@ -3161,7 +3491,7 @@ function ig_paper_wire($im, $u) {
     ig_paper_grackle($im, 640, $wire(640) - 1, $s, -1, [
         'bill' => 0.98 * $call + 0.22 * $pulse(2.4, 0.9) - 0.30 * $pulse(22.0, 1.0),
         'open' => $voice, 'tilt' => 0.12 * $call + 0.05 * $voice,
-        'tail' => 0.28 * $call - 0.42 * $flicks([3.6, 12.6, 21.2]) + 0.05 * $jolt / 9,
+        'tail' => 0.28 * $call - 0.42 * $flicks([3.6, 12.6, 21.2, 26.4]) + 0.05 * $jolt / 9,
     ]);
 
     // middle: hops round to face the other way, then back
@@ -3170,34 +3500,44 @@ function ig_paper_wire($im, $u) {
     $watch = ($u !== null && $t > $land - 0.6 && $t < $land + 1.6) ? sin(M_PI * ($t - $land + 0.6) / 2.2) : 0.0;
     ig_paper_grackle($im, 815, $wire(815) - 1 - 24 * $up, $s, $face, [
         'bill' => 0.30 * $watch + 0.25 * $pulse(1.0, 0.8) + 0.35 * $pulse(6.0, 1.6) - 0.35 * $pulse(18.9, 1.1),
-        'tail' => -0.40 * $flicks([0.3, 7.1, 15.9, 22.6]) - 0.35 * $up + 0.06 * $jolt / 9,
+        'tail' => -0.40 * $flicks([0.3, 7.1, 15.9, 22.6, 27.8]) - 0.35 * $up + 0.06 * $jolt / 9,
     ]);
 
-    // right: leaves, and comes back
+    // right: it has the dreidel in its bill. It leaves with it, up and out of the top, and comes back with it (the other
+    // grackle's trip down to the table is ig_dd_state())
     $x = 985.0; $perch = $wire($x) - 1;
-    if (!$away) {
-        $crouch = $pulse($leave - 0.35, 0.70);
-        $settle = ($u !== null && $t >= $land && $t < $land + 0.5) ? 1 - ($t - $land) / 0.5 : 0.0;
-        ig_paper_grackle($im, $x, $perch + 3 * $crouch, $s, -1, [
-            'tilt' => -0.30 * $crouch + 0.22 * $settle * sin(9 * ($t - $land)),
-            'bill' => 0.30 * $pulse(19.3, 0.9),
-            'tail' => -0.50 * $settle - 0.40 * $flicks([2.0, 17.0, 23.0]) + 0.04 * $jolt / 9,
-        ]);
-    } elseif ($t < $leave + 1.0) {
-        $d = $t - $leave;
-        ig_paper_grackle($im, $x + 50 * $d + 230 * $d * $d, $perch - 190 * $d - 30 * $d * $d, $s, 1, [
-            'tilt' => -0.42, 'tail' => 0.10, 'flap' => cos(2 * M_PI * 3 * $d),
-        ]);
-    } elseif ($t >= $back) {
-        $v = ($t - $back) / $flight; $e = 1 - pow(1 - $v, 2.2); $m = 1 - $e;
+    $dsz = $s / ig_dd_script(1.0)['bs'];                                                  // the dreidel, in proportion to this bird (the one below is nearer, so bigger)
+    $leaving = fn($d) => [$x - 40 * $d - 60 * $d * $d, $perch - 200 * $d - 80 * $d * $d, ['tilt' => 0.30, 'tail' => 0.12, 'flap' => cos(2 * M_PI * 3 * $d)]];
+    $returning = function ($tt) use ($x, $perch, $back, $flight) {
+        $v = ($tt - $back) / $flight; $e = 1 - pow(1 - $v, 2.2); $m = 1 - $e;
         $P = [[1200, 34], [1085, 170], [1018, 62], [$x, $perch]];
         $bx = $m * $m * $m * $P[0][0] + 3 * $m * $m * $e * $P[1][0] + 3 * $m * $e * $e * $P[2][0] + $e * $e * $e * $P[3][0];
         $by = $m * $m * $m * $P[0][1] + 3 * $m * $m * $e * $P[1][1] + 3 * $m * $e * $e * $P[2][1] + $e * $e * $e * $P[3][1];
         $brake = ig_ease(max(0.0, ($v - 0.6) / 0.4));
-        ig_paper_grackle($im, $bx, $by, $s, -1, [
-            'tilt' => -0.62 + 0.62 * $brake, 'tail' => 0.18 - 0.55 * $brake * (1 - $brake) * 4,
-            'flap' => 0.12 * (1 - $brake) + cos(2 * M_PI * 3 * ($t - $back)) * (0.88 + 0.12 * $brake),
-        ]);
+        return [$bx, $by, ['tilt' => -0.62 + 0.62 * $brake, 'tail' => 0.18 - 0.55 * $brake * (1 - $brake) * 4,
+                           'flap' => 0.12 * (1 - $brake) + cos(2 * M_PI * 3 * ($tt - $back)) * (0.88 + 0.12 * $brake)]];
+    };
+    $bird = null; $lag = null; $sway = 0.0;
+    if (!$away) {
+        $crouch = $pulse($leave - 0.35, 0.70);
+        $settle = ($u !== null && $t >= $land && $t < $land + 0.5) ? 1 - ($t - $land) / 0.5 : 0.0;
+        $bird = [$x, $perch + 3 * $crouch, [
+            'tilt' => -0.30 * $crouch + 0.22 * $settle * sin(9 * ($t - $land)),
+            'bill' => 0.12 + 0.10 * $pulse(19.3, 0.9),
+            'tail' => -0.50 * $settle - 0.40 * $flicks([2.0, 17.0, 23.0]) + 0.04 * $jolt / 9,
+        ]];
+        $sway = 0.01 * $jolt + 0.16 * $settle * sin(9 * ($t - $land) + 1.0);              // the dreidel swings with the wire, and with the landing
+    } elseif ($t < $leave + 1.0) {
+        $d = $t - $leave; $bird = $leaving($d); $lag = $leaving(max(0.0, $d - 0.18));
+    } elseif ($t >= $back) {
+        $bird = $returning($t); $lag = $returning(max($back, $t - 0.18));
+    }
+    if ($bird) {
+        [$fx, $fy, $pose] = $bird;
+        [$ox, $oy] = ig_grackle_beak($s, $pose); $beakX = $fx + $ox; $beakY = $fy + $oy;
+        if ($lag) { [$ox2] = ig_grackle_beak($s, $lag[2]); $sway = max(-0.7, min(0.7, atan2($beakX - ($lag[0] + $ox2), 48.5 * $dsz))); }
+        ig_dd_hung($im, $beakX, $beakY, $dsz, $sway);
+        ig_paper_grackle($im, $fx, $fy, $s, -1, $pose);
     }
 }
 
@@ -3412,7 +3752,7 @@ function ig_build_list_page_paper(array $films, $date, $moreCount = 0, $anim = n
 
     // December: grackles on a wire, across the top where the spiders were.
     $u = $anim !== null ? $t : null;
-    if ($dec) ig_paper_wire($im, $u);
+    if ($dec) ig_paper_wire($im, $u, ig_hanukkah_last_day($date) ? IG_HANUKKAH_LOOP : 24.0);
 
     $margin = 80;
 
@@ -3421,10 +3761,6 @@ function ig_build_list_page_paper(array $films, $date, $moreCount = 0, $anim = n
     if ($dec) {
         $n = min(count($films), 10); $rh = ig_list_row_geometry($n)['rowHeight'];
         imagefilledrectangle($im, $margin, 296, $w - $margin, 297, $divider);   // the rule under the date
-        if (ig_hanukkah_last_day($date)) {   // standing on it: the hanukkiah, and a dreidel spinning beside it
-            ig_paper_hanukkiah($im, 925, 294, 0.78, $u);
-            ig_paper_dreidel($im, 822, 295, 0.9, $u);
-        }
         for ($i = 0; $i < $n; $i++) {
             $ry = 336 + $i * $rh;
             if ($i % 2 === 1) imagefilledrectangle($im, $margin, $ry - 15, $w - $margin, $ry + $rh - 15, $stripe);
@@ -3560,7 +3896,11 @@ function ig_build_list_page_paper(array $films, $date, $moreCount = 0, $anim = n
         }
     }
 
-    if ($dec) ig_paper_bluestem($im, $u);
+    if ($dec && ig_hanukkah_last_day($date)) {
+        ig_paper_hanukkah_table($im, $u, $divider);   // a table in place of the grass: the hanukkiah, and the dreidel with its grackle
+    } elseif ($dec) {
+        ig_paper_bluestem($im, $u);
+    }
 
     imagettftext($im, 22, 0, $margin, $footerY, $muted, IG_FONT_BODY, 'Full schedule at cinematx.net');
 
@@ -8204,11 +8544,9 @@ function ig_build_feature_page_paper(array $film, $date) {
     }
     // December: the bluestem along the foot, a little lower than the list page's, with the grackle
     // standing in it on any page where it found no wire.
-    if ($dec && ig_hanukkah_last_day($date)) {   // up in the header's corner
-        ig_paper_hanukkiah($im, 930, 142, 0.6, null);
-        ig_paper_dreidel($im, 856, 143, 0.7, null);
-    }
-    if ($dec) {
+    if ($dec && ig_hanukkah_last_day($date)) {   // the same table as the list page's, caught mid-dance
+        ig_paper_hanukkah_table($im, null, $divider);
+    } elseif ($dec) {
         ig_paper_bluestem($im, null, 0.78);
         if (!$perched) ig_paper_grackle($im, 842, 1322, 1.05, -1, ['bill' => 0.12, 'tail' => -0.22]);
     }
