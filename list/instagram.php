@@ -3443,9 +3443,12 @@ function ig_paper_hanukkah_table($im, $u, $rule, $hkx = 570, $hk = 0.7, $dd = 1.
 // the one on the right takes off and is gone, and later flies back in; the one on the left
 // points its bill at the sky and calls, twice; the middle one hops about to face the other way
 // and, later, back; tails flick; and the wire jumps and settles at every departure and landing.
-function ig_paper_wire($im, $u, $L = 24.0) {
+// $story is for Hanukkah's last day: then the right-hand grackle holds the dreidel the other grackle plays with (see ig_dd_state()),
+// and its trips are timed around that story; every other day it is the plain grackle that leaves at 5.2s and is back at 14.
+function ig_paper_wire($im, $u, $L = 24.0, $story = false) {
     $t = $u === null ? 0.0 : $u * $L;
-    $leave = 0.6; $back = 21.0; $flight = 1.7; $land = $back + $flight;
+    if ($story) { $leave = 0.6; $back = 21.0; } else { $leave = 5.2; $back = 14.0; }
+    $flight = 1.7; $land = $back + $flight;
     $hops = [11.4, 20.6]; $hopLen = 0.45;
 
     // damped jolts: [when, size in pixels, which way first]
@@ -3454,7 +3457,7 @@ function ig_paper_wire($im, $u, $L = 24.0) {
         $d = $t - $at;
         if ($d > 0 && $u !== null) $jolt += $dir * $amp * exp(-$d / 0.75) * sin(2 * M_PI * 2.1 * $d);
     }
-    if ($u !== null) $jolt *= 1 - ig_ease(max(0.0, min(1.0, ($t - ($L - 1.4)) / 1.4)));   // the last landing's wobble has died away by the loop's end
+    if ($story && $u !== null) $jolt *= 1 - ig_ease(max(0.0, min(1.0, ($t - ($L - 1.4)) / 1.4)));   // the last landing's wobble has died away by the loop's end
     $away = $u !== null && $t >= $leave && $t < $land;
     $breeze = $u === null ? 0.0 : 1.6 * sin(2 * M_PI * 5 * $u) + 0.8 * sin(2 * M_PI * 11 * $u + 1.3);
     $wire = function ($x) use ($jolt, $breeze) {
@@ -3523,12 +3526,14 @@ function ig_paper_wire($im, $u, $L = 24.0) {
         $settle = ($u !== null && $t >= $land && $t < $land + 0.5) ? 1 - ($t - $land) / 0.5 : 0.0;
         $bird = [$x, $perch + 3 * $crouch, [
             'tilt' => -0.30 * $crouch + 0.22 * $settle * sin(9 * ($t - $land)),
-            'bill' => 0.12 + 0.10 * $pulse(19.3, 0.9),
+            'bill' => $story ? 0.12 + 0.10 * $pulse(19.3, 0.9) : 0.30 * $pulse(19.3, 0.9),
             'tail' => -0.50 * $settle - 0.40 * $flicks([2.0, 17.0, 23.0]) + 0.04 * $jolt / 9,
         ]];
         $sway = 0.01 * $jolt + 0.16 * $settle * sin(9 * ($t - $land) + 1.0);              // the dreidel swings with the wire, and with the landing
     } elseif ($t < $leave + 1.0) {
-        $d = $t - $leave; $bird = $leaving($d); $lag = $leaving(max(0.0, $d - 0.18));
+        $d = $t - $leave;
+        if ($story) { $bird = $leaving($d); $lag = $leaving(max(0.0, $d - 0.18)); }
+        else $bird = [$x + 50 * $d + 230 * $d * $d, $perch - 190 * $d - 30 * $d * $d, ['tilt' => -0.42, 'tail' => 0.10, 'flap' => cos(2 * M_PI * 3 * $d)], 1];   // off to the right
     } elseif ($t >= $back) {
         $bird = $returning($t); $lag = $returning(max($back, $t - 0.18));
     }
@@ -3536,8 +3541,8 @@ function ig_paper_wire($im, $u, $L = 24.0) {
         [$fx, $fy, $pose] = $bird;
         [$ox, $oy] = ig_grackle_beak($s, $pose); $beakX = $fx + $ox; $beakY = $fy + $oy;
         if ($lag) { [$ox2] = ig_grackle_beak($s, $lag[2]); $sway = max(-0.7, min(0.7, atan2($beakX - ($lag[0] + $ox2), 48.5 * $dsz))); }
-        ig_dd_hung($im, $beakX, $beakY, $dsz, $sway);
-        ig_paper_grackle($im, $fx, $fy, $s, -1, $pose);
+        if ($story) ig_dd_hung($im, $beakX, $beakY, $dsz, $sway);
+        ig_paper_grackle($im, $fx, $fy, $s, $bird[3] ?? -1, $pose);
     }
 }
 
@@ -3752,7 +3757,7 @@ function ig_build_list_page_paper(array $films, $date, $moreCount = 0, $anim = n
 
     // December: grackles on a wire, across the top where the spiders were.
     $u = $anim !== null ? $t : null;
-    if ($dec) ig_paper_wire($im, $u, ig_hanukkah_last_day($date) ? IG_HANUKKAH_LOOP : 24.0);
+    if ($dec) { $story = ig_hanukkah_last_day($date); ig_paper_wire($im, $u, $story ? IG_HANUKKAH_LOOP : 24.0, $story); }
 
     $margin = 80;
 
