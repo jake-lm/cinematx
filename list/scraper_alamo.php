@@ -13,7 +13,8 @@ require_once __DIR__ . '/cache.php';
 //  hundred showings of a new blockbuster would drown The List. They tag their
 //  own programming, so we do not have to guess:
 //
-//    first-run                the wide-release slate                 — excluded
+//    first-run                the wide-release slate                 — excluded,
+//                             but for its showings on film (see ALAMO_PRINTS)
 //    hdr-by-barco             a projection format, not programming   — excluded
 //    advance-screening        a preview of a wide release            — excluded
 //    alamo-exclusive          "Only at the Alamo"                    — KEPT
@@ -35,6 +36,12 @@ const ALAMO_EVENT_TYPES = ['special-event', 'movie-party', 'sing-along', 'live-q
 
 // Tagged, but describing how it is shown rather than what is shown.
 const ALAMO_NOT_PROGRAMMING = ['hdr-by-barco', 'advance-screening'];
+
+// Session formats that are an actual film print. A new release is left out as
+// wide-release slate, but not its showings on one of these: "Werwulf" on 35mm
+// at South Lamar is an event in a way its thirty digital showings that day are
+// not. Only those showings are kept, never the film's digital ones.
+const ALAMO_PRINTS = ['16mm', '35mm', '70mm'];
 
 // Alamo's own copy for a screening, for when TMDB has nothing to say about it.
 // The schedule feed already carries a synopsis, tagline, runtime and poster
@@ -195,15 +202,23 @@ function fetch_alamo_films_scrape() {
         if (isset($c['id'])) $cinemas[$c['id']] = $c['name'] ?? '';
     }
 
+    // Which presentations have a showing on film.
+    $prints = [];
+    foreach ($data['sessions'] as $s) {
+        if (in_array($s['formatSlug'] ?? null, ALAMO_PRINTS, true)) $prints[$s['presentationSlug'] ?? ''] = true;
+    }
+
     $keep = [];
     foreach ($data['presentations'] as $p) {
         $attrs = (array)($p['presentationAttributeSlugs'] ?? []);
         $type  = $p['eventType']['slug'] ?? null;
 
-        if (in_array('first-run', $attrs, true)) continue;
+        $first_run = in_array('first-run', $attrs, true);
+        if ($first_run && !isset($prints[$p['slug'] ?? ''])) continue;
         if ($type && in_array($type, ALAMO_NOT_PROGRAMMING, true)) continue;
 
-        $wanted = in_array('alamo-exclusive', $attrs, true)
+        $wanted = $first_run
+               || in_array('alamo-exclusive', $attrs, true)
                || ($type && in_array($type, ALAMO_EVENT_TYPES, true));
         if (!$wanted) continue;
 
@@ -226,6 +241,7 @@ function fetch_alamo_films_scrape() {
             'runtime'  => !empty($event['runtimeMinutes']) ? (int)$event['runtimeMinutes'] : null,
             'overview' => $overview !== '' ? $overview : null,
             'mystery'  => alamo_is_mystery($p, $title),
+            'first_run' => $first_run,
         ];
     }
     if (!$keep) return [];
@@ -250,6 +266,8 @@ function fetch_alamo_films_scrape() {
         if (!$slug || !isset($keep[$slug])) continue;
         if (($s['status'] ?? '') !== 'ONSALE' || !empty($s['isHidden'])) continue;
         if (empty($s['showTimeClt'])) continue;
+        $print = in_array($s['formatSlug'] ?? null, ALAMO_PRINTS, true) ? $s['formatSlug'] : null;
+        if ($keep[$slug]['first_run'] && !$print) continue;   // a new release: only its showings on film
 
         // showTimeClt is cinema-local. The feed also carries showTimeUtc and
         // the two agree, so either works; local is the one that survives a
@@ -266,6 +284,8 @@ function fetch_alamo_films_scrape() {
             'timestamp'    => $ts,
             'display_date' => (new DateTime('@' . $ts))->setTimezone($tz)->format('D, M j · g:ia'),
             'location'     => $cinemas[$s['cinemaId'] ?? ''] ?? '',
+            'format'       => $print,
+            'first_run'    => $keep[$slug]['first_run'],
             'alamo_poster'   => $keep[$slug]['poster'],
             'alamo_runtime'  => $keep[$slug]['runtime'],
             'alamo_overview' => $keep[$slug]['overview'],

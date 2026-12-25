@@ -194,9 +194,10 @@ function ig_alamo_films($conn, $date = null) {
     }
     unset($f);
 
-    $locationsByKey = [];
+    $locationsByKey = $formatsByKey = [];
     foreach ($films as $f) {
         $locationsByKey[ig_alamo_key($f)][$f['location']] = true;
+        $formatsByKey[ig_alamo_key($f)][$f['format'] ?? ''] = true;
     }
 
     $grouped = ig_group_showtimes($films, 'ig_alamo_key');
@@ -204,6 +205,7 @@ function ig_alamo_films($conn, $date = null) {
         $locs = array_keys($locationsByKey[ig_alamo_key($g)] ?? []);
         $g['venue']    = (count($locs) === 1 && $locs[0] !== '') ? 'Alamo ' . $locs[0] : IG_ALAMO_VENUE;
         $g['location'] = null;
+        if (count($formatsByKey[ig_alamo_key($g)] ?? []) > 1) $g['format'] = null;   // some showings on film and some not: no one tag is true of the row
     }
     unset($g);
 
@@ -213,8 +215,10 @@ function ig_alamo_films($conn, $date = null) {
 // Alamo's checklist identity — title only, deliberately coarser than
 // ig_film_key() (title+venue+location), since every Alamo location is
 // meant to collapse into the same checkbox rather than getting one each.
+// A new release showing on film is an entry of its own, so the 70mm run of a
+// title never swallows a special screening of it the same day.
 function ig_alamo_key(array $film) {
-    return mb_strtolower(trim($film['title']));
+    return mb_strtolower(trim($film['title'])) . (!empty($film['first_run']) ? '|' . $film['format'] : '');
 }
 
 // Same identity a film has for grouping repeat showtimes and for the
@@ -287,6 +291,18 @@ function ig_format_times(array $timestamps) {
     if (count($times) === 1) return $times[0];
     $last = array_pop($times);
     return implode(', ', $times) . ' & ' . $last;
+}
+
+// The same, saying AM and PM only where it changes: "11:30 AM, 3:15, 7:00 & 10:30 PM".
+function ig_format_times_short(array $timestamps) {
+    sort($timestamps);
+    $n = count($timestamps); $times = [];
+    foreach (array_values($timestamps) as $i => $t) {
+        $same = $i < $n - 1 && date('A', $t) === date('A', array_values($timestamps)[$i + 1]);
+        $times[] = date($same ? 'g:i' : 'g:i A', $t);
+    }
+    $last = array_pop($times);
+    return $times ? implode(', ', $times) . ' & ' . $last : $last;
 }
 
 // ── Image ────────────────────────────────────────────────────────────────
@@ -2074,10 +2090,13 @@ function ig_row_text(array $film, $metaSize, $textX, $after, $maxW) {
         if ($room >= 5 * $metaSize) $dir = [ig_fit_text('dir. ' . $film['director'], IG_FONT_BODY, $metaSize, $room), $x, $metaSize, 0];
     }
     $times = ig_format_times($film['timestamps'] ?? [$film['timestamp']]);
+    $place = ig_row_venue($film);
+    // Several showings, and no room for the venue beside them: say AM and PM less often.
+    if (count($film['timestamps'] ?? []) > 2 && $width($times . '  ·  ' . $place, $metaSize) > $maxW) $times = ig_format_times_short($film['timestamps']);
     $ts = $metaSize;
+    if (count($film['timestamps'] ?? []) > 2 && $metaSize < 23) while ($ts > 0.85 * $metaSize && $width($times, $ts) + $width('  ·  ' . $place, $metaSize) > $maxW) $ts--;
     while ($ts > 0.75 * $metaSize && $width($times, $ts) > $maxW) $ts--;
     $times = ig_fit_text($times, IG_FONT_BODY, $ts, $maxW);
-    $place = ig_row_venue($film);
     $x = $textX + $width($times, $ts);
     $room = $textX + $maxW - $x;
     if ($metaSize >= 23 && $width('  ·  ' . $place, $metaSize) > $room) $venue = [ig_fit_text($place, IG_FONT_BODY, $metaSize, $maxW), $textX, $metaSize, 2];
@@ -10857,11 +10876,15 @@ function ig_alamo_read($date) {
 // own last showtime — one row per film (ig_alamo_films() already folds a
 // title's repeat showings into one row), not per individual showtime, so a
 // single film with two late showtimes only ever fills one of the two slots.
+// Alamo's own programming goes first: a new release showing on film (see
+// ALAMO_PRINTS in scraper_alamo.php) only takes a slot that leaves over.
 const IG_ALAMO_DEFAULT_COUNT = 2;
 
 function ig_alamo_default_keys(array $films) {
-    usort($films, fn($a, $b) => max($b['timestamps']) <=> max($a['timestamps']));
-    return array_map('ig_alamo_key', array_slice($films, 0, IG_ALAMO_DEFAULT_COUNT));
+    usort($films, fn($a, $b) => [!empty($a['first_run']), max($b['timestamps'])] <=> [!empty($b['first_run']), max($a['timestamps'])]);
+    $pick = [];
+    foreach ($films as $f) $pick[mb_strtolower(trim($f['title']))] ??= ig_alamo_key($f);   // and a title only once
+    return array_slice(array_values($pick), 0, IG_ALAMO_DEFAULT_COUNT);
 }
 
 // Whichever Alamo keys are actually in play for $date: the admin's own

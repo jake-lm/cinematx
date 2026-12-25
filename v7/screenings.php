@@ -391,7 +391,7 @@ function ctx_fold_venue(array $films, $venue, $min = 3) {
         // Within the day, one line per film, its showings gathered under it.
         $byFilm = [];
         foreach ($group as $f) {
-            $k = $f['display_title'] ?? $f['title'];
+            $k = ($f['display_title'] ?? $f['title']) . (!empty($f['first_run']) ? '|' . $f['format'] : '');
             if (!isset($byFilm[$k])) { $byFilm[$k] = $f; $byFilm[$k]['showings'] = []; }
             $byFilm[$k]['showings'][] = ['t' => $f['timestamp'], 'loc' => $f['location'] ?? ''];
         }
@@ -700,6 +700,9 @@ function ctx_fold_repeats(array $entries, $per_day = false) {
         if (!empty($f['is_group'])) { $out[] = $f; continue; }
 
         $key = ($f['display_title'] ?? $f['title']) . '|' . ($f['venue'] ?? '');
+        // A new release's showings on film (see ALAMO_PRINTS) stay apart from
+        // a special screening of the same title, which has its own page.
+        if (!empty($f['first_run'])) $key .= '|' . $f['format'];
         if ($per_day) {
             $key .= '|' . (new DateTime('@' . $f['timestamp']))->setTimezone($tz)->format('Ymd');
         }
