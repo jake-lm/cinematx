@@ -4239,15 +4239,15 @@ const IG_MQD_CLOUDS = [
 // One cloud, $cw by $ch: humps along a flat base, drawn in the shade, then again in the body a little
 // higher, and everything below the base cut away, so the shade shows as a band along the bottom and
 // up the lower ends. Drawn at three times the size and brought down; cached.
-function ig_mqd_cloud($cw, $ch, $seed, $far) {
+function ig_mqd_cloud($cw, $ch, $seed, $far, $pal = null) {
     static $cache = [];
-    $key = "$cw:$ch:$seed";
+    $key = "$cw:$ch:$seed" . ($pal ? ':' . implode(',', $pal) : '');
     if (isset($cache[$key])) return $cache[$key];
     $k = 3; $W = $cw * $k; $H = $ch * $k;
     $big = imagecreatetruecolor($W, $H); imagesavealpha($big, true); imagealphablending($big, false);
     $clear = imagecolorallocatealpha($big, 0, 0, 0, 127);
     imagefill($big, 0, 0, $clear); imagealphablending($big, true);
-    [$body, $shade] = $far ? [0xC8CDD1, 0xA9B1B8] : [0xE0E3E3, 0xA4ACB4];
+    [$body, $shade] = $pal ?? ($far ? [0xC8CDD1, 0xA9B1B8] : [0xE0E3E3, 0xA4ACB4]);
     $hash = fn($n) => ig_rain_hash($seed * 37 + $n, 433);
     $base = 0.86 * $H;
     // the humps: wide and low, the tallest a little off the middle, the ends tapering down
@@ -4274,14 +4274,15 @@ function ig_mqd_cloud($cw, $ch, $seed, $far) {
     return $cache[$key] = $s;
 }
 
-// The clouds at $u (0..1 through the loop), in the sky above the cornice.
-function ig_mqd_clouds($im, $u, $top) {
+// The clouds at $u (0..1 through the loop), in the sky above the cornice; $night for Christmas night's.
+function ig_mqd_clouds($im, $u, $top, $night = false) {
+    if ($night) $u += 0.22;                                                           // so the moon is clear when Santa gets to it
     $hz = $top - 24;
     $S = imagecreatetruecolor(1080, $hz); imagealphablending($S, true);
     imagecopy($S, $im, 0, 0, 0, 0, 1080, $hz);
     foreach (IG_MQD_CLOUDS as [$y, $cw, $ch, $x0, $seed, $far]) {
         $x = fmod($x0 + $u * 1080, 1080.0);
-        $spr = ig_mqd_cloud($cw, $ch, $seed, $far);
+        $spr = ig_mqd_cloud($cw, $ch, $seed, $far, $night ? ($far ? [0x27335A, 0x1E2849] : [0x3A4771, 0x28335A]) : null);
         // around the frame: on its way out at the right as its other self comes in at the left
         foreach ([$x - 1080, $x, $x + 1080] as $cx) imagecopy($S, $spr, (int) round($cx - $cw / 2), $y - (int) round(0.86 * $ch), 0, 0, $cw, $ch);
     }
@@ -4291,8 +4292,9 @@ function ig_mqd_clouds($im, $u, $top) {
 
 // The branch reaching in at the top right from the tree next door: a limb, its boughs and twigs, and
 // the last dozen or so dry leaves hanging on. $gust leans it downwind and makes the leaves shiver; $f
-// is the frame, for the shiver. Drawn at three times the size and brought down.
-function ig_mqd_branch($im, $gust, $f, $u, $shift = [0, 0]) {
+// is the frame, for the shiver. Drawn at three times the size and brought down. $snowy is Christmas
+// night's: bare, with snow lying along it, and without the twigs that hang down.
+function ig_mqd_branch($im, $gust, $f, $u, $shift = [0, 0], $snowy = false) {
     $k = 3; $ox = 700; $oy = 0; $W = 380; $H = 250;
     $L = imagecreatetruecolor($W * $k, $H * $k); imagesavealpha($L, true); imagealphablending($L, false);
     imagefill($L, 0, 0, imagecolorallocatealpha($L, 0, 0, 0, 127)); imagealphablending($L, true);
@@ -4313,9 +4315,20 @@ function ig_mqd_branch($im, $gust, $f, $u, $shift = [0, 0]) {
         [[[978, 140], [998, 168], [1006, 196]], 3, 1.2],
         [[[1040, 46], [1052, 92], [1048, 128]], 4, 1.5],
     ];
+    if ($snowy) {
+        foreach ([1, 3, 6] as $i) unset($limbs[$i]);
+        $bark = imagecolorallocate($L, 0x1C, 0x19, 0x22);
+    }
     $tips = [];
     foreach ($limbs as [$pts, $t0, $t1]) {
         $n = count($pts) - 1;
+        if ($snowy) for ($i = 0; $i < $n; $i++) {                                     // the snow first, showing along the top of the limb
+            [$x1, $y1] = $at(...$pts[$i]); [$x2, $y2] = $at(...$pts[$i + 1]);
+            if (abs($y2 - $y1) > 1.6 * abs($x2 - $x1)) continue;
+            $th = $k * ($t0 + ($t1 - $t0) * $i / $n); $sn = max(5, (int) round(0.75 * $th + 4)); $up = 0.45 * $th + 1.5;
+            imagesetthickness($L, $sn); imageline($L, (int) $x1, (int) ($y1 - $up), (int) $x2, (int) ($y2 - $up), 0xDDE6F8); imagesetthickness($L, 1);
+            foreach ([[$x1, $y1], [$x2, $y2]] as [$ex, $ey]) imagefilledellipse($L, (int) $ex, (int) ($ey - $up), $sn, $sn, 0xDDE6F8);
+        }
         for ($i = 0; $i < $n; $i++) {
             [$x1, $y1] = $at(...$pts[$i]); [$x2, $y2] = $at(...$pts[$i + 1]);
             $th = (int) round($k * ($t0 + ($t1 - $t0) * $i / $n));
@@ -4328,7 +4341,7 @@ function ig_mqd_branch($im, $gust, $f, $u, $shift = [0, 0]) {
     imagesetthickness($L, 1);
     $vein = imagecolorallocate($L, 0x2E, 0x1C, 0x0E);
     $cols = array_merge(IG_MARQUEE_DRY, [[0xB8, 0x92, 0x3E]]);
-    foreach ($tips as $i => [$x, $y]) {
+    foreach ($snowy ? [] : $tips as $i => [$x, $y]) {
         if ($i % 3 === 2) continue;
         [$px, $py] = $at($x, $y);
         $shiver = $gust * 0.6 * sin(1.7 * $f + 2.3 * $i) + 0.08 * sin(2 * M_PI * 6 * $u + $i);
@@ -4380,17 +4393,18 @@ function ig_mqd_gutter($im, $f, $T, $car = false) {
 // The heading in the sky: the chip, "Today in Austin", the date. On a spotlight ($kickerDate) the date
 // rides on the kicker's line, to leave room for the title under it.
 function ig_mqd_heading($im, $date, $kickerDate = false) {
+    [$kc, $dc, $hc] = ig_christmas($date) ? ['#C9D4EE', '#AEBBDA', '#F6F1E6'] : ['#26323F', '#3E4A57', '#15181D'];   // the kicker, the date beside it, the headline
     $chipBox = imagettfbbox(20, 0, IG_FONT_BODY, 'CINEMA, TX'); $chipW = $chipBox[2] - $chipBox[0];
     ig_pill($im, 80, 62, 80 + $chipW + 48, 102, ig_hex($im, '#922E32'));
     imagettftext($im, 20, 0, 104, 89, ig_hex($im, '#F5EFE3'), IG_FONT_BODY, 'CINEMA, TX');
     if ($kickerDate) {
         $tx = 80 + $chipW + 72;
-        imagettftext($im, 21, 0, $tx, 90, ig_hex($im, '#26323F'), IG_FONT_BODY, 'TODAY IN AUSTIN');
+        imagettftext($im, 21, 0, $tx, 90, ig_hex($im, $kc), IG_FONT_BODY, 'TODAY IN AUSTIN');
         $b = imagettfbbox(21, 0, IG_FONT_BODY, 'TODAY IN AUSTIN');
-        imagettftext($im, 21, 0, $tx + ($b[2] - $b[0]) + 18, 90, ig_hex($im, '#3E4A57'), IG_FONT_BODY, '·  ' . date('l, F j', $date));
+        imagettftext($im, 21, 0, $tx + ($b[2] - $b[0]) + 18, 90, ig_hex($im, $dc), IG_FONT_BODY, '·  ' . date('l, F j', $date));
     } else {
-        imagettftext($im, 22, 0, 80, 144, ig_hex($im, '#26323F'), IG_FONT_BODY, 'TODAY IN AUSTIN');
-        imagettftext($im, 46, 0, 80, 196, ig_hex($im, '#15181D'), IG_FONT_HEADLINE, date('l, F j', $date));
+        imagettftext($im, 22, 0, 80, 144, ig_hex($im, $kc), IG_FONT_BODY, 'TODAY IN AUSTIN');
+        imagettftext($im, 46, 0, 80, 196, ig_hex($im, $hc), IG_FONT_HEADLINE, date('l, F j', $date));
     }
 }
 
@@ -4450,6 +4464,13 @@ function ig_mqd_person($face, $phase, $h, $stride = 1.0, $reach = 0.0, $hand = [
     [$coat, $coatD, $pants, $shoe, $skin, $hair, $cap, $scarf] = [                 // a camel coat, a red scarf and a knit cap; or a navy peacoat, a mustard scarf and her hair up
         [0xA06E3C, 0x80572F, 0x2C2A30, 0x1A1614, 0xC9997A, 0x2E211A, 0x34505E, 0xA12E30],
         [0x2E3B55, 0x222C42, 0x3A3A40, 0x1A1614, 0x8D5A3C, 0x1E1612, 0x1E1612, 0xC8962E],
+        [0x3A5A44, 0x2B4433, 0x2C2A30, 0x1A1614, 0xB98563, 0x2A1E18, 0x5A5550, 0xD8CDB4],   // Christmas night's family: a green overcoat and a grey cap,
+        [0x3F6FB0, 0x2F5588, 0x3A3A40, 0x5A3A28, 0xB98563, 0x2A1E18, 0xC8262C, 0xF0E9DA],   // a boy in blue with a Santa hat,
+        [0x7E2438, 0x611A2A, 0x2A2630, 0x1A1614, 0x9C6B4A, 0x24180F, 0x24180F, 0xE2D6BC],   // a burgundy coat with her hair up,
+        [0xE0A52E, 0xB98420, 0x46406A, 0x7A2E3A, 0x9C6B4A, 0x24180F, 0xB23A5C, 0x37805A],   // and a little one in yellow, a bobble on her hat;
+        [0xC0242A, 0x93181E, 0xA31D23, 0x16110F, 0xE0A184, 0xF4F0E6, 0xC8262C, 0xF7F3EA],   // Santa,
+        [0xA8202C, 0x801620, 0x3A2A2C, 0x1A1614, 0xE3AC8E, 0xECE8E0, 0xECE8E0, 0xF7F3EA],   // Mrs. Claus,
+        [0x2F8A4A, 0x216636, 0xB9262C, 0x6A4A26, 0xE3AC8E, 0x7A4A24, 0x2F8A4A, 0xC8262C],   // and an elf
     ][$look];
     $limb = function ($x1, $y1, $x2, $y2, $th, $col) use ($L) {
         imagesetthickness($L, (int) round($th)); imageline($L, (int) $x1, (int) $y1, (int) $x2, (int) $y2, $col); imagesetthickness($L, 1);
@@ -4460,7 +4481,7 @@ function ig_mqd_person($face, $phase, $h, $stride = 1.0, $reach = 0.0, $hand = [
     $sw = sin($phase) * $stride;
     $hipY = $oy - 47 * $U + 1.4 * $U * abs($sw); $hipX = $ox + 1.5 * $U * $y * $sw;    // seen from behind, the weight going side to side
     // the legs: swinging forward and back side-on, which seen from behind is a foot lifting
-    foreach ([[1, 0x1E1C22], [-1, $pants]] as [$s, $col]) {                          // the far leg (her right), then the near
+    foreach ([[1, [6 => 0x7C151A, 8 => 0x8E1C22][$look] ?? 0x1E1C22], [-1, $pants]] as [$s, $col]) {                          // the far leg (her right), then the near
         $a = $s * 0.42 * $sw;
         $fx = $ox - $s * 4.5 * $U * $y - 46 * $U * sin($a) * $c; $fy = $hipY + 46 * $U * cos($a) - 5 * $U * $y * max(0.0, $s * $sw);
         $limb($hipX - $s * 4.5 * $U * $y, $hipY, $fx, $fy, 7 * $U, $col);
@@ -4478,12 +4499,18 @@ function ig_mqd_person($face, $phase, $h, $stride = 1.0, $reach = 0.0, $hand = [
     if ($y <= 0.4) $right();
     $tw = 8 + 2 * $y;
     $poly([$sx - $tw * $U, $shY, $sx + $tw * $U, $shY, $ox + (10 + 2.5 * $y) * $U, $hipY + 12 * $U, $ox - (12 + 0.5 * $y) * $U, $hipY + 12 * $U], $coat);
-    if ($y > 0.5) $poly([$ox - 0.6 * $U, $hipY - 4 * $U, $ox + 0.6 * $U, $hipY - 4 * $U, $ox + 0.6 * $U, $hipY + 12 * $U, $ox - 0.6 * $U, $hipY + 12 * $U], $coatD);   // the vent
+    if ($look === 6) {                                                                // Santa's round, belted, and trimmed with white
+        imagefilledellipse($L, (int) ($ox - 3 * $U * $c), (int) ($hipY - 11 * $U), (int) ((31 + 2 * $y) * $U), (int) (38 * $U), $coat);
+        imagefilledrectangle($L, (int) ($ox - (18 - 1.5 * $y) * $U), (int) ($hipY - 10 * $U), (int) ($ox + (12 + 4.5 * $y) * $U), (int) ($hipY - 6 * $U), 0x1A1412);
+        if ($c > 0.4) imagefilledrectangle($L, (int) ($ox - 17 * $U), (int) ($hipY - 11 * $U), (int) ($ox - 12 * $U), (int) ($hipY - 5 * $U), 0xF2C84B);
+    }
+    if ($look === 6 || $look === 7) imagefilledrectangle($L, (int) ($ox - (13 + 0.5 * $y) * $U), (int) ($hipY + 8.5 * $U), (int) ($ox + (11 + 2.5 * $y) * $U), (int) ($hipY + 13 * $U), 0xF7F3EA);
+    if ($y > 0.5 && $look < 6) $poly([$ox - 0.6 * $U, $hipY - 4 * $U, $ox + 0.6 * $U, $hipY - 4 * $U, $ox + 0.6 * $U, $hipY + 12 * $U, $ox - 0.6 * $U, $hipY + 12 * $U], $coatD);   // the vent
     $ls = [$sx - $sh * $U, $shY + 3 * $U];                                            // the left arm, the near one side-on
     $limb($ls[0], $ls[1], $ls[0] + 30 * $U * sin($b) * $c - 2 * $U * $y, $ls[1] + 30 * $U * cos($b), 6.5 * $U, $coat);
     if ($y > 0.4) $right();
     imagefilledellipse($L, (int) ($sx - 1 * $U * $c), (int) ($shY - 1 * $U), (int) ((15 + 2 * $y) * $U), (int) (7 * $U), $scarf);
-    if ($c > 0.15) {                                                                  // its tail, flying back, gone round behind as she turns
+    if ($c > 0.15 && $look !== 6 && $look !== 7) {                                    // its tail, flying back, gone round behind as she turns
         $fl = 2 * sin(2 * $phase) * $stride;
         $poly([$sx + 4 * $U * $c, $shY - 2 * $U, $sx + 15 * $U * $c, $shY + (4 + $fl) * $U, $sx + 13 * $U * $c, $shY + 8 * $U, $sx + 3 * $U * $c, $shY + 3 * $U], $scarf);
     }
@@ -4494,7 +4521,15 @@ function ig_mqd_person($face, $phase, $h, $stride = 1.0, $reach = 0.0, $hand = [
     if ($c > 0.5) imagefilledellipse($L, (int) ($hx - 7 * $U), (int) ($hy + 1 * $U), (int) (3 * $U), (int) (3 * $U), $skin);   // the nose
     if ($y > 0.55) foreach ([-1, 1] as $s) imagefilledellipse($L, (int) ($hx + $s * 7 * $U), (int) ($hy + 1 * $U), (int) (2.5 * $U), (int) (4 * $U), $skin);   // ears
     imagefilledarc($L, (int) $hx, (int) ($hy - 1 * $U), (int) (15.5 * $U), (int) (16 * $U), 180, 360, $cap, IMG_ARC_PIE);
-    if ($look === 0) imagefilledrectangle($L, (int) ($hx - 7.8 * $U), (int) ($hy - 2 * $U), (int) ($hx + 7.8 * $U), (int) ($hy + 0.5 * $U), $cap);
+    if ($look === 0 || $look === 2) imagefilledrectangle($L, (int) ($hx - 7.8 * $U), (int) ($hy - 2 * $U), (int) ($hx + 7.8 * $U), (int) ($hy + 0.5 * $U), $cap);
+    elseif (in_array($look, [3, 5, 6, 8], true)) {                                             // a Santa hat, its tip flopping back; or a bobble
+        [$bx, $by] = $look !== 5 ? [$hx + (11 * $c + 3 * $y) * $U, $hy - (6 - 1.5 * sin(2 * $phase) * $stride) * $U] : [$hx + $U * $c, $hy - 10.5 * $U];
+        if ($look !== 5) $poly([$hx - 6 * $U, $hy - 6 * $U, $hx, $hy - 11 * $U, $hx + 6 * $U, $hy - 10 * $U, $bx + 1.5 * $U, $by - 1 * $U, $bx - 2 * $U, $by + 1 * $U, $hx + 5 * $U, $hy - 3 * $U], $cap);
+        imagefilledellipse($L, (int) $bx, (int) $by, (int) (5.5 * $U), (int) (5.5 * $U), $look === 8 ? 0xF2C84B : 0xF7F3EA);
+        imagefilledrectangle($L, (int) ($hx - 8 * $U), (int) ($hy - 3 * $U), (int) ($hx + 8 * $U), (int) ($hy + 0.5 * $U), [3 => 0xF7F3EA, 5 => 0x8E2B48, 6 => 0xF7F3EA, 8 => 0xC8262C][$look]);
+        if ($look === 6 && $c > 0.05) imagefilledellipse($L, (int) ($hx - 4.5 * $U * $c), (int) ($hy + 7.5 * $U), (int) (13 * $U * $c), (int) (15 * $U), 0xF7F3EA);   // the beard
+        if ($look === 8 && $c > 0.3) $poly([$hx + 1 * $U, $hy + 1 * $U, $hx + 9 * $U, $hy - 3 * $U, $hx + 3 * $U, $hy + 5 * $U], $skin);   // an ear
+    }
     else imagefilledellipse($L, (int) ($hx + 5 * $U * $c), (int) ($hy - (7 + 1.5 * $y) * $U), (int) ((8 + $y) * $U), (int) (8 * $U), $hair);   // the bun
     $w = intdiv($W, $k); $hh = intdiv($H, $k);
     $S = imagecreatetruecolor($w, $hh); imagesavealpha($S, true); imagealphablending($S, false);
@@ -4764,12 +4799,15 @@ function ig_mqd_overlay($im, $u, $top, $anim, $branch = [0, 0]) {
 function ig_build_list_page_marquee_chill(array $films, $date, $moreCount = 0, $anim = null) {
     $w = 1080; $h = 1350;
     $top = 250;
-    $u = $anim !== null ? ($anim['frame'] % $anim['frames']) / $anim['frames'] : IG_MQD_STILL;
+    $u = $anim !== null ? ($anim['frame'] % $anim['frames']) / $anim['frames'] : (ig_christmas($date) ? IG_XMAS_STILL : IG_MQD_STILL);
     $im = imagecreatetruecolor($w, $h);
     imagealphablending($im, true);
-    imagecopy($im, ig_mqd_backdrop($top), 0, 0, 0, 0, $w, $h);
-    ig_mqd_clouds($im, $u, $top);
-    ig_mqd_blade($im);
+    $xmas = ig_christmas($date);
+    [$back, $over] = $xmas ? ig_xmas_backdrop($top) : [ig_mqd_backdrop($top), null];
+    imagecopy($im, $back, 0, 0, 0, 0, $w, $h);
+    ig_mqd_clouds($im, $u, $top, $xmas);
+    if ($xmas) ig_xmas_santa($im, $u * IG_XMAS_LOOP);
+    if ($xmas) imagecopy($im, $over, 0, 0, 0, 0, $w, $h); else ig_mqd_blade($im);
     ig_mqd_cases($im, array_map(fn($f) => ig_hero_url($f['poster'] ?? null), array_slice($films, 0, 2)));
     ig_mqd_heading($im, $date);
     [$sx1, $sx2] = IG_MQD_X; $px1 = $sx1 + IG_MQD_BAND; $px2 = $sx2 - IG_MQD_BAND;
@@ -4819,7 +4857,7 @@ function ig_build_list_page_marquee_chill(array $films, $date, $moreCount = 0, $
         }
     }
     imagettftext($im, 22, 0, 80, IG_MQD_STREET + 30, ig_hex($im, '#3A3530'), IG_FONT_BODY, 'Full schedule at cinematx.net');
-    ig_mqd_overlay($im, $u, $top, $anim);
+    if ($xmas) ig_xmas_overlay($im, $u, $top, $anim); else ig_mqd_overlay($im, $u, $top, $anim);
     return $im;
 }
 
@@ -4831,10 +4869,12 @@ function ig_build_feature_page_marquee_chill(array $film, $date) {
     $top = 302;
     $im = imagecreatetruecolor($w, $h);
     imagealphablending($im, true);
-    imagecopy($im, ig_mqd_backdrop($top), 0, 0, 0, 0, $w, $h);
+    $xmas = ig_christmas($date);
+    [$back, $over] = $xmas ? ig_xmas_backdrop($top) : [ig_mqd_backdrop($top), null];
+    imagecopy($im, $back, 0, 0, 0, 0, $w, $h);
     $u = (crc32((string) $film['title']) % 997) / 997;
-    ig_mqd_clouds($im, $u, $top);
-    ig_mqd_blade($im);
+    ig_mqd_clouds($im, $u, $top, $xmas);
+    if ($xmas) imagecopy($im, $over, 0, 0, 0, 0, $w, $h); else ig_mqd_blade($im);
     ig_mqd_cases($im, [ig_hero_url($film['poster'] ?? null)]);
     ig_mqd_heading($im, $date, true);
     [$sx1, $sx2] = IG_MQD_X; $px1 = $sx1 + IG_MQD_BAND; $px2 = $sx2 - IG_MQD_BAND;
@@ -4854,14 +4894,14 @@ function ig_build_feature_page_marquee_chill(array $film, $date) {
     $y = $two ? 152 : 172;
     foreach ($fit['lines'] as $i => $line) {
         if ($i > 0) $y += $fit['lineHeight'];
-        imagettftext($im, $fit['size'], 0, 80, $y, ig_hex($im, '#15181D'), IG_FONT_MARQUEE_TITLE, $line);
+        imagettftext($im, $fit['size'], 0, 80, $y, ig_hex($im, $xmas ? '#F6F1E6' : '#15181D'), IG_FONT_MARQUEE_TITLE, $line);
         if ($i === count($fit['lines']) - 1) ig_format_tag_title($im, $film, 80, $y, $fit['size'], $line, IG_FONT_MARQUEE_TITLE, 'top');
     }
     $facts = array_values(array_filter([
         !empty($film['director']) ? 'Directed by ' . $film['director'] : '',
         $film['year'] ?? '', !empty($film['runtime']) ? round($film['runtime']) . ' min' : '', $film['genres'] ?? '',
     ], fn($v) => $v !== '' && $v !== null));
-    if ($facts) imagettftext($im, 22, 0, 80, min($top - 40, $y + 42), ig_hex($im, '#2C3742'), IG_FONT_BODY, ig_fit_text(implode('   ·   ', $facts), IG_FONT_BODY, 22, 816));
+    if ($facts) imagettftext($im, 22, 0, 80, min($top - 40, $y + 42), ig_hex($im, $xmas ? '#C9D4EE' : '#2C3742'), IG_FONT_BODY, ig_fit_text(implode('   ·   ', $facts), IG_FONT_BODY, 22, 816));
 
     // on the board: the synopsis along the foot, the poster and the times above it
     $margin = $px1 + 30; $right = $px2 - 30; $inner = $right - $margin;
@@ -4897,8 +4937,587 @@ function ig_build_feature_page_marquee_chill(array $film, $date) {
         foreach ($syn as $i => $line) imagettftext($im, $synSize, 0, $margin, $synFirst + $i * $synStep, $ink, IG_FONT_BODY, $line);
     }
     imagettftext($im, 22, 0, 80, IG_MQD_STREET + 30, ig_hex($im, '#3A3530'), IG_FONT_BODY, 'Full schedule at cinematx.net');
-    ig_mqd_overlay($im, $u, $top, null, [150, -70]);                                   // the branch further up into the corner, clear of the title
+    if ($xmas) ig_xmas_overlay($im, $u, $top, null);
+    else ig_mqd_overlay($im, $u, $top, null, [150, -70]);                                   // the branch further up into the corner, clear of the title
     return $im;
+}
+
+// ── Christmas night on the marquee's street ──────────────────────────────────
+// December 25 only (see ig_christmas()): the same street after dark, with snow coming down. A hazy moon
+// behind the clouds, the board and the lobby lighting the snow in front of the theatre, the frames'
+// bulbs in red, green, gold and blue, a lit garland along the canopy, a car going home with a tree on
+// its roof, and a grackle on top of the sign that puts up with the snow until it has to shake it off.
+// The wind is December's other Fridays'; the loop is its own, 50s: Santa and a couple, then as he goes
+// out of sight a family, the car with the tree, and one last party before it comes round again.
+const IG_XMAS_LOOP    = 50;                         // seconds (its frames must divide by 60, for the bulbs' chase, and by 20, for the spindrift)
+const IG_XMAS_COLOURS = [0xE8402F, 0x37B25C, 0xF7B733, 0x3F7FEA];
+const IG_XMAS_STILL   = 0.32;                       // where in the loop the still is: Santa crossing the moon
+const IG_XMAS_CARS    = [[6.0, 370, 'sedan'], [30.8, 390, 'wagon']];   // as IG_MQD_CARS
+const IG_XMAS_MOON    = [968, 100, 68];             // x, y, radius
+const IG_XMAS_BIRD    = [984, 147];                 // the grackle's feet, in the snow on top of the blade
+const IG_XMAS_SHAKES  = [21.2, 39.6];               // when it shakes itself (s)
+const IG_XMAS_BRANCH  = [110, -58];                 // the branch, moved up out of the grackle's way
+function ig_christmas($date) {
+    return date('m-d', $date) === '12-25';
+}
+
+// A round, soft-edged light: $rgb at full strength out to $core px, then fading away to nothing at $r.
+// $a (0..1) is how strong. Cached.
+function ig_xmas_glow($rgb, $r, $core, $a, $pow = 2.0) {
+    static $cache = [];
+    $key = "$rgb:$r:$core:$a:$pow";
+    if (isset($cache[$key])) return $cache[$key];
+    $n = 2 * (int) ceil($r) + 1; $c = intdiv($n, 2);
+    $s = imagecreatetruecolor($n, $n); imagesavealpha($s, true); imagealphablending($s, false);
+    for ($y = 0; $y < $n; $y++) for ($x = 0; $x < $n; $x++) {
+        $d = hypot($x - $c, $y - $c);
+        $v = $d <= $core ? 1.0 : ($d >= $r ? 0.0 : pow(1 - ($d - $core) / max(0.001, $r - $core), $pow));
+        imagesetpixel($s, $x, $y, (int) round(127 * (1 - $a * $v)) << 24 | $rgb);
+    }
+    return $cache[$key] = $s;
+}
+function ig_xmas_put($im, $spr, $x, $y) {
+    $n = imagesx($spr); $m = imagesy($spr);
+    imagecopy($im, $spr, (int) round($x - $n / 2), (int) round($y - $m / 2), 0, 0, $n, $m);
+}
+
+// Snow lying along a ledge from $x1 to $x2 whose top is at $y, up to $h deep, onto the see-through layer
+// $L: an uneven top, rounded off at the ends that show, and a lip that hangs a little over the edge.
+function ig_xmas_ledge($L, $x1, $x2, $y, $h, $seed, $roundL = true, $roundR = true) {
+    imagealphablending($L, true);
+    for ($x = $x1; $x <= $x2; $x++) {
+        $n = 0.5 + 0.22 * sin($x / 41 + $seed) + 0.17 * sin($x / 19 + 2.3 * $seed) + 0.11 * sin($x / 8.3 + 4.1 * $seed);
+        $hh = $h * (0.62 + 0.38 * $n);
+        $r = min(16, ($x2 - $x1) / 2);
+        foreach ([[$roundL, $x - $x1], [$roundR, $x2 - $x]] as [$on, $d]) if ($on && $d < $r) $hh *= sqrt(max(0.0, 1 - pow(1 - $d / $r, 2)));
+        $lip = max(0.0, 3.2 * (0.5 + 0.5 * sin($x / 13 + 1.7 * $seed)) * (0.5 + 0.5 * sin($x / 31 + $seed)));
+        $yt = $y - $hh; $yb = $y + $lip; $y0 = (int) floor($yt);
+        for ($yy = $y0; $yy <= (int) ceil($yb); $yy++) {
+            $cover = max(0.0, min(1.0, $yy + 1 - $yt)) * max(0.0, min(1.0, $yb - $yy + 0.5));
+            if ($cover <= 0.02) continue;
+            $t = max(0.0, min(1.0, ($yy - $yt) / max(4.0, $hh + $lip)));
+            $c = (int) round(0xF0 - 0x4E * $t) << 16 | (int) round(0xF4 - 0x40 * $t) << 8 | (int) round(0xFD - 0x20 * $t);
+            imagesetpixel($L, $x, $yy, (int) round(127 * (1 - $cover)) << 24 | $c);
+        }
+    }
+}
+
+// Everything that doesn't move. Returns [the street at night with its sky and moon, the see-through
+// layer that goes over the clouds: the blade and all the snow lying on things]. Cached per $top.
+function ig_xmas_backdrop($top) {
+    static $cache = [];
+    if (isset($cache[$top])) return $cache[$top];
+    $w = 1080; $h = 1350; $hz = $top - 24; $st = IG_MQD_STREET;
+    [$sx1, $sx2] = IG_MQD_X; $sy2 = IG_MQD_BOTTOM; $b = IG_MQD_BAND; $cv = $sy2 + 8; $sf = $cv + 35;
+    [$bx1, $by1, $bx2, $by2] = IG_MQD_BLADE;
+    $im = imagecreatetruecolor($w, $h); imagealphablending($im, true);
+    imagecopy($im, ig_mqd_backdrop($top), 0, 0, 0, 0, $w, $h);
+    ig_mqd_blade($im);
+
+    // night falls on the street: each thing by the light that reaches it
+    $away = fn($x, $y, $x1, $y1, $x2, $y2) => hypot(max($x1 - $x, 0, $x - $x2), max($y1 - $y, 0, $y - $y2));
+    for ($y = min($hz, $by1); $y < $st; $y++) for ($x = 0; $x < $w; $x++) {
+        $inBlade = $x >= $bx1 && $x <= $bx2 && $y >= $by1 && $y <= $by2;
+        if ($y < $hz && !$inBlade) continue;
+        $c = imagecolorat($im, $x, $y); $r = $c >> 16 & 255; $g = $c >> 8 & 255; $bl = $c & 255;
+        if ($inBlade) {
+            $in = $x >= $bx1 + $b && $x <= $bx2 - $b && $y >= $by1 + $b && $y <= $by2 - $b;
+            [$lr, $lg, $lb] = $in ? [1.0, 0.98, 0.94] : [0.78, 0.70, 0.72];
+        } elseif ($x >= $sx1 && $x <= $sx2 && $y >= $top && $y <= $sy2) {
+            if ($x >= $sx1 + $b && $x <= $sx2 - $b && $y >= $top + $b && $y <= $sy2 - $b) continue;   // the board, lit from behind
+            [$lr, $lg, $lb] = [0.78, 0.70, 0.72];
+        } elseif ($y < $hz + 18) [$lr, $lg, $lb] = [0.34, 0.37, 0.52];                    // the cornice
+        elseif ($y >= $cv && $y < $sf) [$lr, $lg, $lb] = [0.90, 0.84, 0.80];              // the canopy
+        elseif ($y >= $sf && $x >= 200 && $x <= 880) [$lr, $lg, $lb] = [0.97, 0.93, 0.88];   // the entrance
+        else {
+            $q = 0;
+            foreach (IG_MQD_CASES as [$cx1, $cx2]) if ($x >= $cx1 && $x <= $cx2 && $y >= $sf + 12 && $y <= $st - 12) $q = 1;
+            if ($q) [$lr, $lg, $lb] = [0.95, 0.92, 0.88];
+            else {
+                $d = min($away($x, $y, $sx1, $top, $sx2, $sy2), $away($x, $y, $bx1, $by1, $bx2, $by2), $y >= $sf ? $away($x, $y, 200, $sf, 880, $st) * 0.6 : 999);
+                $k = 0.62 * exp(-$d / 42);
+                [$lr, $lg, $lb] = [0.24 + $k, 0.27 + 0.72 * $k, 0.44 + 0.42 * $k];
+            }
+        }
+        imagesetpixel($im, $x, $y, min(255, (int) ($r * $lr)) << 16 | min(255, (int) ($g * $lg)) << 8 | min(255, (int) ($bl * $lb)));
+    }
+
+    for ($x = 34; $x < $w - 20; $x += 32) {                                           // the canopy's own bulbs, on
+        ig_xmas_put($im, ig_xmas_glow(0xFFC75A, 17, 4, 0.62), $x, $cv + 17);
+        ig_xmas_put($im, ig_xmas_glow(0xFFF0C4, 5, 3.5, 1.0, 1.0), $x, $cv + 17);
+    }
+
+    // lift the blade off onto the layer that goes over the clouds
+    $L = imagecreatetruecolor($w, $h); imagesavealpha($L, true); imagealphablending($L, false);
+    imagefill($L, 0, 0, imagecolorallocatealpha($L, 0, 0, 0, 127));
+    imagecopy($L, $im, $bx1, $by1, $bx1, $by1, $bx2 - $bx1 + 1, $by2 - $by1 + 1);
+
+    // the sky: deep blue, a little of the town's light in it low down, and a moon behind the haze
+    [$mx, $my, $mr] = IG_XMAS_MOON;
+    for ($y = 0; $y < $hz; $y++) {
+        $t = $y / $hz;
+        imageline($im, 0, $y, $w, $y, (int) round(0x0E + 0x26 * $t) << 16 | (int) round(0x17 + 0x29 * $t) << 8 | (int) round(0x33 + 0x33 * $t));
+    }
+    ig_xmas_put($im, ig_xmas_glow(0xB9C6EA, 210, $mr - 6, 0.42, 2.4), $mx, $my);
+    ig_xmas_put($im, ig_xmas_glow(0xF1EBD6, $mr, $mr - 2, 0.97, 1.0), $mx, $my);
+    foreach ([[-24, -20, 15], [16, 12, 19], [-10, 28, 10], [28, -26, 9], [-36, 10, 8]] as [$dx, $dy, $r]) ig_xmas_put($im, ig_xmas_glow(0xD5CFBE, $r, $r - 4, 0.55, 1.0), $mx + $dx, $my + $dy);
+
+    // the sidewalk under snow, blue in the dark and warm where the doors and the ticket window light it
+    for ($y = $st; $y < $h; $y++) {
+        $v = ($y - $st) / ($h - $st);
+        for ($x = 0; $x < $w; $x++) {
+            $k = 0.0;
+            foreach ([[262, 88, 0.62], [364, 88, 0.62], [540, 92, 0.75], [712, 88, 0.62], [812, 88, 0.62], [103, 62, 0.4], [977, 62, 0.4]] as [$cx, $wd, $a]) $k += $a * exp(-pow(($x - $cx) / ($wd * (1 + 0.5 * $v)), 2));
+            $k = min(1.0, 0.12 + $k) * (1 - 0.45 * $v) + 0.035 * sin($x / 23 + 0.4 * $y) * sin($x / 57 - 0.21 * $y);
+            $k = max(0.0, min(1.0, $k));
+            imagesetpixel($im, $x, $y, (int) (0x62 + (0xFB - 0x62) * $k) << 16 | (int) (0x74 + (0xE6 - 0x74) * $k) << 8 | (int) (0xA6 + (0xC4 - 0xA6) * $k));
+        }
+    }
+    for ($i = 0; $i < 4; $i++) imageline($im, 200, $st + $i, 880, $st + $i, (78 + 12 * $i) << 24 | 0x2A1D2A);   // the building's foot
+    imagefilledrectangle($im, 0, $h - 8, $w, $h, 70 << 24 | 0x1C2748);                 // the edge of the curb, and the road
+    foreach ([214, 662] as $px) foreach ([0, 1] as $d) ig_mqd_door($im, $px + 102 * $d, $d === 0);   // the doors, exactly as ig_xmas_party() draws them, so nothing shifts when it does
+
+    // and the snow lying on things
+    ig_xmas_ledge($L, 0, $bx1 - 2, $hz + 3, 15, 1.0, false, true);
+    ig_xmas_ledge($L, $bx2 + 2, $w - 1, $hz + 3, 15, 2.0, true, false);
+    ig_xmas_ledge($L, $sx1 - 1, $sx2 + 1, $top + 2, 8, 3.0);
+    ig_xmas_ledge($L, $bx1 - 3, $bx2 + 3, $by1 + 3, 18, 4.4);
+    ig_xmas_ledge($L, 11, $w - 12, $cv + 2, 9, 5.0);
+    ig_xmas_ledge($im, 0, 196, $st + 5, 15, 6.0, false, true);                         // drifted up against the wall
+    ig_xmas_ledge($im, 884, $w - 1, $st + 5, 15, 7.2, true, false);
+    return $cache[$top] = [$im, $L];
+}
+
+// The coloured bulbs round a frame, $n of them (a multiple of 20, so the colours and the chase both
+// join up): all of them lit, one in five at full strength, stepping round once a second.
+function ig_xmas_bulbs($im, $x1, $y1, $x2, $y2, $n, $f) {
+    $tw = $x2 - $x1; $sd = $y2 - $y1; $per = 2 * ($tw + $sd); $step = intdiv($f, 12) % 5;
+    foreach ([0, 1] as $pass) for ($i = 0; $i < $n; $i++) {
+        $d = $i * $per / $n;
+        if ($d < $tw) [$x, $y] = [$x1 + $d, $y1];
+        elseif ($d < $tw + $sd) [$x, $y] = [$x2, $y1 + $d - $tw];
+        elseif ($d < 2 * $tw + $sd) [$x, $y] = [$x2 - ($d - $tw - $sd), $y2];
+        else [$x, $y] = [$x1, $y2 - ($d - 2 * $tw - $sd)];
+        $c = IG_XMAS_COLOURS[$i % 4]; $on = $i % 5 === $step;
+        if ($pass === 0) ig_xmas_put($im, ig_xmas_glow($c, $on ? 27 : 18, 4, $on ? 0.80 : 0.42), $x, $y);
+        else {
+            ig_xmas_put($im, ig_xmas_glow($c, $on ? 7.5 : 6.5, $on ? 6 : 5, 1.0, 1.0), $x, $y);
+            ig_xmas_put($im, ig_xmas_glow(0xFFF8E8, $on ? 5 : 3, $on ? 1.5 : 0.5, $on ? 0.95 : 0.55, 1.2), $x - ($on ? 0 : 1), $y - ($on ? 0 : 1));
+        }
+    }
+}
+
+// The garland hung in swags from the canopy's edge, over the doors, with little lights in it that come
+// and go. $f of $T, each light a whole number of times a loop.
+function ig_xmas_garland($im, $f, $T) {
+    static $G = null;
+    $y0 = IG_MQD_BOTTOM + 44; $n = 9; $x1 = 16; $span = (1064 - $x1) / $n; $sag = 15;
+    $at = function ($d) use ($x1, $span, $sag, $y0) { $q = fmod($d, 1.0); return [$x1 + $d * $span, $y0 + $sag * 4 * $q * (1 - $q)]; };
+    if ($G === null) {
+        $k = 3; $H = 44;
+        $B = imagecreatetruecolor(1080 * $k, $H * $k); imagesavealpha($B, true); imagealphablending($B, false);
+        imagefill($B, 0, 0, imagecolorallocatealpha($B, 0, 0, 0, 127)); imagealphablending($B, true);
+        for ($i = 0; $i < 2600; $i++) {
+            [$x, $y] = $at($n * ig_rain_hash($i, 811) * 0.99999);
+            $a = 2 * M_PI * ig_rain_hash($i, 812); $l = 4 + 4.5 * ig_rain_hash($i, 813);
+            imagesetthickness($B, 4);
+            imageline($B, (int) ($x * $k), (int) (($y - $y0 + 12) * $k), (int) (($x + $l * cos($a)) * $k), (int) (($y - $y0 + 12 + 0.8 * $l * sin($a)) * $k), [0x173A24, 0x1F4C2E, 0x2A6039, 0x0F2A1A][$i % 4]);
+        }
+        $G = imagecreatetruecolor(1080, $H); imagesavealpha($G, true); imagealphablending($G, false);
+        imagecopyresampled($G, $B, 0, 0, 0, 0, 1080, $H, 1080 * $k, $H * $k);
+        imagedestroy($B);
+    }
+    imagecopy($im, $G, 0, $y0 - 12, 0, 0, 1080, 44);
+    for ($i = 0; $i < $n * 6; $i++) {
+        [$x, $y] = $at(($i + 0.5) / 6);
+        $tw = 0.5 + 0.5 * sin(2 * M_PI * ((14 + $i % 5) * $f / $T + ig_rain_hash($i, 814)));
+        $c = IG_XMAS_COLOURS[(3 * $i + 1) % 4]; $lv = (int) round(3 * $tw);
+        $y += 3 * sin(2.1 * $i);
+        ig_xmas_put($im, ig_xmas_glow($c, 11, 1, 0.30 + 0.15 * $lv), $x, $y);
+        ig_xmas_put($im, ig_xmas_glow($c, 3.4, 2, 1.0, 1.0), $x, $y);
+        if ($lv > 1) ig_xmas_put($im, ig_xmas_glow(0xFFF8E8, 2.4, 0.4, 0.9, 1.0), $x, $y);
+    }
+}
+
+// How far the wind has carried things by frame $f, 0..1 over the loop: a drift always, most of it in the gusts.
+function ig_xmas_blown($f, $T) {
+    static $cum = [];
+    if (!isset($cum[$T])) { $c = [0.0]; for ($i = 0; $i < $T; $i++) $c[] = $c[$i] + 0.10 + ig_marquee_gust($i, $T); $cum[$T] = $c; }
+    return $cum[$T][$f % $T] / $cum[$T][$T];
+}
+
+// The snow. Every flake falls down the card a whole number of times a loop, and is carried across it a
+// whole number of times, so it closes; the nearer it is, the bigger, faster and softer. Against the lit
+// board a flake is a grey speck, with the light behind it.
+function ig_xmas_snow($im, $f, $T, $top) {
+    $s = ig_xmas_blown($f, $T); $b = IG_MQD_BAND; [$sx1, $sx2] = IG_MQD_X;
+    $W = 1120; $H = 1380;
+    foreach ([[190, 3, 2, 1.9, 0.75, 821], [110, 5, 3, 2.9, 0.88, 831], [34, 8, 5, 6.0, 0.72, 841]] as $l => [$n, $trips, $across, $r, $a, $salt]) {
+        for ($i = 0; $i < $n; $i++) {
+            $h = fn($j) => ig_rain_hash($i * 5 + $j, $salt);
+            $u = $f / $T; $ph = 2 * M_PI * $h(2);
+            $x = fmod($h(0) * $W + $across * $W * $s + (6 + 5 * $l) * (1 + sin(2 * M_PI * (9 + $i % 7) * $u + $ph)), $W) - 20;
+            $y = fmod($h(1) * $H + ($trips + $i % 2) * $H * $u, $H) - 15;
+            $size = $r * (0.75 + 0.5 * $h(3)); $size = round($size * 2) / 2;
+            $board = $x > $sx1 + $b && $x < $sx2 - $b && $y > $top + $b && $y < IG_MQD_BOTTOM - $b;
+            if ($board) ig_xmas_put($im, ig_xmas_glow(0x9DAAC6, $size, $size * 0.35, 0.62 * $a, 1.0), $x, $y);
+            else ig_xmas_put($im, ig_xmas_glow(0xF4F7FF, $size, $size * ($l === 2 ? 0.15 : 0.4), $a, 1.0), $x, $y);
+        }
+    }
+}
+
+// Loose snow blown off the ledges and along the sidewalk while a gust is up.
+function ig_xmas_spindrift($im, $f, $T, $top) {
+    $g = ig_marquee_gust($f, $T);
+    if ($g < 0.08) return;
+    $P = 20;                                                                          // each speck's life in frames: a whole number of them in the loop
+    foreach ([[0, 900, $top - 34, 60, 1.0], [914, 1042, 144, 16, 1.0], [14, 1066, 1106, 34, 0.7], [-60, 1080, 1322, 80, 0.5]] as $k => [$x1, $x2, $y0, $n, $drop]) {
+        for ($i = 0; $i < $n; $i++) {
+            $q = $f + (int) floor($P * ig_rain_hash($i, 851 + $k)); $life = $q % $P; $gen = intdiv($q, $P) % intdiv($T, $P);
+            $t = $life / $P;
+            $x = $x1 + ($x2 - $x1) * ig_rain_hash($gen * 131 + $i, 861 + $k) + (60 + 210 * $g) * $t;
+            $y = $y0 - 10 * $g * sin(M_PI * $t) * ig_rain_hash($i, 871) + 26 * $drop * $t * $t;
+            $a = round($g * (1 - $t) * 8) / 10;
+            if ($a > 0.05) ig_xmas_put($im, ig_xmas_glow(0xEAF0FF, 1.5 + 1.0 * ($i % 3), 0.6, min(1.0, $a), 1.0), $x, $y);
+        }
+    }
+}
+
+// Footprints: where the walkers have been along the sidewalk, each print there from the moment the foot
+// comes down and filling in with snow afterwards.
+function ig_xmas_prints($im, $sec, $len) {
+    $from = 1130; $stand = 712; $v = 72; $slow = 60;                                  // as in ig_mqd_walker()
+    $Tb = 2 * $slow / $v; $tA = ($from - $stand - $slow) / $v;
+    foreach (IG_XMAS_PARTIES as [$start, $mirror, $people]) foreach ($people as $p => [$look, $h, $gap, $lane]) {
+        $w = $h / 112;
+        for ($i = 0, $x = $from - 30 - 7 * $p; $x >= $stand - 4; $x -= 20 * $w, $i++) {   // $x is where the first of them would be
+            $left = $stand + $slow - $x;                                              // how far into the slowing-down
+            $t = $left <= 0 ? ($from - $x) / $v : $tA + $Tb * (1 - sqrt(max(0.0, 1 - $left / $slow)));
+            $age = fmod($sec - $start - $t - 0.25 + 2 * $len, $len);                         // (the last party's are still filling in as the loop comes round)
+            if ($age > 20) continue;
+            $a = 0.55 * min(1.0, 2 * (1 - $age / 20));
+            $px = $x + $gap + ($p > 0 && $left > 0 ? 25 * $left / $slow : 0); if ($mirror) $px = 1074 - $px; $y = 1298 + $lane + 3 * ($i % 2);
+            imagefilledellipse($im, (int) $px, $y, (int) round(11 * $w), 3, (int) round(127 * (1 - $a)) << 24 | 0x3B4878);
+            imageline($im, (int) ($px - 5 * $w), $y + 2, (int) ($px + 5 * $w), $y + 2, (int) round(127 * (1 - 0.5 * $a)) << 24 | 0xFFFFFF);
+        }
+    }
+}
+
+// A Christmas tree lying on a car roof, $len long, its trunk to the right, tied down twice. Cached.
+function ig_xmas_roof_tree($len) {
+    static $S = null;
+    if ($S) return $S;
+    $k = 3; $H = 62; $W = $len + 20;
+    $B = imagecreatetruecolor($W * $k, $H * $k); imagesavealpha($B, true); imagealphablending($B, false);
+    imagefill($B, 0, 0, imagecolorallocatealpha($B, 0, 0, 0, 127)); imagealphablending($B, true);
+    $mid = 34;
+    imagefilledrectangle($B, ($len - 14) * $k, ($mid - 1) * $k, ($len + 10) * $k, ($mid + 6) * $k, 0x5A3E28);
+    imagefilledellipse($B, ($len + 10) * $k, (int) (($mid + 2.5) * $k), 5 * $k, 8 * $k, 0xC79C6A);
+    imagesetthickness($B, 2 * $k);
+    for ($i = 0; $i < 900; $i++) {                                                    // the boughs, swept back towards the tip
+        $q = $i / 900; $x = $len - 8 - ($len - 16) * (1 - $q);                        // from the tip to the butt
+        $half = 3 + 21 * pow($q, 0.75);
+        $v = 2 * ig_rain_hash($i, 881) - 1; $l = 7 + 9 * $q;
+        $y = $mid + $v * $half * ($v > 0 ? 0.72 : 1);
+        $col = [0x16381F, 0x1F4A2A, 0x2A5F37, 0x122E1A][$i % 4];
+        imageline($B, (int) ($x * $k), (int) ($y * $k), (int) (($x - $l) * $k), (int) (($y + 5 * $v) * $k), $col);
+        if ($v < -0.72 && $i % 2 === 0) imageline($B, (int) (($x - 2) * $k), (int) (($y - 1.5) * $k), (int) (($x - 0.7 * $l) * $k), (int) (($y + 3.5 * $v - 1) * $k), 0xC9D6EE);   // snow on top
+    }
+    imagesetthickness($B, (int) (1.4 * $k));
+    foreach ([0.45, 0.8] as $q) {
+        $x = $len * $q; $half = 5 + 21 * pow($q, 0.75);
+        imagearc($B, (int) ($x * $k), $mid * $k, 9 * $k, (int) (2 * $half * $k), 90, 270, 0xD9CBA6);
+    }
+    $S = imagecreatetruecolor($W, $H); imagesavealpha($S, true); imagealphablending($S, false);
+    imagecopyresampled($S, $B, 0, 0, 0, 0, $W, $H, $W * $k, $H * $k);
+    imagedestroy($B);
+    return $S;
+}
+
+// One of the night's cars (IG_XMAS_CARS): darkened, its lamps lit, the beam ahead of it in the
+// snow, powder thrown up behind the wheels, snow on its roof; the wagon has a tree up there instead.
+function ig_xmas_car($im, $sec, $car) {
+    [$start, $L, $model] = $car; $v = IG_MQD_CAR_SPEED; $road = IG_MQD_ROAD;
+    for ($e = $start + 0.05; $e < $start + (1080 + $L) / $v; $e += 0.05) {            // the powder, left where it was thrown
+        $age = $sec - $e;
+        if ($age < 0 || $age > 0.8) continue;
+        $q = $age / 0.8; $j = (int) round($e * 20);
+        $px = -$L + $v * ($e - $start) + 40 + 50 * $q * ig_rain_hash($j, 891); $py = $road - 12 - 34 * ig_rain_hash($j, 892) * sin(M_PI * min(1.0, 0.25 + 0.75 * $q));
+        ig_xmas_put($im, ig_xmas_glow(0xDCE5FA, 9 + (int) (13 * $q), 1, round(0.5 * (1 - $q), 1), 1.4), $px, $py);
+    }
+    static $beam = null;
+    if (!$beam) {                                                                     // the headlights' beam, widening and fading
+        $beam = imagecreatetruecolor(330, 110); imagesavealpha($beam, true); imagealphablending($beam, false);
+        for ($y = 0; $y < 110; $y++) for ($x = 0; $x < 330; $x++) {
+            $q = $x / 330; $hw = 7 + 44 * $q; $d = abs($y - 48 - 16 * $q) / $hw;
+            $a = $d >= 1 ? 0.0 : 0.52 * pow(1 - $q, 1.5) * (1 - $d * $d);
+            imagesetpixel($beam, $x, $y, (int) round(127 * (1 - $a)) << 24 | 0xFFEFC0);
+        }
+    }
+    $nose = -$L + $v * ($sec - $start) + $L;                                          // the beam comes in ahead of the car
+    $bob = (int) round(1.2 * sin(9 * $sec + $start));
+    if ($nose > -340 && $nose < 1080) imagecopy($im, $beam, (int) ($nose - 6), $road - 54 - 48 + $bob, 0, 0, 330, 110);
+    $x = ig_mqd_car_x($sec, $car);
+    if ($x === null) return;
+    $spr = ig_mqd_car_sprite(($x + $L) / (0.074 * 370), $L, $model);
+    $sw = imagesx($spr); $sh = imagesy($spr);
+    for ($yy = 0; $yy < $sh; $yy++) for ($xx = 0; $xx < $sw; $xx++) {
+        $c = imagecolorat($spr, $xx, $yy); $a = $c >> 24 & 127;
+        if ($a === 127) continue;
+        $t = 0.62 - 0.16 * $yy / $sh;                                                 // the marquee's light on its upper half
+        imagesetpixel($spr, $xx, $yy, $a << 24 | (int) (($c >> 16 & 255) * $t) << 16 | (int) (($c >> 8 & 255) * $t * 0.98) << 8 | (int) (($c & 255) * min(1.0, $t * 1.22)));
+    }
+    $oy = $road - (IG_MQD_CAR_H + 2) + $bob;
+    imagefilledellipse($im, (int) ($x + $L / 2), $road + 2, $L + 20, 16, 60 << 24);
+    if ($model === 'wagon') { $tr = ig_xmas_roof_tree(250); imagecopy($im, $tr, (int) round($x + 0.02 * $L - 14), $oy + 7 - 53, 0, 0, imagesx($tr), imagesy($tr)); }
+    imagecopy($im, $spr, (int) round($x) - 4, $oy, 0, 0, $sw, $sh);
+    if ($model !== 'wagon') {
+        static $cap = null;
+        if (!$cap) { $cap = imagecreatetruecolor(130, 20); imagesavealpha($cap, true); imagealphablending($cap, false); imagefill($cap, 0, 0, imagecolorallocatealpha($cap, 0, 0, 0, 127)); ig_xmas_ledge($cap, 4, 124, 14, 9, 3.3); }
+        imagecopy($im, $cap, (int) round($x + 0.345 * $L), $oy - 5, 0, 0, 130, 20);
+    }
+    ig_xmas_put($im, ig_xmas_glow(0xFFF3CE, 30, 4, 0.95, 2.2), $x + 0.985 * $L, $oy + 75);
+    ig_xmas_put($im, ig_xmas_glow(0xFF3B2E, 26, 3, 0.85, 2.0), $x + 0.006 * $L, $oy + 76);
+}
+
+// The grackle on top of the sign. Snow gathers on its back until it shakes itself (IG_XMAS_SHAKES) and
+// the snow flies off; it hunches when the wind gets up, flicks its tail, looks about, and hops round to
+// watch the car with the tree go by.
+function ig_xmas_grackle($im, $f, $T) {
+    [$bx, $by] = IG_XMAS_BIRD; $s = 0.98; $sec = $f / IG_ANIM_FPS; $len = $T / IG_ANIM_FPS;
+    $pulse = fn($at, $d) => $sec > $at && $sec < $at + $d ? sin(M_PI * ($sec - $at) / $d) : 0.0;
+    $since = $len; foreach (IG_XMAS_SHAKES as $at) $since = min($since, fmod($sec - $at + $len, $len));
+    $shake = $since < 1.0 ? sin(M_PI * $since) : 0.0;
+    $wag = $shake * [0, 1, -1][$f % 3];
+    $lying = $since < 0.5 ? 1 - $since / 0.5 : min(1.0, max(0.0, $since - 1.5) / 17); // how much snow is on it
+    if ($since < 0.5) $lying = max(0.0, $lying);
+    $turns = [16.6, 19.5, 31.6, 38.3]; $face = 1;                         // round to watch Santa go, and the car with the tree, and then: was that...?
+    foreach ($turns as $at) if ($sec >= $at + 0.2) $face = -$face;
+    $face = -$face;
+    $hop = 0.0; foreach ($turns as $at) $hop += $pulse($at, 0.4);
+    $gust = ig_marquee_gust($f, $T);
+    $tilt = -0.05 - 0.10 * $gust + 0.20 * $wag; $y = $by - 16 * $hop;
+    $flick = 0.0; foreach ([1.4, 10.4, 13.0, 25.4, 29.6, 43.0, 47.2] as $at) $flick += $pulse($at, 0.45) + 0.7 * $pulse($at + 0.5, 0.35);
+    $bill = -0.10 * $gust + 0.26 * $pulse(9.0, 3.0) + 0.38 * $pulse(13.4, 3.2) + 0.36 * $pulse(17.0, 2.4) - 0.40 * $pulse(22.8, 2.4) + 0.42 * $pulse(26.6, 2.6) - 0.50 * $pulse(34.8, 3.3) + 0.34 * $pulse(44.6, 2.4) - 0.15 * $wag;
+    ig_paper_grackle($im, $bx, $y, $s, $face, ['tilt' => $tilt, 'bill' => $bill, 'tail' => 0.10 - 0.36 * $flick - 0.30 * $hop + 0.30 * $wag, 'open' => 0.0]);
+    // the snow on its head and back
+    static $along = null;
+    if (!$along) {                                                                    // [x, y, size]: over the crown, then down the back, close enough to run together
+        $along = [[-27, -61.6, 2.6], [-24.5, -62.6, 3.2], [-22, -62.6, 3.2], [-19.5, -61.4, 2.6]];
+        $K = [[-13, -47.5], [-4, -45.5], [6, -40.5], [15, -34], [24, -27]];
+        for ($i = 0; $i <= 24; $i++) {
+            $q = $i / 24 * 4; $j = min(3, (int) floor($q)); $v = $q - $j;
+            $along[] = [$K[$j][0] + ($K[$j + 1][0] - $K[$j][0]) * $v, $K[$j][1] + ($K[$j + 1][1] - $K[$j][1]) * $v, 1.6 + 2.6 * sin(M_PI * ($i + 1.5) / 27) + 0.5 * sin(1.9 * $i)];
+        }
+    }
+    if ($lying > 0.05) foreach ($along as $i => [$px, $py, $r]) {
+        if ($i < 4) { $a = $bill; $dx = $px + 14; $dy = $py + 40; [$px, $py] = [-14 + $dx * cos($a) - $dy * sin($a), -40 + $dx * sin($a) + $dy * cos($a)]; }
+        $dx = $px; $dy = $py + 26; [$qx, $qy] = [$dx * cos($tilt) - $dy * sin($tilt), -26 + $dx * sin($tilt) + $dy * cos($tilt)];
+        $rr = round(4 * $r * $s * pow($lying, 0.6)) / 4;
+        if ($rr >= 1) ig_xmas_put($im, ig_xmas_glow(0xEEF3FD, $rr, $rr * 0.65, 1.0, 1.0), $bx + ($face < 0 ? $qx : -$qx) * $s, $y + $qy * $s);
+    }
+    // and where it goes
+    if ($since > 0.1 && $since < 1.7) for ($i = 0; $i < 34; $i++) {
+        $t = $since - 0.1 - 0.5 * ig_rain_hash($i, 901); if ($t < 0) continue;
+        $a = -M_PI * ig_rain_hash($i, 902); $v = 60 + 110 * ig_rain_hash($i, 903);
+        $px = $bx - 24 + 48 * ig_rain_hash($i, 904) + $v * cos($a) * $t; $py = $by - 48 + $v * sin($a) * $t + 170 * $t * $t;
+        $al = round(max(0.0, 1 - $t / 1.1), 1);
+        if ($al > 0) ig_xmas_put($im, ig_xmas_glow(0xF4F7FF, 2 + $i % 3, 1, $al, 1.0), $px, $py);
+    }
+}
+
+// Santa, a long way off, going right across the sky: in at the top left, a slow dip over the rooftops,
+// up past the moon and away to the right, eight reindeer in harness ahead of him, waving, a trail of
+// sparks behind. He goes behind the heading, the branch and the grackle, in front of the clouds.
+const IG_XMAS_SANTA = [4.0, 19.0, 0.42];            // when he comes in and when he's gone (s), and his size
+function ig_xmas_santa($im, $sec) {
+    [$t0, $t1, $z] = IG_XMAS_SANTA;
+    if ($sec < $t0 || $sec > $t1 + 2.4) return;
+    $x0 = -290 * $z; $v = (1080 + 60 * $z - $x0) / ($t1 - $t0); $sx = $x0 + $v * ($sec - $t0);   // the sleigh's middle
+    $py = fn($x) => 50 + 50 * exp(-pow(($x - 600) / 210, 2)) + 24 * exp(-pow(($x - 990) / 170, 2)) + 2 * sin($x / 45);   // the path: the ground under their feet, if there were any
+    for ($i = 0; $i < 420; $i++) {                                                    // the sparks, let go along the way, sinking and going out
+        $e = $t0 + ($t1 - $t0) * $i / 420; $age = $sec - $e; $life = 0.9 + 1.5 * ig_rain_hash($i, 911);
+        if ($age < 0 || $age > $life) continue;
+        $x = $x0 + $v * ($e - $t0) - 46 * $z; $q = $age / $life;
+        $y = $py($x) + $z * (3 - 26 * ig_rain_hash($i, 912)) + 4 * $age * $age;
+        $tw = 0.6 + 0.4 * sin(9 * $sec + 5 * $i);
+        ig_xmas_put($im, ig_xmas_glow($i % 3 ? 0xFFD98A : 0xFFFFFF, 1.8 + 0.8 * ($i % 3), 0.7, round((1 - $q) * $tw, 1), 1.2), $x + 5 * $age, $y);
+    }
+    if ($sec > $t1) return;
+    $k = 3; $W = 420; $H = 126; $ox = 66; $oy = 90;                                    // the sprite, the sleigh's middle at ($ox, $oy)
+    $L = imagecreatetruecolor($W * $k, $H * $k); imagesavealpha($L, true); imagealphablending($L, false);
+    imagefill($L, 0, 0, imagecolorallocatealpha($L, 0, 0, 0, 127)); imagealphablending($L, true);
+    $base = $py($sx); $ix = (int) floor($sx - $ox * $z); $iy = (int) floor($base - $oy * $z);
+    $fx = ($sx - $ox * $z - $ix) / $z; $fy = ($base - $oy * $z - $iy) / $z;            // the part of a pixel left over, so he glides
+    // a frame of reference riding the path $d px ahead of the sleigh, turned to its slope
+    $ride = function ($d, $up = 0.0) use ($py, $sx, $base, $k, $ox, $oy, $z, $fx, $fy) {
+        $x = $sx + $d * $z; $a = atan2($py($x + 4) - $py($x - 4), 8); $c = cos($a); $s = sin($a); $dy = ($py($x) - $base) / $z - $up;
+        return fn($px, $qy) => [(int) round(($ox + $fx + $d + $px * $c - $qy * $s) * $k), (int) round(($oy + $fy + $dy + $px * $s + $qy * $c) * $k)];
+    };
+    $poly = function ($at, $pts, $col, $smooth = false) use ($L) {
+        if ($smooth) $pts = ig_drivein_spline($pts, 6);
+        $o = []; foreach ($pts as [$x, $y]) { [$a, $b] = $at($x, $y); $o[] = $a; $o[] = $b; }
+        imagefilledpolygon($L, $o, $col);
+    };
+    $dot = function ($at, $x, $y, $w, $h, $col) use ($L, $k) { [$a, $b] = $at($x, $y); imagefilledellipse($L, $a, $b, (int) round($w * $k), (int) round($h * $k), $col); };
+    $limb = function ($at, $x1, $y1, $x2, $y2, $th, $col) use ($L, $k) {
+        [$a, $b] = $at($x1, $y1); [$c, $d] = $at($x2, $y2); $w = max(1, (int) round($th * $k));
+        imagesetthickness($L, $w); imageline($L, $a, $b, $c, $d, $col); imagesetthickness($L, 1);
+        imagefilledellipse($L, $a, $b, $w, $w, $col); imagefilledellipse($L, $c, $d, $w, $w, $col);
+    };
+    $deer = function ($d, $up, $ph, $far, $lead) use ($ride, $poly, $dot, $limb) {
+        $at = $ride($d, $up + 2 * sin($ph)); [$coat, $dark, $horn] = $far ? [0x6E4B33, 0x543824, 0xA58F6C] : [0x9A6B47, 0x6E4A30, 0xDCC79C];
+        foreach ([[-9, 0.0, 1], [8, 2.2, 1], [-12, 0.7, 0], [11, 2.9, 0]] as [$lx, $o, $behind]) {   // a gallop: the hind legs together, then the fore
+            $a = 0.85 * sin($ph + $o); $kx = $lx + 7 * sin($a); $ky = -14 + 7 * cos($a); $b = $a - 0.5 + 0.5 * cos($ph + $o);
+            $limb($at, $lx, -15, $kx, $ky, 3.0, $behind ? $dark : $coat); $limb($at, $kx, $ky, $kx + 8 * sin($b), $ky + 8 * cos($b), 1.9, $behind ? $dark : $coat);
+        }
+        $poly($at, [[-17, -20], [-13, -26], [0, -25], [12, -27], [17, -22], [13, -15], [0, -13], [-12, -14]], $coat, true);
+        $poly($at, [[9, -26], [17, -39], [23, -37], [18, -24], [13, -18]], $coat);
+        $dot($at, -17, -23, 6, 4, 0xF1E6D2);
+        foreach ([[17, 13], [21, 18]] as [$hx, $tip]) {                                // antlers
+            $limb($at, $hx, -41, $hx - 5, -49, 1.3, $horn); $limb($at, $hx - 5, -49, $hx - 2, -56, 1.2, $horn); $limb($at, $hx - 3, -45, $hx + 2, -51, 1.1, $horn);
+        }
+        $poly($at, [[15, -39], [19, -43], [25, -41], [32, -35], [31, -32], [24, -32], [18, -34]], $coat, true);
+        $poly($at, [[16, -40], [11, -43], [17, -37]], $dark);
+        $dot($at, 24, -38, 1.8, 1.8, 0x1A120C);
+        $dot($at, 31.6, -34, $lead ? 4 : 2.4, $lead ? 4 : 2.4, $lead ? 0xFF3A2A : 0x2A1A12);
+        $limb($at, 7, -26, 5, -14, 2.0, 0xB02A2E); $limb($at, 12, -30, 18, -25, 2.2, 0xB02A2E); $dot($at, 16.5, -23, 3, 3, 0xF2C84B);
+        return $at(12, -25);
+    };
+    $gal = 2 * M_PI * 2 * $sec;                                                       // two bounds a second
+    $front = []; $places = [84, 136, 188, 240];
+    foreach ($places as $i => $d) $deer($d + 9, 6, $gal - 0.9 * $i + 0.5, true, false);
+    foreach ($places as $i => $d) $front[] = $deer($d, 0, $gal - 0.9 * $i, false, $i === 3);
+    $at = $ride(0, 1.5 * sin($gal - 1.5)); $wave = 0.45 * sin(2 * M_PI * 1.5 * $sec);
+    // the runner
+    foreach ([[[-44, 8], [34, 8]], [[34, 8], [45, 4]], [[45, 4], [49, -4]], [[49, -4], [45, -9]], [[-24, 8], [-22, -2]], [[20, 8], [19, -2]]] as [$p, $q]) $limb($at, ...[...$p, ...$q, 2.4, 0xE8BE5A]);
+    // his sack, and what's sticking out of it
+    $poly($at, [[-26, -44], [-17, -47], [-15, -36], [-24, -33]], 0x3F7FEA); $poly($at, [[-38, -41], [-30, -45], [-26, -36], [-34, -32]], 0x37B25C);
+    $limb($at, -22, -46, -19.5, -34, 1.4, 0xF6E9C8);
+    $poly($at, [[-41, -14], [-43, -28], [-34, -37], [-18, -37], [-11, -26], [-13, -12]], 0x8A6236, true);
+    $limb($at, -35, -35, -18, -36, 2.2, 0xB98B54);
+    // himself
+    $poly($at, [[-11, -10], [-11, -26], [-4, -34], [6, -34], [13, -25], [13, -10]], 0xC8262C, true);
+    $limb($at, -10, -17, 13, -17, 3.0, 0x1E1614); $dot($at, 6, -17, 4, 4, 0xF2C84B);
+    $limb($at, -4, -31, -13 + 6 * sin($wave), -44 - 2 * cos($wave), 6.0, 0xC8262C); $dot($at, -14 + 8 * sin($wave), -48, 6, 6, 0xF7F3EA); $dot($at, -15 + 10 * sin($wave), -51.5, 5, 5, 0x2A2320);   // waving
+    $dot($at, 3, -40, 12, 13, 0xE7B08C);
+    $poly($at, [[-3, -40], [4, -39], [10, -40], [12, -33], [6, -26], [-1, -30]], 0xF7F3EA, true);
+    $dot($at, 9.5, -40.5, 3, 2.6, 0xDB8C70); $dot($at, 6, -43, 1.6, 1.6, 0x1A120C);
+    $poly($at, [[-4, -44], [10, -45], [5, -54], [-3, -56], [-12, -50], [-10, -48], [-3, -51]], 0xC8262C);
+    $limb($at, -4, -44.5, 10, -45.5, 3.4, 0xF7F3EA); $dot($at, -12, -48.5, 5, 5, 0xF7F3EA);
+    // the sleigh in front of him, its scrollwork, and the reins
+    $poly($at, [[-46, -31], [-39, -33], [-33, -20], [-20, -13], [10, -13], [25, -15], [35, -26], [44, -24], [42, -10], [32, 0], [-28, 0], [-41, -10]], 0xA81E26, true);
+    $poly($at, [[-40, -14], [-30, -6], [28, -6], [39, -14], [31, -1], [-28, -1]], 0x7E141C);
+    foreach ([[-46, -31, -39, -22], [-39, -22, -28, -14], [-28, -14, 22, -13], [22, -13, 34, -25], [34, -25, 43, -24]] as $p) $limb($at, ...[...$p, 1.7, 0xF2C84B]);
+    $limb($at, 9, -30, 19, -25, 5.5, 0xB31F26); $dot($at, 21, -24.5, 5, 5, 0x2A2320);
+    $h = $at(22, -25); imagesetthickness($L, $k + 1);
+    foreach ($front as $p) { imageline($L, $h[0], $h[1], $p[0], $p[1], 0xE8BE5A); $h = $p; }
+    imagesetthickness($L, 1);
+    $w = (int) round($W * $z); $h = (int) round($H * $z);
+    $Z = imagecreatetruecolor($w, $h); imagesavealpha($Z, true); imagealphablending($Z, false);
+    imagecopyresampled($Z, $L, 0, 0, 0, 0, $w, $h, $W * $k, $H * $k);
+    for ($y = 0; $y < $h; $y++) for ($x = 0; $x < $w; $x++) {                          // the night air between
+        $c = imagecolorat($Z, $x, $y); if (($c >> 24 & 127) === 127) continue;
+        $m = fn($sh, $to) => (int) ((($c >> $sh) & 255) * 0.84 + $to * 0.16);
+        imagesetpixel($Z, $x, $y, ($c >> 24 & 127) << 24 | $m(16, 0x4A) << 16 | $m(8, 0x58) << 8 | $m(0, 0x86));
+    }
+    imagecopy($im, $Z, $ix, $iy, 0, 0, $w, $h);
+    $n = $ride(240, 2 * sin($gal - 2.7))(31.6, -34);                                  // the nose, lit
+    ig_xmas_put($im, ig_xmas_glow(0xFF3A2A, 10, 1.4, 0.9, 1.8), $ix + $n[0] / $k * $z, $iy + $n[1] / $k * $z);
+    imagedestroy($L); imagedestroy($Z);
+}
+
+// People going to the pictures together: a couple, a family, and a surprise. They come up the sidewalk side by side
+// and stop at the doors; the first gets the door, as ig_mqd_walker() does, and it's held while the rest
+// go in one after another; then it eases shut behind the last of them.
+// [start (s), mirrored, [[look (see ig_mqd_person()), height, how far behind the first (px), lane (px), skips?], ...]]
+const IG_XMAS_PARTIES = [
+    [4.0, false, [[0, 112, 0, 0, false], [1, 107, 31, -2, false]]],
+    [17.2, true, [[2, 114, 0, 0, false], [3, 78, 31, 1, true], [4, 107, 58, -2, false], [5, 66, 86, 1, true]]],
+    [33.2, false, [[6, 112, 0, 0, false], [7, 102, 38, -2, false], [8, 64, 68, 1, true]]],   // and, his round done, Santa, Mrs. Claus and an elf
+];
+function ig_xmas_party($im, $sec, array $party) {
+    [$start, $mirror, $people] = $party; $t = $sec - $start;
+    if ($t < 0 || $t > 19) return;
+    $door = 662; $hy = IG_MQD_BOTTOM + 65 + 67; $stand = 712; $from = 1130; $v = 72; $feet = 1303; $slow = 60;   // all as in ig_mqd_walker()
+    $Tb = 2 * $slow / $v; $tA = ($from - $stand - $slow) / $v; $tS = $tA + $Tb; $ts = $tS + 0.95;
+    $ease = fn($q) => ($q = max(0.0, min(1.0, $q))) * $q * (3 - 2 * $q);
+    $in = fn($i) => $ts + 0.9 + 0.85 * $i;                                            // when each is in the doorway
+    $open = deg2rad(74) * $ease(($t - $tS - 0.3) / 1.3) * (1 - $ease(($t - $in(count($people) - 1) - 0.45) / 1.5));
+    $mx = fn($x) => $mirror ? 1074 - $x : $x;
+    $inside = []; $outside = [];
+    foreach ($people as $i => [$look, $h, $gap, $lane, $skips]) {
+        $back = $i === 0 ? 0 : 25; $st = $stand + $gap + $back;                       // the rest hang back a step, out of the way of the pull
+        $A = $in($i); $off = $i === 0 ? $ts : $A - ($gap + $back) / 62 - 0.35;   // where they stop; when they step off again
+        $gait = 40 * $h / 112; $reach = 0.0; $lean = 0.0; $hop = 0.0; $hand = [0, 0];
+        $facing = 0.5 * ($i === 0 ? $ease(($t - $tS + 0.55) / 0.8) : $ease(($t - $A + 0.6) / 0.7)) + 0.5 * $ease(($t - $A + 0.15) / 0.8);
+        if ($t < $off) {
+            if ($t < $tA) { $x = $from + $gap - $v * $t; $speed = $v; }
+            else { $u = min($t - $tA, $Tb); $x = $stand + $gap + $back * $ease($u / $Tb) + $slow - ($v * $u - $v * $u * $u / (2 * $Tb)); $speed = $v * (1 - $u / $Tb); }
+            $phase = ($from + $gap - $x) / $gait * M_PI + 1.1 * $i;
+            $stride = $t < $tS ? 0.2 + 0.8 * $speed / $v : 0.2 * (1 - $ease(($t - $tS) / 0.3));
+            $y = $feet + $lane; $sc = 1.0;
+            if ($i === 0) { $reach = $ease(($t - $tS + 0.3) / 0.6); $lean = -2.5 * $ease(($t - $tS - 0.3) / 0.5); }
+            if ($skips) $hop = $t < $tS ? 3.5 * abs(sin($phase / 2)) * $speed / $v : 6 * abs(sin(2 * M_PI * 1.1 * ($t - $tS))) * $ease(($off - $t) / 0.2);   // can't keep still
+        } else {
+            $K = [[$off, $st, $feet + $lane, 1.0], [$A, $stand - 4, $feet - 11, 0.9], [$A + 0.7, $stand + 12, $feet - 15, 0.85], [$A + 4.0, 905 + 40, $feet - 15, 0.84]];
+            if ($i > 0) array_splice($K, 1, 0, [[$A - 0.4, $stand + 5, $feet - 2, 0.98]]);
+            $n = count($K) - 1; $j = 0;
+            if ($t > $K[$n][0]) continue;
+            while ($j < $n - 1 && $t > $K[$j + 1][0]) $j++;
+            $hd = $K[$j + 1][0] - $K[$j][0]; $q = ($t - $K[$j][0]) / $hd;
+            $tan = fn($m, $d) => $m === 0 ? 0.0 : ($K[min($n, $m + 1)][$d] - $K[$m - 1][$d]) / ($K[min($n, $m + 1)][0] - $K[$m - 1][0]);
+            $herm = fn($d) => (2 * $q ** 3 - 3 * $q ** 2 + 1) * $K[$j][$d] + ($q ** 3 - 2 * $q ** 2 + $q) * $hd * $tan($j, $d)
+                            + (-2 * $q ** 3 + 3 * $q ** 2) * $K[$j + 1][$d] + ($q ** 3 - $q ** 2) * $hd * $tan($j + 1, $d);
+            [$x, $y, $sc] = [$herm(1), $herm(2), $herm(3)];
+            $tau = $t - $off;
+            $stride = 0.9 * $ease($tau / 0.4) * $sc;
+            $phase = ($from - $stand) / $gait * M_PI + 1.1 * $i + $v / $gait * M_PI * ($tau - 0.2 * (1 - $ease($tau / 0.4)));
+            if ($i === 0) { $reach = 1 - $ease(($tau + 0.7) / 0.5); $lean = -2.5 * (1 - $ease(($tau + 0.7) / 0.5)); }
+            if ($skips) $hop = 3 * abs(sin($phase / 2)) * $ease($tau / 0.4);
+        }
+        if ($i === 0) {
+            $handX = $door + (96 - 14 + 2) * cos($open);
+            $reach = min($reach, 1 - $ease(($t - $tS - 1.05) / 0.45)); $hand = [$handX - $x, $hy - $y];
+        }
+        $fc = $facing <= 0.5 ? 2 * $facing : 2 * (1 - $facing);
+        $spr = ig_mqd_person($fc, $phase, $h * $sc, $stride, $reach, $hand, $look, $lean);
+        if (($facing > 0.5) !== $mirror) imageflip($spr, IMG_FLIP_HORIZONTAL);
+        $at = [$spr, (int) round($mx($x) - imagesx($spr) / 2), (int) round($y - $hop - imagesy($spr) + 2)];
+        if ($y > IG_MQD_STREET + 3) $outside[] = [$lane, $at, $x, $y, $h]; else $inside[] = $at;
+    }
+    // the lobby, whoever's in it by now, and the doors over them
+    $dy1 = IG_MQD_BOTTOM + 65; $x0 = $mirror ? 1074 - ($door + 198) : $door; $C = null;
+    if ($inside) {
+        $C = imagecreatetruecolor(200, 130); imagesavealpha($C, true); imagealphablending($C, false);
+        imagefill($C, 0, 0, imagecolorallocatealpha($C, 0, 0, 0, 127)); imagealphablending($C, true);
+        foreach ($inside as [$spr, $px, $py]) imagecopy($C, $spr, $px - $x0, $py - $dy1, 0, 0, imagesx($spr), imagesy($spr));
+    }
+    foreach ([[$door, true, $open], [$door + 102, false, 0.0]] as [$dx, $hinge, $theta])
+        ig_mqd_door($im, $mirror ? 1074 - ($dx + 96) : $dx, $mirror ? !$hinge : $hinge, $theta, $C ? [$C, $x0, $dy1] : null);
+    usort($outside, fn($a, $b) => $a[0] <=> $b[0]);                                   // the further lane first
+    foreach ($outside as [, [$spr, $px, $py], $x, $y, $h]) {
+        imagefilledellipse($im, (int) $mx($x), (int) $y + 1, (int) (36 * $h / 112), 7, 88 << 24 | 0x1C2448);
+        imagecopy($im, $spr, $px, $py, 0, 0, imagesx($spr), imagesy($spr));
+    }
+}
+
+// What moves, on top of the page. $u is how far through the loop; a still passes $anim null.
+function ig_xmas_overlay($im, $u, $top, $anim) {
+    [$sx1, $sx2] = IG_MQD_X; $b = IG_MQD_BAND / 2;
+    $T = $anim['frames'] ?? IG_XMAS_LOOP * IG_ANIM_FPS;
+    $f = (int) round($u * $T) % $T; $sec = $f / IG_ANIM_FPS;
+    ig_xmas_bulbs($im, $sx1 + $b, $top + $b, $sx2 - $b, IG_MQD_BOTTOM - $b, 80, $f);
+    [$bx1, $by1, $bx2, $by2] = IG_MQD_BLADE;
+    ig_xmas_bulbs($im, $bx1 + $b, $by1 + $b, $bx2 - $b, $by2 - $b, 40, $f);
+    ig_mqd_branch($im, ig_marquee_gust($f, $T), $f, $u, IG_XMAS_BRANCH, true);
+    ig_xmas_grackle($im, $f, $T);
+    ig_xmas_prints($im, $sec, $T / IG_ANIM_FPS);
+    if ($anim !== null) foreach (IG_XMAS_PARTIES as $party) ig_xmas_party($im, $sec, $party);
+    ig_xmas_garland($im, $f, $T);
+    if ($anim !== null) foreach (IG_XMAS_CARS as $car) ig_xmas_car($im, $sec, $car);
+    ig_xmas_spindrift($im, $f, $T, $top);
+    ig_xmas_snow($im, $f, $T, $top);
 }
 
 // ── December's zine: a cool, cloudy day cut out of paper ─────────────────────
