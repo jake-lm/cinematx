@@ -60,10 +60,20 @@ const TMDB_FORMATS = '/\s+(?:in|on)?\s*(?:3-?D|IMAX|4K(?:\s+restorations?)?|70\s
 // wherever it sits, before TMDB_FORMATS runs on whatever's left.
 const TMDB_LANGUAGE = '/\s*\((?:subtitled|dubbed|subs?|english\s+dub(?:bed)?)\)/i';
 
+// Titles a venue prints differently enough from TMDB that the search itself
+// goes wrong, so neither a year nor a director hint can rescue it: what the
+// venue calls it (lower case) => what to search for.
+const TMDB_KNOWN_TITLES = [
+    // AFS's Christmas 2026 screening of "Holiday Affair" (1949, Don Hartman).
+    // With the "A", TMDB returns only a 1988 Marcus Welby TV movie.
+    'a holiday affair' => 'Holiday Affair',
+];
+
 function tmdb_query($title) {
     $q = trim((string)$title);
     $q = trim(preg_replace(TMDB_LANGUAGE, '', $q));
     $q = trim(preg_replace(TMDB_FORMATS, '', $q));
+    $q = TMDB_KNOWN_TITLES[mb_strtolower($q)] ?? $q;
     return $q !== '' ? $q : trim((string)$title);
 }
 
