@@ -1111,3 +1111,25 @@ function ctx_screening_hover($s) {
 function ctx_slug($s) {
     return trim(preg_replace('/[^a-z0-9]+/', '-', mb_strtolower((string)$s)), '-');
 }
+
+/**
+ * The landing's posters: the next few films still to start today, or
+ * tomorrow's first few once tonight is over. One card per film, and only
+ * real posters — a venue's logo standing in for one says nothing here.
+ */
+function ctx_next_up($conn, $now, array $today, $n = 3) {
+    foreach (['Next up' => $today, 'Tomorrow' => null] as $label => $day) {
+        $day   = $day ?? ctx_day_films($conn, $now, 1);
+        $films = [];
+        foreach ($day['raw'] as $f) {
+            if ($f['timestamp'] <= $now || empty($f['poster'])) continue;
+            if (in_array($f['poster'], [HYPERREAL_LOGO, WELUVVIDEO_LOGO], true)) continue;
+            $films[$f['display_title']] = $films[$f['display_title']] ?? $f;
+        }
+        if ($films) {
+            usort($films, fn($a, $b) => $a['timestamp'] <=> $b['timestamp']);
+            return ['label' => $label, 'films' => array_slice($films, 0, $n)];
+        }
+    }
+    return ['label' => '', 'films' => []];
+}

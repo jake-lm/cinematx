@@ -761,6 +761,91 @@
     }
   }
 
+  // ══ The landing search ═══════════════════════════════════════════════════
+  // The whole index (list/search.php) arrives once, the first time the box is
+  // touched, and is filtered here from then on. Every word has to match
+  // somewhere — title, director, cast, series or venue — so "hitchcock afs"
+  // works. A title match outranks the rest.
+
+  function initFinder() {
+    var box = $('#finder'), q = $('#finder-q'), out = $('#finder-hits');
+    if (!box || !q || !out) return;
+    var MAX = 7, films = null, loading = false;
+
+    function fold(s) {
+      return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    }
+    function href(u) { return typeof u === 'string' && /^(https?:\/\/|\/(?!\/))/i.test(u) ? u : null; }
+
+    function load() {
+      if (films || loading) return;
+      loading = true;
+      fetch('/list/search.php', { credentials: 'same-origin' })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (rows) {
+          films = rows.map(function (f) {
+            f._t = fold(f.title);
+            f._all = ' ' + [f._t, fold(f.director), fold(f.cast), fold(f.series), f.year || '',
+              fold(f.shows.map(function (s) { return [s.venue, s.place, s.format].join(' '); }).join(' '))].join(' ');
+            return f;
+          });
+          loading = false; draw();
+        })
+        .catch(function () { loading = false; if (q.value.trim()) say('Search isn’t loading. Try again in a moment.'); });
+    }
+
+    function say(text) { out.innerHTML = '<p class="finder__say">' + esc(text) + '</p>'; out.hidden = false; }
+
+    function draw() {
+      var words = fold(q.value).split(' ').filter(Boolean);
+      if (!words.length) { out.hidden = true; out.innerHTML = ''; return; }
+      if (!films) { say('Looking…'); return; }
+
+      var hits = films.filter(function (f) {
+        return words.every(function (w) { return f._all.indexOf(' ' + w) !== -1; });
+      });
+      var phrase = words.join(' ');
+      function rank(f) { return f._t.indexOf(phrase) === 0 ? 0 : (' ' + f._t).indexOf(' ' + phrase) !== -1 ? 1 : 2; }
+      hits = hits.map(function (f, i) { return [rank(f), i, f]; })
+                 .sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; })
+                 .map(function (x) { return x[2]; });
+      if (!hits.length) { say('Nothing by that name in the next four weeks.'); return; }
+
+      out.innerHTML = hits.slice(0, MAX).map(function (f) {
+        var s = f.shows[0], more = f.shows.length - 1, link = href(s.url);
+        return '<a class="hit"' + (link ? ' href="' + esc(link) + '" target="_blank" rel="noopener"' : '') + '>'
+          + '<span class="hit__art">' + (f.poster ? '<img src="' + esc(f.poster) + '" alt="" />' : '') + '</span>'
+          + '<span class="hit__in"><span class="hit__title">' + esc(f.title) + '</span>'
+          + '<span class="hit__sub">' + esc([f.director, f.year].filter(Boolean).join(' · ')) + '</span></span>'
+          + '<span class="hit__when"><b>' + esc(s.day + ' ' + s.time) + '</b>'
+          + '<span>' + esc([s.format, s.venue].filter(Boolean).join(' · ')) + (more ? ' · +' + more + ' more' : '') + '</span></span></a>';
+      }).join('') + (hits.length > MAX ? '<p class="finder__say">' + (hits.length - MAX) + ' more. Keep typing to narrow it.</p>' : '');
+      out.hidden = false;
+    }
+
+    q.addEventListener('focus', function () { load(); if (q.value.trim()) draw(); });
+    q.addEventListener('input', function () { load(); draw(); });
+    box.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { q.focus(); out.hidden = true; return; }
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      var links = $$('a.hit[href]', out);
+      if (out.hidden || !links.length) return;
+      e.preventDefault();
+      var i = links.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1);
+      if (i < 0) q.focus(); else links[Math.min(i, links.length - 1)].focus();
+    });
+    q.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { var a = $('a.hit[href]', out); if (a && !out.hidden) a.click(); }
+    });
+    document.addEventListener('click', function (e) { if (!box.contains(e.target)) out.hidden = true; });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+      var t = e.target;
+      if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+      e.preventDefault(); q.focus();
+    });
+  }
+
   // ══ Overlays ═════════════════════════════════════════════════════════════
 
   function initOverlays() {
@@ -2458,7 +2543,7 @@
   }
 
   function boot() {
-    initWelcome(); initTheme(); initThemeSwitcher(); initStackMenu(); initForecastCard(); initRail(); initList();
+    initWelcome(); initTheme(); initThemeSwitcher(); initStackMenu(); initForecastCard(); initRail(); initList(); initFinder();
     initOverlays(); initComposer(); initNotes(); initJoin();
     initCopyLink(); initDirectory(); initTheatre(); initScreening();
     initHovercard(); initImageCycle(); initCustomSelect();

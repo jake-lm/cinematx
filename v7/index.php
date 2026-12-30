@@ -4,7 +4,9 @@
 //  Weight order: 1 The List · 2 Film Forecast · 3 The Journal
 //  (The Theatre is parked — see "03 · The Theatre" below —
 //   and 4 The Directory is parked too — see "04 · The Directory")
-//  The only surface locked to a single screen.
+//  Opens on a landing section — the name, a search and what's on next — then
+//  scrolls to the cards. (Until 2026-12 the index was locked to one screen;
+//  see "The landing" in DESIGN.md.)
 // ═══════════════════════════════════════════════════════════════════════════
 require __DIR__ . '/_lib.php';
 require dirname(__DIR__) . '/list/forecast.php';
@@ -78,6 +80,8 @@ if ($forecast_episode) {
     $forecast_duration   = $forecast_episode['duration_seconds'] ? forecast_format_duration($forecast_episode['duration_seconds']) : null;
 }
 
+$hero = ctx_next_up($conn, $now, $today);
+
 // The Directory card is parked below (search "04 · The Directory") — no
 // point paying for this query while nothing renders it.
 // $dir = ctx_members($conn, 7);
@@ -85,7 +89,7 @@ if ($forecast_episode) {
 // Shell configuration
 $ctx_title   = 'Cinema, TX';
 $ctx_active  = 'index';
-$ctx_scroll  = false;          // the index never scrolls
+$ctx_scroll  = true;           // the landing sits above the cards
 $ctx_video   = true;
 $ctx_theatre = $theatre;
 
@@ -96,7 +100,45 @@ require __DIR__ . '/_chrome.php';
 ?>
 
   <main class="canvas">
-    <div class="canvas__in">
+
+    <!-- ── THE LANDING ─────────────────────────────────────────────────── -->
+    <section class="hero">
+      <div class="hero__txt">
+        <p class="hero__date"><?php echo date('l, F j', $now); ?></p>
+        <h1 class="hero__mark">Cinema<span class="c">,</span> <span class="hero__tx">TX</span></h1>
+        <p class="hero__line">What&rsquo;s playing around Austin, tonight and for the next four weeks.</p>
+
+        <div class="finder" id="finder" role="search">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <input class="finder__input" id="finder-q" type="search" autocomplete="off" spellcheck="false"
+                 placeholder="Search films, directors, venues" aria-label="Search films, directors and venues"
+                 aria-controls="finder-hits" />
+          <kbd class="finder__key" aria-hidden="true">/</kbd>
+          <div class="finder__hits" id="finder-hits" hidden></div>
+        </div>
+
+        <div class="hero__jump">
+          <a class="btn" href="#tonight">Tonight<?php if ($n = count($today['films'])): ?> <span class="hero__n"><?php echo $n, $n === 1 ? ' film' : ' films'; ?></span><?php endif; ?></a>
+          <a class="btn btn--quiet" href="/list">The full list</a>
+        </div>
+      </div>
+
+      <?php if ($hero['films']): ?>
+      <div class="hero__fan" data-n="<?php echo count($hero['films']); ?>">
+        <?php foreach ($hero['films'] as $f): ?>
+        <a class="hero__poster" href="<?php echo $e($f['url'] ?: '#'); ?>" target="_blank" rel="noopener"
+           aria-label="<?php echo $e($f['display_title'] . ', ' . date('g:ia', $f['timestamp']) . ', ' . ctx_venue_short($f['venue'])); ?>">
+          <img src="<?php echo $e(str_replace('/t/p/w300/', '/t/p/w500/', $f['poster'])); ?>" alt="" />
+          <span class="shot__time"><span class="shot__t"><?php echo date('g:ia', $f['timestamp']); ?></span></span>
+        </a>
+        <?php endforeach; $next = $hero['films'][0]; ?>
+        <p class="hero__next"><span class="hero__next-k"><?php echo $e($hero['label']); ?></span>
+          <?php echo $e($next['display_title']); ?> <span class="hero__next-v">&middot; <?php echo $e(ctx_venue_short($next['venue'])); ?></span></p>
+      </div>
+      <?php endif; ?>
+    </section>
+
+    <div class="canvas__in canvas__in--index" id="tonight">
 
       <!-- ── 01 · THE LIST — rank 1 ──────────────────────────────────── -->
       <section class="card">
