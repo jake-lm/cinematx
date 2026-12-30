@@ -49,7 +49,7 @@ under `:root[data-theme="dark"]`. Visitors get **dark by default** (since
 - **Theatre:** `--dark #14120F`, `--dark-ink #F2EEE5`, `--dark-red #C4494E`.
   These are **fixed and never flip with the theme** — a screening room is dark
   in both. `.app--screening` remaps the whole shell onto them.
-- **Fonts:** Schibsted Grotesk (the name, display and UI), Newsreader (prose). Instagram renders still use Fraunces / Instrument Sans from `assets/fonts/`
+- **Fonts:** Hanken Grotesk (the name, display and UI), Newsreader (prose). Instagram renders still use Fraunces / Instrument Sans from `assets/fonts/`
 
 The design brief, and what each of v1–v7 taught, is in **DESIGN.md**. The core
 finding: claustrophobia came from simultaneous competing claims on attention,

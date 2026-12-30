@@ -1,5 +1,5 @@
 @charset "UTF-8";
-@import url("https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&family=Anton&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..700&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&family=Anton&display=swap");
 :root {
   --bg: #F4F1EB;
   --surface: #FBF9F5;
@@ -21,10 +21,10 @@
   --dark-3rd: #7C766A;
   --dark-rule: rgba(242, 238, 229, 0.16);
   --dark-red: #C4494E;
-  --f-name: 'Schibsted Grotesk', system-ui, sans-serif;
-  --f-display: 'Schibsted Grotesk', system-ui, sans-serif;
+  --f-name: 'Hanken Grotesk', system-ui, sans-serif;
+  --f-display: 'Hanken Grotesk', system-ui, sans-serif;
   --f-read: 'Newsreader', Georgia, serif;
-  --f-ui: 'Schibsted Grotesk', system-ui, sans-serif;
+  --f-ui: 'Hanken Grotesk', system-ui, sans-serif;
   --f-title: var(--f-display);
   --t-3xs: 9.5px;
   --t-2xs: 10.5px;
@@ -6607,10 +6607,11 @@ a.seg__btn {
 .hero__mark {
   margin: 0 0 var(--s-5) -0.04em;
   font-family: var(--f-name);
-  font-size: clamp(55px, 9.5vw, 160px);
+  font-size: clamp(50px, 8.8vw, 148px);
   font-weight: 500;
-  line-height: 0.92;
-  letter-spacing: -0.05em;
+  line-height: 0.88;
+  letter-spacing: -0.045em;
+  text-transform: uppercase;
 }
 .hero__mark .c {
   color: var(--red-hi);
@@ -6618,6 +6619,7 @@ a.seg__btn {
 
 .hero__tx {
   display: block;
+  margin-left: 0.022em;
 }
 
 .hero__line {
@@ -7006,7 +7008,7 @@ html {
     padding: var(--s-3) 0 var(--s-6);
   }
   .hero__mark {
-    font-size: clamp(64px, 24.5vw, 146px);
+    font-size: clamp(56px, 21.5vw, 130px);
   }
   .hero__fan {
     width: 46%;

@@ -16,7 +16,7 @@
 //  dark by default: _head.php puts data-theme="dark" on <html>.
 // ═══════════════════════════════════════════════════════════════════════════
 
-@import url("https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&family=Anton&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..700&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&family=Anton&display=swap");
 
 :root {
   // ── Paper (default) ──────────────────────────────────────────────────────
@@ -48,10 +48,10 @@
   // ── Type ─────────────────────────────────────────────────────────────────
   // One plain sans for everything but reading. The name has its own token so it
   // can be changed alone.
-  --f-name:    'Schibsted Grotesk', system-ui, sans-serif;
-  --f-display: 'Schibsted Grotesk', system-ui, sans-serif;
+  --f-name:    'Hanken Grotesk', system-ui, sans-serif;
+  --f-display: 'Hanken Grotesk', system-ui, sans-serif;
   --f-read:    'Newsreader', Georgia, serif;
-  --f-ui:      'Schibsted Grotesk', system-ui, sans-serif;
+  --f-ui:      'Hanken Grotesk', system-ui, sans-serif;
   // Card/row/theatre titles only — Marquee overrides this to Anton, but
   // long-form headings (essays, modal titles) stay on --f-display even
   // there, since a tall condensed poster face gets hard to read past a
@@ -190,7 +190,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--red-hi); outline-offset: 2px; }
 ::placeholder { color: var(--text-4); opacity: 1; }
 
-// No tabular-nums here: in Schibsted it pads the colon and comma too ("5 : 45PM").
+// No tabular-nums here: some faces pad the colon and comma with it ("5 : 45PM").
 @mixin label($size: var(--t-3xs), $color: var(--text-3)) {
   font-family: var(--f-ui);
   font-size: $size;
@@ -4352,13 +4352,14 @@ a.seg__btn { text-decoration: none; }
 .hero__mark {
   margin: 0 0 var(--s-5) -0.04em;   // the C's own side bearing
   font-family: var(--f-name);
-  font-size: clamp(55px, 9.5vw, 160px);
+  font-size: clamp(50px, 8.8vw, 148px);
   font-weight: 500;
-  line-height: 0.92;
-  letter-spacing: -0.05em;
+  line-height: 0.88;               // all caps, so nothing hangs below the line
+  letter-spacing: -0.045em;
+  text-transform: uppercase;
   .c { color: var(--red-hi); }
 }
-.hero__tx { display: block; }
+.hero__tx { display: block; margin-left: 0.022em; }   // the T has less side bearing than the C
 
 .hero__line {
   margin: 0 0 var(--s-5);
@@ -4566,7 +4567,7 @@ html { scroll-behavior: smooth; }
 
 @media (max-width: 760px) {
   .hero { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); padding: var(--s-3) 0 var(--s-6); }
-  .hero__mark { font-size: clamp(64px, 24.5vw, 146px); }
+  .hero__mark { font-size: clamp(56px, 21.5vw, 130px); }
   .hero__fan { width: 46%; }
   .finder__key { display: none; }
   .beam { inset: calc(var(--s-4) * -1); bottom: -90px; }   // the canvas has a slimmer margin here
