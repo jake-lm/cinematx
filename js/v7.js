@@ -853,6 +853,56 @@
     });
   }
 
+  // ══ Projector light ══════════════════════════════════════════════════════
+  // The beam itself is CSS. This is only the dust in it: a couple of dozen
+  // specks drifting, brightening as they turn. Runs at ~30fps, and only while
+  // the landing is on screen in a visible tab.
+
+  function initProjector() {
+    var cv = $('#beam-dust');
+    if (!cv || !cv.getContext || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var g = cv.getContext('2d'), w = 0, h = 0, on = false, raf = 0, last = 0, specks = [];
+
+    function size() {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = cv.clientWidth; h = cv.clientHeight;
+      cv.width = w * dpr; cv.height = h * dpr;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    function speck() {
+      return { x: w - Math.random() * Math.min(w, 760), y: Math.random() * h, r: 0.5 + Math.random() * 1.1,
+               vx: -2 - Math.random() * 5, vy: -1 + Math.random() * 3.5, p: Math.random() * 6.3, s: 0.25 + Math.random() * 0.5 };
+    }
+    function frame(t) {
+      raf = on ? requestAnimationFrame(frame) : 0;
+      if (t - last < 32) return;
+      var dt = Math.min((t - last) / 1000, 0.1); last = t;
+      g.clearRect(0, 0, w, h);
+      g.fillStyle = getComputedStyle(cv).color;
+      specks.forEach(function (d) {
+        d.p += d.s * dt;
+        d.x += (d.vx + Math.sin(d.p * 1.7) * 3) * dt;
+        d.y += (d.vy + Math.cos(d.p) * 3) * dt;
+        if (d.x < w - 780) d.x = w + 4;
+        if (d.y > h + 4) d.y = -4; else if (d.y < -4) d.y = h + 4;
+        g.globalAlpha = 0.25 + 0.75 * Math.pow(Math.sin(d.p) * 0.5 + 0.5, 2);
+        g.beginPath(); g.arc(d.x, d.y, d.r, 0, 6.3); g.fill();
+      });
+      g.globalAlpha = 1;
+    }
+    function run(yes) {
+      on = yes;
+      if (on && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+    }
+
+    size();
+    for (var i = 0; i < 34; i++) specks.push(speck());
+    window.addEventListener('resize', size);
+    var seen = true;
+    new IntersectionObserver(function (e) { seen = e[0].isIntersecting; run(seen && !document.hidden); }).observe(cv);
+    document.addEventListener('visibilitychange', function () { run(seen && !document.hidden); });
+  }
+
   // ══ Overlays ═════════════════════════════════════════════════════════════
 
   function initOverlays() {
@@ -2550,7 +2600,7 @@
   }
 
   function boot() {
-    initWelcome(); initTheme(); initThemeSwitcher(); initStackMenu(); initForecastCard(); initRail(); initList(); initFinder();
+    initWelcome(); initTheme(); initThemeSwitcher(); initStackMenu(); initForecastCard(); initRail(); initList(); initFinder(); initProjector();
     initOverlays(); initComposer(); initNotes(); initJoin();
     initCopyLink(); initDirectory(); initTheatre(); initScreening();
     initHovercard(); initImageCycle(); initCustomSelect();

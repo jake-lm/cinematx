@@ -4343,6 +4343,70 @@ a.seg__btn { text-decoration: none; }
 .hero__jump { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-4); }
 .hero__n { opacity: 0.7; }
 
+// ── Projector light ────────────────────────────────────────────────────────
+// A beam from off the bottom-right corner, fanning up behind the posters and
+// gone before it reaches the search. A warm haze, with brighter shafts over it:
+// on paper the haze does the work, since the page can't get much brighter, and
+// on dark the shafts do. Stacked under both the hero and the cards.
+
+.landing { position: relative; }
+.landing > .hero { position: relative; z-index: 2; }   // its results open over the cards
+.canvas__in--index { position: relative; z-index: 1; }
+
+.beam {
+  --haze: rgba(214, 158, 74, 0.20);
+  --shaft: 255, 253, 246; --shaft-a: 0.75;
+  --at: 104% calc(100% - 96px);       // the lamp: just past the edge, level with the landing's foot
+  color: rgba(140, 92, 30, 0.5);      // the dust
+  position: absolute; z-index: 0;
+  inset: calc(var(--s-6) * -1);
+  bottom: -90px;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: radial-gradient(circle at var(--at), #000 12%, rgba(0, 0, 0, 0.62) 30%, transparent 56%),
+              linear-gradient(to top, transparent 20px, #000 130px);
+  mask-composite: intersect;
+}
+:root[data-theme="dark"] .beam,
+:root[data-theme="marquee-dark"] .beam {
+  --haze: rgba(255, 214, 150, 0.09);
+  --shaft: 255, 230, 190; --shaft-a: 0.17;
+  color: rgba(255, 236, 206, 0.7);
+}
+
+.beam__cone {
+  position: absolute; inset: 0;
+  transform-origin: var(--at);
+  background: conic-gradient(from 268deg at var(--at),
+    transparent 0deg, var(--haze) 26deg, var(--haze) 52deg, transparent 82deg, transparent 360deg);
+  filter: blur(6px);
+  animation: beam-flicker 5.3s linear infinite;
+}
+
+// The shafts: uneven widths and strengths, soft on both edges.
+.beam__cone--b {
+  background: conic-gradient(from 268deg at var(--at),
+    transparent 14deg,
+    rgba(var(--shaft), calc(var(--shaft-a) * 0.5)) 17deg, rgba(var(--shaft), calc(var(--shaft-a) * 0.4)) 21deg, transparent 24deg,
+    transparent 29deg,
+    rgba(var(--shaft), var(--shaft-a)) 32deg, rgba(var(--shaft), calc(var(--shaft-a) * 0.8)) 40deg, transparent 44deg,
+    transparent 47deg,
+    rgba(var(--shaft), calc(var(--shaft-a) * 0.7)) 49deg, rgba(var(--shaft), calc(var(--shaft-a) * 0.55)) 53deg, transparent 57deg,
+    transparent 63deg,
+    rgba(var(--shaft), calc(var(--shaft-a) * 0.35)) 66deg, transparent 72deg, transparent 360deg);
+  filter: blur(3px);
+  animation: beam-sway 23s ease-in-out infinite alternate, beam-flicker 5.3s linear infinite;
+}
+
+.beam__dust { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+@keyframes beam-sway { from { transform: rotate(-2.5deg); } to { transform: rotate(3deg); } }
+// Uneven on purpose: a lamp breathing, not a pulse you could count.
+@keyframes beam-flicker {
+  0%, 100% { opacity: 1; } 9% { opacity: 0.9; } 13% { opacity: 0.98; } 31% { opacity: 0.86; }
+  36% { opacity: 0.95; } 58% { opacity: 1; } 63% { opacity: 0.88; } 67% { opacity: 0.97; } 84% { opacity: 0.91; }
+}
+
 // ── Search ─────────────────────────────────────────────────────────────────
 
 .finder {
@@ -4476,4 +4540,5 @@ html { scroll-behavior: smooth; }
   .hero__mark { font-size: clamp(72px, 25vw, 150px); }
   .hero__fan { width: 46%; }
   .finder__key { display: none; }
+  .beam { inset: calc(var(--s-4) * -1); bottom: -90px; }   // the canvas has a slimmer margin here
 }

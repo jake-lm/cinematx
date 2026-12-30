@@ -102,6 +102,9 @@ require __DIR__ . '/_chrome.php';
   <main class="canvas">
 
     <!-- ── THE LANDING ─────────────────────────────────────────────────── -->
+    <div class="landing">
+    <?php // Projector light from the bottom-right corner; see initProjector(). ?>
+    <div class="beam" aria-hidden="true"><div class="beam__cone"></div><div class="beam__cone beam__cone--b"></div><canvas class="beam__dust" id="beam-dust"></canvas></div>
     <section class="hero">
       <div class="hero__txt">
         <p class="hero__date"><?php echo date('l, F j', $now); ?></p>
@@ -137,6 +140,7 @@ require __DIR__ . '/_chrome.php';
       </div>
       <?php endif; ?>
     </section>
+    </div>
 
     <div class="canvas__in canvas__in--index" id="tonight">
 
