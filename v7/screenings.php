@@ -1113,6 +1113,21 @@ function ctx_slug($s) {
 }
 
 /**
+ * When any venue's listings last refreshed, for the landing's "Last updated".
+ * A failed scrape sets its file's mtime into the past (see list/cache.php), so
+ * the newest one is always a real update. Null if nothing's been fetched yet.
+ */
+function ctx_last_updated() {
+    clearstatcache();
+    $times = [];
+    foreach (['alamo', 'afs', 'hyperreal', 'paramount', 'flickclique', 'weluvvideo'] as $v) {
+        $f = dirname(__DIR__) . "/list/cache_$v.json";
+        if (is_file($f)) $times[] = filemtime($f);
+    }
+    return $times ? max($times) : null;
+}
+
+/**
  * The landing's posters: the next few films still to start today, or
  * tomorrow's first few once tonight is over. One card per film, and only
  * real posters — a venue's logo standing in for one says nothing here.

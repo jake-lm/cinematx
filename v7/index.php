@@ -112,7 +112,8 @@ require __DIR__ . '/_chrome.php';
     <div class="beam" aria-hidden="true"><div class="beam__cone"></div><div class="beam__cone beam__cone--b"></div><canvas class="beam__dust" id="beam-dust"></canvas></div>
     <section class="hero">
       <div class="hero__txt">
-        <p class="hero__date"><?php echo date('l, F j', $now); ?></p>
+        <?php $updated = ctx_last_updated(); ?>
+        <p class="hero__date"><?php echo $updated ? 'Last updated ' . date('l, F j, g:ia', $updated) : date('l, F j', $now); ?></p>
         <h1 class="hero__mark">Cinema<span class="c">,</span> <span class="hero__tx">Texas</span></h1>
         <p class="hero__line">What&rsquo;s playing around Austin, tonight and for the next four weeks.</p>
 
