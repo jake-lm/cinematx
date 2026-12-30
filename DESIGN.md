@@ -122,8 +122,10 @@ Settled across sessions. Do not relitigate without a reason.
 - Utility (sign in, join, account) lives in **chrome, never in the page**.
 - Content is **contained** — the canvas caps out so wide screens gain margin
   rather than sprawl. Full-bleed has failed every time it was tried.
-- **Everything above the fold.** The page does not scroll. Panels scroll
-  inside themselves. This is a hard requirement, stated three times.
+- **The landing.** The index opens on the name, a search and what's on next,
+  then scrolls to the cards. Settled 2026-12-30; it replaces "everything above
+  the fold, the page does not scroll". The hierarchy rule still governs it: the
+  name is the one loud thing, everything else there is small and has a job.
 - The index carries **a taste of the entire site** — cinema, list, journal,
   room, members. Also stated three times.
 
