@@ -1,0 +1,92 @@
+<!doctype html>
+<!-- Try headline fonts on the real site. A working page: unlinked, noindexed,
+     and it only restyles the copy of the site inside its own frame. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Type test — Cinema, TX</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" id="faces">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100dvh; display: flex; flex-direction: column; background: #161619; color: #e9e7e3; font: 14px/1.4 system-ui, sans-serif; }
+  iframe { flex: 1; width: 100%; border: 0; min-height: 0; }
+  .bar { display: flex; align-items: center; gap: 6px; padding: 8px 12px; overflow-x: auto; border-top: 1px solid #333; }
+  button { flex: none; padding: 6px 11px; min-height: 44px; border: 1px solid #3a3a40; border-radius: 8px; background: none; color: inherit; font-size: 16px; line-height: 1.1; cursor: pointer; }
+  button:hover { border-color: #777; }
+  button:focus-visible { outline: 2px solid #ce565b; outline-offset: 2px; }
+  button[aria-pressed="true"] { background: #922e32; border-color: #922e32; }
+  .pages { margin-left: auto; display: flex; gap: 6px; padding-left: 12px; }
+  .pages button { font: 13px system-ui, sans-serif; }
+  #note { padding: 8px 14px 0; background: #161619; color: #b9b5ae; }
+  #note b { color: #e9e7e3; }
+</style>
+</head>
+<body>
+<iframe id="site" src="/" title="The site, in the chosen font"></iframe>
+<div id="note" aria-live="polite"></div>
+<div class="bar" id="bar"><div class="pages" id="pages"></div></div>
+<script>
+// w: headline weight. k: size of the big name against today's. ls / lh: its
+// letter spacing and line height. s: size of ordinary headings against today's.
+var FONTS = [
+  { n: 'Fraunces', now: 1, say: 'What we have today.' },
+  { n: 'Bodoni Moda', q: 'Bodoni+Moda:opsz,wght@6..96,400..900', w: 700, k: .94, ls: '-.045em', lh: .9, say: 'Sharp thicks and thins, like an old studio title card. Its comma nearly reads as a period.' },
+  { n: 'Instrument Serif', q: 'Instrument+Serif', w: 400, k: 1.2, ls: '-.035em', lh: .8, s: 1.14, say: 'Narrow and quiet. Made to go with the sans we already use for buttons.' },
+  { n: 'Young Serif', q: 'Young+Serif', w: 400, k: .88, ls: '-.045em', lh: .94, say: 'Sturdy and warm, like a paperback spine.' },
+  { n: 'Caprasimo', q: 'Caprasimo', w: 400, k: .88, ls: '-.03em', lh: .92, say: 'Round and heavy, straight out of a 1970s one-sheet.' },
+  { n: 'Bevan', q: 'Bevan', w: 400, k: .76, ls: '-.04em', lh: 1, s: .92, say: 'A chunky slab. The most Texas of the group.' },
+  { n: 'League Gothic', q: 'League+Gothic', w: 400, k: 1.24, ls: '-.01em', lh: .84, s: 1.3, say: 'Tall and tight, like a marquee or a billing block.' },
+  { n: 'Bricolage Grotesque', q: 'Bricolage+Grotesque:opsz,wght@12..96,400..800', w: 700, k: .9, ls: '-.045em', lh: .88, say: 'No serifs, with some odd corners. The most modern.' }
+];
+var PAGES = [['Home', '/'], ['The List', '/list'], ['Journal', '/journal'], ['About', '/about']];
+var sheet = 'https://fonts.googleapis.com/css2?' + FONTS.filter(function (f) { return f.q; }).map(function (f) { return 'family=' + f.q; }).join('&') + '&display=swap';
+document.getElementById('faces').href = sheet;
+
+var site = document.getElementById('site'), bar = document.getElementById('bar'), pages = document.getElementById('pages'), at = 0;
+var HEADS = '.reading__title,.listing__h,.day__name,.lead__title,.jhero__title,.jside__title,.jcard__title,.gate__title,.hit__title,.hero__next,.shot__title,.sheet__title';
+
+function apply() {
+  var f = FONTS[at], d = site.contentDocument;
+  if (!d || !d.head) return;
+  var l = d.getElementById('tt-faces');
+  if (!l) { l = d.createElement('link'); l.id = 'tt-faces'; l.rel = 'stylesheet'; l.href = sheet; d.head.appendChild(l); }
+  var st = d.getElementById('tt-css');
+  if (!st) { st = d.createElement('style'); st.id = 'tt-css'; d.head.appendChild(st); }
+  st.textContent = f.now ? '' :
+    ':root{--f-display:"' + f.n + '",serif !important;--f-title:var(--f-display) !important}' +
+    'body{font-synthesis:none}' +
+    '.hero__mark{font-weight:' + f.w + ' !important;font-size:calc(clamp(64px,10.4vw,176px)*' + f.k + ') !important;letter-spacing:' + f.ls + ' !important;line-height:' + f.lh + ' !important}' +
+    (f.s ? HEADS + '{zoom:' + f.s + '}' : '');
+}
+function pick(i) {
+  at = (i + FONTS.length) % FONTS.length;
+  [].forEach.call(bar.querySelectorAll('[data-i]'), function (b) { b.setAttribute('aria-pressed', +b.dataset.i === at); });
+  document.getElementById('note').innerHTML = '<b>' + FONTS[at].n + '.</b> ' + FONTS[at].say;
+  history.replaceState(null, '', '#' + FONTS[at].n.replace(/ /g, '-').toLowerCase());
+  apply();
+}
+function keys(e) {
+  if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+  if (e.key === 'ArrowRight') pick(at + 1);
+  if (e.key === 'ArrowLeft') pick(at - 1);
+}
+FONTS.forEach(function (f, i) {
+  var b = document.createElement('button');
+  b.dataset.i = i; b.textContent = f.n; b.style.fontFamily = '"' + f.n + '", Georgia, serif';
+  b.onclick = function () { pick(i); };
+  bar.insertBefore(b, pages);
+});
+PAGES.forEach(function (p) {
+  var b = document.createElement('button');
+  b.textContent = p[0]; b.onclick = function () { site.src = p[1]; };
+  pages.appendChild(b);
+});
+document.addEventListener('keydown', keys);
+site.addEventListener('load', function () { apply(); site.contentDocument.addEventListener('keydown', keys); });
+pick(Math.max(0, FONTS.findIndex(function (f) { return '#' + f.n.replace(/ /g, '-').toLowerCase() === location.hash; })));
+</script>
+</body>
+</html>
