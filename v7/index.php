@@ -105,7 +105,7 @@ require __DIR__ . '/_chrome.php';
     <section class="hero">
       <div class="hero__txt">
         <p class="hero__date"><?php echo date('l, F j', $now); ?></p>
-        <h1 class="hero__mark">Cinema<span class="c">,</span> <span class="hero__tx">TX</span></h1>
+        <h1 class="hero__mark">Cinema<span class="c">,</span> <span class="hero__tx">Texas</span></h1>
         <p class="hero__line">What&rsquo;s playing around Austin, tonight and for the next four weeks.</p>
 
         <div class="finder" id="finder" role="search">
