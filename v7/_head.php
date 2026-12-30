@@ -29,6 +29,13 @@ $root       = dirname(__DIR__);
 <script>try{
   // Dark is the default, set on <html> above so it holds even without this
   // script. Only a stored choice changes it.
+  // Choices saved while light was the default are dropped once: most were just
+  // someone switching to dark and back, and they'd hide the new default.
+  if (localStorage.getItem('ctx-theme-reset') !== '2026-12-30') {
+    ['ctx-theme', 'ctx-theme-family', 'ctx-theme-mode-paper', 'ctx-theme-mode-marquee']
+      .forEach(function (k) { localStorage.removeItem(k); });
+    localStorage.setItem('ctx-theme-reset', '2026-12-30');
+  }
   // The admin panel never gets Marquee — decided server-side, not by a
   // runtime check, since $ctx_shell is exactly how the rest of the shell
   // already tells an admin page apart from a public one.

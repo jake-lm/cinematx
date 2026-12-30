@@ -111,7 +111,8 @@ Settled across sessions. Do not relitigate without a reason.
   On dark it needs a lifted variant (`--red-hi`) for legible text.
 - **Dark is the default, for now; paper is a real option.** (Changed
   2026-12-30, with the landing's projector light. v7 had shipped with paper
-  first.) A visitor's own choice always wins.
+  first.) A visitor's own choice wins, except
+  that choices saved before the change were cleared once.
 - The **theatre is always dark**, in both modes, on tokens that never flip.
 - The **multilingual welcome** stays. Ten languages, ten-second cadence.
   It is the one piece of interface that simply has personality.
