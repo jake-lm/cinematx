@@ -6600,7 +6600,7 @@ a.seg__btn {
   margin: 0 auto var(--s-6);
   padding: var(--s-5) 0;
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   gap: var(--s-7);
   align-items: center;
 }
@@ -6642,6 +6642,7 @@ a.seg__btn {
 .hero__line {
   margin: 0 0 var(--s-5);
   max-width: 30em;
+  text-wrap: balance;
   font-family: var(--f-read);
   font-size: clamp(17px, 1.5vw, 22px);
   line-height: 1.4;
@@ -6807,7 +6808,7 @@ a.seg__btn {
 .hero__fan {
   position: relative;
   justify-self: center;
-  width: min(46%, 280px);
+  width: min(40%, 236px);
 }
 
 .hero__poster {
@@ -6848,14 +6849,17 @@ a.seg__btn {
   transform: translateX(-50%) rotate(-8deg) scale(0.92);
 }
 
-.hero__fan:hover .hero__poster:nth-of-type(2) {
-  transform: translateX(56%) rotate(9deg) scale(0.94);
+@media (hover: hover) {
+  .hero__fan:hover .hero__poster:nth-of-type(1) {
+    transform: scale(0.95);
+  }
+  .hero__fan:hover .hero__poster:nth-of-type(2) {
+    transform: translateX(76%) rotate(11deg) scale(0.92);
+  }
+  .hero__fan:hover .hero__poster:nth-of-type(3) {
+    transform: translateX(-76%) rotate(-11deg) scale(0.92);
+  }
 }
-
-.hero__fan:hover .hero__poster:nth-of-type(3) {
-  transform: translateX(-56%) rotate(-9deg) scale(0.94);
-}
-
 .hero__next {
   margin: var(--s-5) -45% 0;
   text-align: center;
