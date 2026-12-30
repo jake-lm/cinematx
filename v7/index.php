@@ -113,7 +113,7 @@ require __DIR__ . '/_chrome.php';
     <section class="hero">
       <div class="hero__txt">
         <?php $updated = ctx_last_updated(); ?>
-        <p class="hero__date"><?php echo $updated ? 'Last updated ' . date('l, F j, g:ia', $updated) : date('l, F j', $now); ?></p>
+        <p class="hero__date"><?php echo $updated ? 'Last updated ' . date('l, F j', $updated) : date('l, F j', $now); ?></p>
         <h1 class="hero__mark">Cinema<span class="c">,</span> <span class="hero__tx">Texas</span></h1>
         <p class="hero__line">What&rsquo;s playing around Austin, tonight and for the next four weeks.</p>
 
