@@ -466,9 +466,16 @@
   function initRail() {
     var app = $('#app'), btn = $('#rail-toggle');
     if (!app || !btn) return;
-    if (store.get('ctx-rail') === 'collapsed') app.classList.add('is-collapsed');
+    // The starting state is settled in _head.php, before first paint.
+    function label() {
+      var shut = app.classList.contains('is-collapsed');
+      btn.title = shut ? 'Open menu' : 'Collapse menu';
+      btn.setAttribute('aria-expanded', String(!shut));
+    }
+    label();
     btn.addEventListener('click', function () {
       store.set('ctx-rail', app.classList.toggle('is-collapsed') ? 'collapsed' : 'open');
+      label();
     });
   }
 

@@ -108,4 +108,8 @@ $root       = dirname(__DIR__);
 -->
 <body>
 
-<div class="app<?php echo $ctx_scroll ? ' app--scroll' : ''; ?><?php echo $ctx_shell ? ' ' . $ctx_shell : ''; ?>" id="app">
+<div class="app<?php echo $ctx_scroll ? ' app--scroll' : ''; ?><?php echo $ctx_shell ? ' ' . $ctx_shell : ''; ?><?php echo $ctx_shell === 'admin-shell' ? '' : ' is-collapsed'; ?>" id="app">
+<?php // The rail starts collapsed on the public site; admin, with more links and
+      // no obvious icons for them, starts open. Whatever someone last chose wins,
+      // applied here before first paint so the page never jumps. ?>
+<script>try{var r=localStorage.getItem('ctx-rail');if(r)document.getElementById('app').classList.toggle('is-collapsed',r==='collapsed')}catch(e){}</script>
