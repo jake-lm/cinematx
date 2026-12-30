@@ -1,8 +1,9 @@
 <?php
 // ═══════════════════════════════════════════════════════════════════════════
 //  CINEMA, TX — front page
-//  Weight order: 1 The List · 2 Film Forecast · 3 The Journal
-//  (The Theatre is parked — see "03 · The Theatre" below —
+//  Weight order: 1 The List · 2 Film Forecast · 3 Director Spotlight
+//  (The Journal is parked — see "03 · The Journal" below —
+//   The Theatre is parked — see "03 · The Theatre" below —
 //   and 4 The Directory is parked too — see "04 · The Directory")
 //  Opens on a landing section — the name, a search and what's on next — then
 //  scrolls to the cards. (Until 2026-12 the index was locked to one screen;
@@ -62,9 +63,13 @@ $note    = $theatre['note'];
 $is_live = $theatre['is_live'];
 $show_ts = $theatre['show_ts'];
 
-$journal = ctx_journal($conn, 4);
-$lead    = $journal['lead'];
-$items   = $journal['items'];
+$spot = require __DIR__ . '/_spotlight.php';
+
+// The Journal card is parked below (search "03 · The Journal"); these come
+// back with it.
+// $journal = ctx_journal($conn, 4);
+// $lead    = $journal['lead'];
+// $items   = $journal['items'];
 
 // The front page's Film Forecast card — always the latest posted episode in
 // production, so there's no real "nothing to show" design here. Guarded
@@ -225,6 +230,43 @@ require __DIR__ . '/_chrome.php';
         </section>
         <?php endif; ?>
 
+        <!-- 03 · Director Spotlight — the words live in v7/_spotlight.php -->
+        <section class="card">
+          <div class="card__head">
+            <span class="card__n">03</span>
+            <span class="card__title">Director Spotlight</span>
+            <a class="card__more" href="<?php echo $e($spot['link'][1]); ?>" target="_blank" rel="noopener"><?php echo $e($spot['link'][0]); ?> &rarr;</a>
+          </div>
+          <div class="card__body">
+            <article class="spot">
+              <div class="spot__top">
+                <div class="spot__photo" role="img" aria-label="<?php echo $e($spot['name']); ?>"
+                     style="background-image:url('<?php echo $e($spot['photo']); ?>');background-size:<?php echo $e($spot['crop'][0]); ?>;background-position:<?php echo $e($spot['crop'][1]); ?>"></div>
+                <div>
+                  <h2 class="spot__name"><?php echo $e($spot['name']); ?></h2>
+                  <p class="spot__deck"><?php echo $e($spot['deck']); ?></p>
+                </div>
+              </div>
+              <p class="spot__body"><?php echo $spot['body']; ?></p>
+              <div class="spot__films">
+                <?php foreach ($spot['films'] as [$id, $title, $year, $line, $poster]): ?>
+                <a class="spot__film" href="https://www.themoviedb.org/movie/<?php echo (int)$id; ?>" target="_blank" rel="noopener">
+                  <img src="https://image.tmdb.org/t/p/w154/<?php echo $e($poster); ?>.jpg" alt="" loading="lazy" />
+                  <span>
+                    <span class="spot__title"><?php echo $e($title); ?> <span class="spot__year"><?php echo (int)$year; ?></span></span>
+                    <span class="spot__line"><?php echo $e($line); ?></span>
+                  </span>
+                </a>
+                <?php endforeach; ?>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <?php // 03 · The Journal — parked, not removed. Flip to `if (true)` and
+              // uncomment the ctx_journal() lines above to bring it back.
+              // /journal and the articles themselves are untouched. ?>
+        <?php if (false): ?>
         <!-- 03 · The Journal -->
         <section class="card">
           <div class="card__head">
@@ -285,6 +327,7 @@ require __DIR__ . '/_chrome.php';
             <?php endif; ?>
           </div>
         </section>
+        <?php endif; ?>
 
         <?php // 03 · The Theatre — parked, not removed. Flip to `if (true)` to
               // bring it back. Everything downstream (ctx_theatre($conn, $now)

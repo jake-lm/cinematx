@@ -132,6 +132,9 @@ Settled across sessions. Do not relitigate without a reason.
   room, members. Also stated three times.
 
 **Content model**
+- **Director Spotlight holds the Journal's place on the front page**, for now
+  (2026-12-30). The Journal card is parked in `v7/index.php`, not removed; who
+  the spotlight is on lives in `v7/_spotlight.php`.
 - Weight order is **1 The List · 2 The Journal · 3 The Theatre · 4 The Lobby**
   (settled at v7; supersedes the earlier "journal earns the most room").
   Nothing may be isolated — everything stays represented above the fold.

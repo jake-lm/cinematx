@@ -1100,7 +1100,44 @@ button, input, select, textarea { font: inherit; color: inherit; }
   i.fa-play { margin-left: 2px; }
 }
 
-// ── 03 · The Journal — rank 3 ──────────────────────────────────────────────
+// ── 03 · Director Spotlight — rank 3 ───────────────────────────────────────
+// A portrait and a few lines, then the films. Content is v7/_spotlight.php.
+
+.spot { padding: var(--s-5); }
+.spot__top { display: flex; align-items: center; gap: var(--s-5); margin-bottom: var(--s-4); }
+.spot__photo {
+  flex: none; width: clamp(96px, 32%, 148px); aspect-ratio: 4 / 5;
+  border-radius: var(--radius); background-color: var(--surface-3); background-repeat: no-repeat;
+}
+.spot__name {
+  margin: 0 0 var(--s-2);
+  font-family: var(--f-display); font-size: clamp(26px, 2.3vw, 38px); font-weight: 600;
+  line-height: 1.02; letter-spacing: -0.025em; color: var(--text);
+}
+.spot__deck {
+  margin: 0; text-wrap: balance;
+  font-family: var(--f-read); font-size: var(--t-md); line-height: 1.4; color: var(--text-2);
+}
+.spot__body {
+  margin: 0 0 var(--s-4);
+  font-family: var(--f-read); font-size: var(--t-md); line-height: 1.55; color: var(--text-2);
+  a { color: var(--text); text-decoration-color: var(--red-hi); text-underline-offset: 3px; &:hover { color: var(--red-hi); } }
+}
+.spot__films { border-top: 1px solid var(--line); }
+.spot__film {
+  display: flex; align-items: center; gap: var(--s-4);
+  padding: var(--s-3) 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--text); text-decoration: none;
+  img { flex: none; width: 40px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 3px; background: var(--surface-3); }
+  &:last-child { border-bottom: 0; padding-bottom: 0; }
+  &:hover .spot__title, &:focus-visible .spot__title { color: var(--red-hi); }
+}
+.spot__title { display: block; font-family: var(--f-title); font-size: var(--t-md); font-weight: 600; line-height: 1.25; }
+.spot__year { margin-left: var(--s-1); font-family: var(--f-ui); font-size: var(--t-xs); font-weight: 400; color: var(--text-3); }
+.spot__line { display: block; margin-top: 2px; font-size: var(--t-sm); line-height: 1.4; color: var(--text-3); }
+
+// ── 03 · The Journal — rank 3, parked ──────────────────────────────────────────────
 
 // A flex column filling .card__body's full (concrete, one-screen-locked)
 // height, so .lead__wrap below can claim exactly whatever the image/
