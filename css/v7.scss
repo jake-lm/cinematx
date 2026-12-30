@@ -4345,7 +4345,7 @@ a.seg__btn { text-decoration: none; }
 
 // ── Projector light ────────────────────────────────────────────────────────
 // A beam from off the bottom-right corner, fanning up behind the posters and
-// gone before it reaches the search. A warm haze, with brighter shafts over it:
+// across the whole landing, faintest at the far corner. A warm haze, with brighter shafts over it:
 // on paper the haze does the work, since the page can't get much brighter, and
 // on dark the shafts do. Stacked under both the hero and the cards.
 
@@ -4363,7 +4363,7 @@ a.seg__btn { text-decoration: none; }
   bottom: -90px;
   overflow: hidden;
   pointer-events: none;
-  mask-image: radial-gradient(circle at var(--at), #000 12%, rgba(0, 0, 0, 0.62) 30%, transparent 56%),
+  mask-image: radial-gradient(circle at var(--at), #000 24%, rgba(0, 0, 0, 0.62) 60%, transparent 112%),
               linear-gradient(to top, transparent 20px, #000 130px);
   mask-composite: intersect;
 }

@@ -6685,7 +6685,7 @@ a.seg__btn {
   bottom: -90px;
   overflow: hidden;
   pointer-events: none;
-  mask-image: radial-gradient(circle at var(--at), #000 12%, rgba(0, 0, 0, 0.62) 30%, transparent 56%), linear-gradient(to top, transparent 20px, #000 130px);
+  mask-image: radial-gradient(circle at var(--at), #000 24%, rgba(0, 0, 0, 0.62) 60%, transparent 112%), linear-gradient(to top, transparent 20px, #000 130px);
   mask-composite: intersect;
 }
 

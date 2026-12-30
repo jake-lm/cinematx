@@ -870,7 +870,7 @@
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     function speck() {
-      return { x: w - Math.random() * Math.min(w, 760), y: Math.random() * h, r: 0.5 + Math.random() * 1.1,
+      return { x: w - Math.random() * Math.min(w, 1520), y: Math.random() * h, r: 0.5 + Math.random() * 1.1,
                vx: -2 - Math.random() * 5, vy: -1 + Math.random() * 3.5, p: Math.random() * 6.3, s: 0.25 + Math.random() * 0.5 };
     }
     function frame(t) {
@@ -883,7 +883,7 @@
         d.p += d.s * dt;
         d.x += (d.vx + Math.sin(d.p * 1.7) * 3) * dt;
         d.y += (d.vy + Math.cos(d.p) * 3) * dt;
-        if (d.x < w - 780) d.x = w + 4;
+        if (d.x < Math.max(w - 1540, -4)) d.x = w + 4;
         if (d.y > h + 4) d.y = -4; else if (d.y < -4) d.y = h + 4;
         g.globalAlpha = 0.25 + 0.75 * Math.pow(Math.sin(d.p) * 0.5 + 0.5, 2);
         g.beginPath(); g.arc(d.x, d.y, d.r, 0, 6.3); g.fill();
@@ -896,7 +896,7 @@
     }
 
     size();
-    for (var i = 0; i < 34; i++) specks.push(speck());
+    for (var i = 0; i < (w < 760 ? 34 : 68); i++) specks.push(speck());
     window.addEventListener('resize', size);
     var seen = true;
     new IntersectionObserver(function (e) { seen = e[0].isIntersecting; run(seen && !document.hidden); }).observe(cv);
