@@ -4,18 +4,17 @@ require_once __DIR__ . '/cache.php';
 // ═══════════════════════════════════════════════════════════════════════════
 //  Flick Clique — Austin
 //
-//  A monthly outdoor classic-film series at one fixed venue (The Sekrit
-//  Theater), roughly a screening a month rather than the near-daily volume
-//  every other source here has. Server-rendered Squarespace "Simple List"
-//  block though, and a clean, stable one: one <li class="list-item"> per
-//  screening, a title, and a three-paragraph description (date / where+time /
-//  synopsis) — no headless browser needed, same cURL+DOMDocument approach as
-//  every other scraper.
+//  A monthly classic-film series, usually outdoors at The Sekrit Theater but
+//  not always (Metropolis went to Hyperreal), roughly a screening a month
+//  rather than the near-daily volume every other source here has. A
+//  server-rendered Squarespace "Simple List" block: one <li class="list-item">
+//  per screening, a title, and a description of one-line paragraphs.
 //
-//  Time is always given as "Doors at H:MM, Movie at X" — X is sometimes a
-//  clock time and sometimes literally "sunset" (which floats through the
-//  year), so rather than compute actual sunset for the date, this lists the
-//  door time as the start — always a real clock time, always given.
+//  The wording of those lines changes. Until late 2026 it was "9/7/26" and
+//  "Doors at 7:30, Movie at sunset"; since then "Monday, January 4, 2027",
+//  "Where: ..." and "Time: 7:00 p.m.". Both are read. An upcoming item that
+//  matches neither is logged, because the failure is otherwise silent: the
+//  series just disappears from The List.
 // ═══════════════════════════════════════════════════════════════════════════
 
 const FLICKCLIQUE_URL      = 'https://www.flickclique.org/austin-flick-clique';
@@ -60,33 +59,44 @@ function fetch_flickclique_films_scrape() {
         if ($title === '') continue;
 
         $paras = $xpath->query('.//div[contains(@class,"list-item-content__description")]//p', $item);
-        $date_str = null;
-        $doors    = null;
+        $day   = null;    // Y-m-d
+        $time  = null;    // [hour, minute], 24-hour
+        $where = null;
+        $lines = [];
         foreach ($paras as $p) {
-            $text = trim(preg_replace('/\s+/', ' ', $p->textContent));
-            if ($date_str === null && preg_match('#^(\d{1,2})/(\d{1,2})/(\d{2,4})$#', $text, $dm)) {
-                $date_str = $dm;
-                continue;
+            // "Where", "Time" and the rest share one paragraph, split by <br>,
+            // which textContent alone would run together.
+            foreach (iterator_to_array($xpath->query('.//br', $p)) as $br) {
+                $br->parentNode->replaceChild($dom->createTextNode("\n"), $br);
             }
-            // "Doors at" is always a real clock time — unlike "Movie at",
-            // which is sometimes literally "sunset" — and always evening for
-            // an outdoor movie night, so an hour under 12 with no am/pm
-            // marker reads as PM rather than needing one.
-            if ($doors === null && preg_match('/Doors at\s*(\d{1,2}):(\d{2})/i', $text, $tm)) {
-                $doors = $tm;
+            array_push($lines, ...explode("\n", $p->textContent));
+        }
+        foreach ($lines as $line) {
+            $text = trim(preg_replace('/[\s\x{00A0}]+/u', ' ', $line));
+            if ($day === null && preg_match('#^(\d{1,2})/(\d{1,2})/(\d{2,4})$#', $text, $m)) {
+                $year = strlen($m[3]) === 2 ? '20' . $m[3] : $m[3];
+                $day  = sprintf('%04d-%02d-%02d', $year, $m[1], $m[2]);
+            } elseif ($day === null && preg_match('/^(?:[a-z]+day,?\s+)?([a-z]+ \d{1,2}, \d{4})$/i', $text, $m)
+                      && ($d = DateTime::createFromFormat('!F j, Y', $m[1], $tz))) {
+                $day = $d->format('Y-m-d');
+            }
+            // An hour with no am/pm is an evening one: these are movie nights.
+            if ($time === null && preg_match('/(?:Doors at|Time:)\s*(\d{1,2})(?::(\d{2}))?\s*([ap])?/i', $text, $m)) {
+                $hour = (int) $m[1] % 12;
+                if (strtolower($m[3] ?? '') !== 'a') $hour += 12;
+                $time = [$hour, (int) ($m[2] ?? 0)];
+            }
+            if ($where === null && preg_match('/^Where:\s*(.+)$/i', $text, $m)) {
+                $where = trim(preg_replace('/^The\s+/i', '', $m[1]));
             }
         }
-        if (!$date_str || !$doors) continue;
+        if (!$day || !$time) {
+            if ($day && $day >= date('Y-m-d', $now)) error_log("flickclique: no time found for upcoming \"$title\" ($day)");
+            continue;
+        }
 
-        $hour = (int) $doors[1];
-        if ($hour < 12) $hour += 12;
-        $dt = DateTime::createFromFormat(
-            'n j Y H i',
-            $date_str[1] . ' ' . $date_str[2] . ' ' . (strlen($date_str[3]) === 2 ? '20' . $date_str[3] : $date_str[3])
-                . ' ' . $hour . ' ' . $doors[2],
-            $tz
-        );
-        if (!$dt) continue;
+        $dt        = new DateTime($day, $tz);
+        $dt->setTime($time[0], $time[1]);
         $timestamp = $dt->getTimestamp();
 
         // The page keeps the whole year's schedule up at once, past
@@ -98,13 +108,11 @@ function fetch_flickclique_films_scrape() {
         $films[] = [
             'title'        => $title,
             'venue'        => FLICKCLIQUE_VENUE,
-            // Only ever one location, but ctx_bits()/ctx_screening_hover()
-            // already join venue+location for every source (built for
-            // Alamo's five, but behavioural, not Alamo-specific) — reusing
-            // it here means "Flick Clique, Sekrit Theater" comes for free
-            // in the row/in-depth/hover views. The List's own poster card
-            // shows just "Sekrit Theater" instead — see list/index.php.
-            'location'     => FLICKCLIQUE_LOCATION,
+            // ctx_bits()/ctx_screening_hover() join venue+location for every
+            // source, so "Flick Clique, Sekrit Theater" comes for free in the
+            // row/in-depth/hover views. The List's own poster card shows just
+            // the location instead — see list/index.php.
+            'location'     => $where ?: FLICKCLIQUE_LOCATION,
             // No dedicated per-screening page, cash-at-the-door with no
             // booking system — every screening just links to Flick Clique's
             // one page, easy enough to find the current listing from there.
