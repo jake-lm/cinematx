@@ -1,5 +1,5 @@
 @charset "UTF-8";
-@import url("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&family=Instrument+Sans:wght@400;500;600&family=Anton&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Bevan&family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&family=Anton&display=swap");
 :root {
   --bg: #F4F1EB;
   --surface: #FBF9F5;
@@ -21,21 +21,22 @@
   --dark-3rd: #7C766A;
   --dark-rule: rgba(242, 238, 229, 0.16);
   --dark-red: #C4494E;
-  --f-display: 'Fraunces', Georgia, serif;
+  --f-name: 'Bevan', Rockwell, Georgia, serif;
+  --f-display: 'Bricolage Grotesque', system-ui, sans-serif;
   --f-read: 'Newsreader', Georgia, serif;
-  --f-ui: 'Instrument Sans', system-ui, sans-serif;
+  --f-ui: 'Bricolage Grotesque', system-ui, sans-serif;
   --f-title: var(--f-display);
-  --t-3xs: 9px;
-  --t-2xs: 10px;
+  --t-3xs: 9.5px;
+  --t-2xs: 10.5px;
   --t-xs: 11px;
   --t-sm: 12px;
   --t: 13px;
   --t-md: 15px;
   --t-lg: 17px;
   --t-xl: 21px;
-  --t-mark: clamp(17px, 1.3vw, 22px);
+  --t-mark: clamp(15px, 1.15vw, 19px);
   --t-lead: clamp(19px, 1.55vw, 26px);
-  --track: 0.09em;
+  --track: 0.055em;
   --s-1: 4px;
   --s-2: 6px;
   --s-3: 10px;
@@ -219,10 +220,10 @@ button, input, select, textarea {
 }
 
 .rail__mark {
-  font-family: var(--f-display);
+  font-family: var(--f-name);
   font-size: var(--t-mark);
-  font-weight: 500;
-  letter-spacing: -0.015em;
+  font-weight: 400;
+  letter-spacing: -0.02em;
   white-space: nowrap;
   color: var(--text-2);
   transition: color var(--t-fast) var(--ease);
@@ -393,10 +394,10 @@ button, input, select, textarea {
 
 .bar__mark {
   display: none;
-  font-family: var(--f-display);
+  font-family: var(--f-name);
   font-size: var(--t-mark);
-  font-weight: 500;
-  letter-spacing: -0.015em;
+  font-weight: 400;
+  letter-spacing: -0.02em;
   color: var(--text-2);
   white-space: nowrap;
 }
@@ -494,7 +495,6 @@ button, input, select, textarea {
   font-family: var(--f-display);
   font-size: var(--t-xl);
   font-weight: 600;
-  font-variation-settings: "SOFT" 22, "WONK" 1;
   line-height: 1.1;
   letter-spacing: -0.02em;
 }
@@ -1057,7 +1057,6 @@ button, input, select, textarea {
   font-family: var(--f-display);
   font-size: clamp(28px, 3.4vw, 44px);
   font-weight: 600;
-  font-variation-settings: "SOFT" 22, "WONK" 1;
   line-height: 1.06;
   letter-spacing: -0.025em;
 }
@@ -1267,7 +1266,6 @@ button, input, select, textarea {
   font-family: var(--f-display);
   font-size: var(--t-xl);
   font-weight: 600;
-  font-variation-settings: "SOFT" 22, "WONK" 1;
   letter-spacing: -0.02em;
 }
 
@@ -1689,7 +1687,6 @@ button, input, select, textarea {
   font-family: var(--f-display);
   font-size: var(--t-lead);
   font-weight: 600;
-  font-variation-settings: "SOFT" 22, "WONK" 1;
   line-height: 1.08;
 }
 .lead__title a {
@@ -5238,7 +5235,6 @@ button, input, select, textarea {
   font-family: var(--f-display);
   font-size: clamp(24px, 2.6vw, 34px);
   font-weight: 600;
-  font-variation-settings: "SOFT" 22, "WONK" 1;
   letter-spacing: -0.022em;
   line-height: 1.06;
 }
@@ -5497,7 +5493,6 @@ button, input, select, textarea {
   font-family: var(--f-display);
   font-size: var(--t-xl);
   font-weight: 600;
-  font-variation-settings: "SOFT" 22, "WONK" 1;
   letter-spacing: -0.02em;
 }
 
@@ -6255,7 +6250,7 @@ button, input, select, textarea {
 }
 
 .cal-event__title {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .cal-event__dot {
@@ -6450,7 +6445,6 @@ a.seg__btn {
   font-family: var(--f-display);
   font-size: clamp(28px, 3.4vw, 46px);
   font-weight: 600;
-  font-variation-settings: "SOFT" 22, "WONK" 1;
   line-height: 1.04;
   letter-spacing: -0.028em;
 }
@@ -6536,7 +6530,6 @@ a.seg__btn {
   font-family: var(--f-display);
   font-size: var(--t-lg);
   font-weight: 600;
-  font-variation-settings: "SOFT" 22, "WONK" 1;
   line-height: 1.15;
   letter-spacing: -0.015em;
   color: var(--text);
@@ -6591,7 +6584,6 @@ a.seg__btn {
   font-family: var(--f-display);
   font-size: var(--t-xl);
   font-weight: 600;
-  font-variation-settings: "SOFT" 22, "WONK" 1;
   line-height: 1.13;
   letter-spacing: -0.018em;
   color: var(--text);
@@ -6731,12 +6723,11 @@ a.seg__btn {
 
 .hero__mark {
   margin: 0 0 var(--s-5) -0.04em;
-  font-family: var(--f-display);
-  font-size: clamp(64px, 10.4vw, 176px);
-  font-weight: 600;
-  font-variation-settings: "SOFT" 22, "WONK" 1;
-  line-height: 0.84;
-  letter-spacing: -0.045em;
+  font-family: var(--f-name);
+  font-size: clamp(50px, 8.6vw, 146px);
+  font-weight: 400;
+  line-height: 0.96;
+  letter-spacing: -0.04em;
 }
 .hero__mark .c {
   color: var(--red-hi);
@@ -7133,7 +7124,7 @@ html {
     padding: var(--s-3) 0 var(--s-6);
   }
   .hero__mark {
-    font-size: clamp(72px, 25vw, 150px);
+    font-size: clamp(54px, 19.5vw, 116px);
   }
   .hero__fan {
     width: 46%;

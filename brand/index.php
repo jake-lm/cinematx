@@ -7,15 +7,14 @@
 require dirname(__DIR__) . '/v7/_lib.php';
 
 $marks = [
-    'reel'     => ['The reel', 'The comma from the name, with a film reel for a head and the film running off as its tail.', true],
+    'reel'     => ['The reel', 'The comma from the name, with a film reel for a head and a snipped strip of film for a tail.', true],
     'star'     => ['The lone star', 'The same comma with a Texas star. It leans on the TX half of the name.', false],
     'comma'    => ['The comma', 'Nothing added. The boldest and simplest, but it needs people to know us already.', false],
-    'monogram' => ['The monogram', 'The start of the wordmark. The most literal, and the busiest when small.', false],
 ];
 $colours = [
-    ['Paper', '#F4F1EB', 'The ground. Default everywhere.'], ['Ink', '#1A1813', 'Text and the wordmark.'],
+    ['Paper', '#F4F1EB', 'The ground in light mode.'], ['Ink', '#1A1813', 'Text and the wordmark.'],
     ['Oxblood', '#922E32', 'The comma, links, times. One accent, used sparingly.'],
-    ['House dark', '#14120F', 'Dark mode and anything about the screening room.'], ['Lifted red', '#C4494E', 'Oxblood on dark, where the original is too dim.'],
+    ['House dark', '#14120F', 'The screening room, and dark posts. The site itself uses #0E0E10.'], ['Lifted red', '#C4494E', 'Oxblood on dark, where the original is too dim.'],
 ];
 $week = ['Mon' => ['newsprint', 'Newsprint'], 'Tue' => ['darkroom', 'Film Reel'], 'Wed' => ['zine', 'Zine'], 'Thu' => ['austin', 'Evening in Austin'],
          'Fri' => ['marquee', 'Marquee'], 'Sat' => ['paper', 'Paper'], 'Sun' => ['neon', 'Neon']];
@@ -45,7 +44,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
   <h1>Cinema<span style="color:var(--red-hi)">,</span> TX, on one page</h1>
   <p>The comma is the brand. It is the one odd, memorable thing in the name, and it is already red everywhere we appear. The mark grows out of it.</p>
 
-  <section><h2>The mark</h2><p>Four candidates. Each is shown at profile size, then as it appears beside a post, in a comment, and in a browser tab.</p>
+  <section><h2>The mark</h2><p>Three candidates. Each is shown at profile size, then as it appears beside a post, in a comment, and in a browser tab.</p>
   <?php foreach ($marks as $k => [$name, $why, $pick]): ?>
     <div class="b-opt"><img src="/brand/<?php echo $k; ?>-red.svg" alt="<?php echo $name; ?>" />
       <div><h2><?php echo $name; ?><?php if ($pick): ?> <span class="pill">Recommended</span><?php endif; ?></h2><p><?php echo $why; ?></p>
@@ -60,9 +59,9 @@ require dirname(__DIR__) . '/v7/_chrome.php';
     <div class="b-sw"><?php foreach ($colours as [$n, $h, $u]): ?><div><i style="background:<?php echo $h; ?>"></i><b><?php echo $n; ?> <?php echo $h; ?></b><span><?php echo $u; ?></span></div><?php endforeach; ?></div></section>
 
   <section><h2>Type</h2><p>Three faces, one job each.</p><div class="b-type">
-    <div><div style="font:600 44px/1.05 var(--f-display);letter-spacing:-.03em">What&rsquo;s on tonight</div><span>Fraunces. The name, film titles, headlines.</span></div>
-    <div><div style="font:400 21px/1.45 var(--f-read)">A restored print, one night only, and the director&rsquo;s staying for questions.</div><span>Newsreader. Anything written to be read.</span></div>
-    <div><div style="font:600 13px/1.4 var(--f-ui);letter-spacing:.09em;text-transform:uppercase">7:30pm &middot; AFS &middot; 35mm</div><span>Instrument Sans. Times, venues, buttons.</span></div></div></section>
+    <div><div style="font:400 56px/1 var(--f-name);letter-spacing:-.04em">Cinema<span style="font:inherit;color:var(--red-hi)">,</span> Texas</div><span>Bevan. The name, and nothing else.</span></div>
+    <div><div style="font:600 40px/1.05 var(--f-display);letter-spacing:-.025em">What&rsquo;s on tonight</div><span>Bricolage Grotesque. Film titles, headlines, times, venues, buttons.</span></div>
+    <div><div style="font:400 21px/1.45 var(--f-read)">A restored print, one night only, and the director&rsquo;s staying for questions.</div><span>Newsreader. Anything written to be read.</span></div></div></section>
 
   <section><h2>The week on Instagram</h2><p>Every day has its own look, so the feed never goes stale. What holds it together is everything that doesn&rsquo;t change: &ldquo;Cinema, TX&rdquo; top left, the date up top, every film with its time and venue, the site at the foot, and now the mark.</p>
     <div class="b-week"><?php foreach ($week as $d => [$t, $n]): ?><div><img src="/brand/themes/<?php echo $t; ?>.jpg" alt="<?php echo $n; ?> sample" loading="lazy" /><b><?php echo $d; ?></b><span><?php echo $n; ?></span></div><?php endforeach; ?></div></section>

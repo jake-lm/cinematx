@@ -31,17 +31,17 @@
 <script>
 // w: headline weight. k: size of the big name against today's. ls / lh: its
 // letter spacing and line height. s: size of ordinary headings against today's.
-var BRIC = { n: 'Bricolage Grotesque', q: 'Bricolage+Grotesque:opsz,wght@12..96,400..800', w: 700, k: .9, ls: '-.045em', lh: .88 };
-var BEVAN = { n: 'Bevan', q: 'Bevan', w: 400, k: .76, ls: '-.04em', lh: 1, s: .92 };
-// rest: the font for everything but the name, buttons and labels included.
+var BRIC = { n: 'Bricolage Grotesque', q: 'Bricolage+Grotesque:opsz,wght@12..96,400..800', w: 700, k: 1.08, ls: '-.045em', lh: .88 };
+var BEVAN = { n: 'Bevan', q: 'Bevan', w: 400, k: 1, ls: '-.04em', lh: 1, s: .92 };
+var FRAU = { n: 'Fraunces', q: 'Fraunces:opsz,wght@9..144,400..700', w: 600, k: 1.2, ls: '-.045em', lh: .84, ui: 'Instrument Sans' };
 var FONTS = [
-  { n: 'Fraunces', now: 1, say: 'What we have today.' },
+  { n: 'Bevan', id: 'Both', now: 1, say: 'What the site uses now: Bevan for the name, Bricolage for everything else.' },
   Object.assign({}, BEVAN, { say: 'Bevan for the name and every headline.' }),
-  Object.assign({}, BRIC, { say: 'Bricolage for the name and every headline.' }),
-  Object.assign({}, BEVAN, { id: 'Both', s: 0, rest: BRIC.n, say: 'Bevan for the name only. Bricolage for everything else, buttons and labels included.' })
+  Object.assign({}, BRIC, { say: 'Bricolage for the name too.' }),
+  Object.assign({}, FRAU, { say: 'What we had before.' })
 ];
 var PAGES = [['Home', '/'], ['The List', '/list'], ['Journal', '/journal'], ['About', '/about']];
-var sheet = 'https://fonts.googleapis.com/css2?' + [BRIC, BEVAN].map(function (f) { return 'family=' + f.q; }).join('&') + '&display=swap';
+var sheet = 'https://fonts.googleapis.com/css2?' + [BRIC, BEVAN, FRAU, { q: 'Instrument+Sans:wght@400..600' }].map(function (f) { return 'family=' + f.q; }).join('&') + '&display=swap';
 document.getElementById('faces').href = sheet;
 
 var site = document.getElementById('site'), bar = document.getElementById('bar'), pages = document.getElementById('pages'), at = 0;
@@ -55,10 +55,9 @@ function apply() {
   var st = d.getElementById('tt-css');
   if (!st) { st = d.createElement('style'); st.id = 'tt-css'; d.head.appendChild(st); }
   st.textContent = f.now ? '' :
-    ':root{--f-display:"' + (f.rest || f.n) + '",serif !important;--f-title:var(--f-display) !important' + (f.rest ? ';--f-ui:"' + f.rest + '",sans-serif !important' : '') + '}' +
-    (f.rest ? '.hero__mark,.rail__mark,.bar__mark{font-family:"' + f.n + '",serif !important}' : '') +
+    ':root{--f-name:"' + f.n + '",serif !important;--f-display:"' + f.n + '",serif !important;--f-title:var(--f-display) !important' + (f.ui ? ';--f-ui:"' + f.ui + '",sans-serif !important' : '') + '}' +
     'body{font-synthesis:none}' +
-    '.hero__mark{font-weight:' + f.w + ' !important;font-size:calc(clamp(64px,10.4vw,176px)*' + f.k + ') !important;letter-spacing:' + f.ls + ' !important;line-height:' + f.lh + ' !important}' +
+    '.hero__mark{font-weight:' + f.w + ' !important;font-size:calc(clamp(50px,8.6vw,146px)*' + f.k + ') !important;letter-spacing:' + f.ls + ' !important;line-height:' + f.lh + ' !important}' +
     (f.s ? HEADS + '{zoom:' + f.s + '}' : '');
 }
 function pick(i) {
