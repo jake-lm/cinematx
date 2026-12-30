@@ -113,9 +113,10 @@ Settled across sessions. Do not relitigate without a reason.
   2026-12-30, with the landing's projector light. v7 had shipped with paper
   first.) A visitor's own choice wins, except
   that choices saved before the change were cleared once.
-- **Bevan for the name, Bricolage Grotesque for everything else**, Newsreader for
-  reading. (2026-12-30, replacing Fraunces and Instrument Sans.) Bevan stays off
-  film titles and headlines: at those sizes a list of them competes with the posters.
+- **Schibsted Grotesk for everything, Newsreader for reading.** (2026-12-30,
+  replacing Fraunces and Instrument Sans.) The type should be simple. Fraunces was
+  never liked, and Bevan was tried for the name and rejected as too stylized and
+  too heavy.
 - The **theatre is always dark**, in both modes, on tokens that never flip.
 - The **multilingual welcome** stays. Ten languages, ten-second cadence.
   It is the one piece of interface that simply has personality.

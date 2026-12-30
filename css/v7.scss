@@ -16,7 +16,7 @@
 //  dark by default: _head.php puts data-theme="dark" on <html>.
 // ═══════════════════════════════════════════════════════════════════════════
 
-@import url("https://fonts.googleapis.com/css2?family=Bevan&family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&family=Anton&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&family=Anton&display=swap");
 
 :root {
   // ── Paper (default) ──────────────────────────────────────────────────────
@@ -46,12 +46,12 @@
   --dark-red:  #C4494E;
 
   // ── Type ─────────────────────────────────────────────────────────────────
-  // Bevan is the name's alone: the landing and the wordmark. It comes in one
-  // weight, and goes muddy at the size of a film title. Bricolage does the rest.
-  --f-name:    'Bevan', Rockwell, Georgia, serif;
-  --f-display: 'Bricolage Grotesque', system-ui, sans-serif;
+  // One plain sans for everything but reading. The name has its own token so it
+  // can be changed alone.
+  --f-name:    'Schibsted Grotesk', system-ui, sans-serif;
+  --f-display: 'Schibsted Grotesk', system-ui, sans-serif;
   --f-read:    'Newsreader', Georgia, serif;
-  --f-ui:      'Bricolage Grotesque', system-ui, sans-serif;
+  --f-ui:      'Schibsted Grotesk', system-ui, sans-serif;
   // Card/row/theatre titles only — Marquee overrides this to Anton, but
   // long-form headings (essays, modal titles) stay on --f-display even
   // there, since a tall condensed poster face gets hard to read past a
@@ -67,10 +67,10 @@
   --t-lg:  17px;
   --t-xl:  21px;
 
-  --t-mark: clamp(15px, 1.15vw, 19px);   // Bevan runs wide
+  --t-mark: clamp(17px, 1.3vw, 22px);
   --t-lead: clamp(19px, 1.55vw, 26px);   // the journal headline
 
-  --track: 0.055em;   // Bricolage is already loose at label sizes
+  --track: 0.055em;   // the face is already loose at label sizes
 
   --s-1: 4px;  --s-2: 6px;   --s-3: 10px;  --s-4: 14px;
   --s-5: 18px; --s-6: 24px;  --s-7: 34px;  --s-8: 48px;
@@ -190,6 +190,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--red-hi); outline-offset: 2px; }
 ::placeholder { color: var(--text-4); opacity: 1; }
 
+// No tabular-nums here: in Schibsted it pads the colon and comma too ("5 : 45PM").
 @mixin label($size: var(--t-3xs), $color: var(--text-3)) {
   font-family: var(--f-ui);
   font-size: $size;
@@ -197,7 +198,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
   letter-spacing: var(--track);
   text-transform: uppercase;
   color: $color;
-  font-variant-numeric: tabular-nums;
 }
 
 @mixin scroller {
@@ -257,8 +257,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .rail__mark {
   font-family: var(--f-name);
   font-size: var(--t-mark);
-  font-weight: 400;
-  letter-spacing: -0.02em;
+  font-weight: 500;
+  letter-spacing: -0.03em;
   white-space: nowrap;
   color: var(--text-2);            // presence by scale, not contrast
   transition: color var(--t-fast) var(--ease);
@@ -360,8 +360,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .bar__mark {
   display: none;
-  font-family: var(--f-name); font-size: var(--t-mark); font-weight: 400;
-  letter-spacing: -0.02em; color: var(--text-2); white-space: nowrap;
+  font-family: var(--f-name); font-size: var(--t-mark); font-weight: 500;
+  letter-spacing: -0.03em; color: var(--text-2); white-space: nowrap;
   .c { color: var(--red-hi); }
 }
 
@@ -2406,7 +2406,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
   top: calc(100% + 4px);
   font-size: var(--t-3xs);
   color: var(--text-3);
-  font-variant-numeric: tabular-nums;
 }
 
 // The audio's own playback position, distinct from .fc-marker's red
@@ -2469,7 +2468,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
   text-align: center;
   font-size: var(--t-3xs);
   color: var(--text-3);
-  font-variant-numeric: tabular-nums;
 }
 
 // The bank — every selected film plus all 7 days, always available to
@@ -4024,7 +4022,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .cal-event__title { font-weight: 500; }
 .cal-event__dot   { margin: 0 3px; color: var(--text-4); }
-.cal-event__time  { color: var(--text-3); font-variant-numeric: tabular-nums; }
+.cal-event__time  { color: var(--text-3); }
 
 @media (max-width: 760px) {
   .cal-wd { display: none; }
@@ -4354,10 +4352,10 @@ a.seg__btn { text-decoration: none; }
 .hero__mark {
   margin: 0 0 var(--s-5) -0.04em;   // the C's own side bearing
   font-family: var(--f-name);
-  font-size: clamp(50px, 8.6vw, 146px);
-  font-weight: 400;
-  line-height: 0.96;
-  letter-spacing: -0.04em;
+  font-size: clamp(55px, 9.5vw, 160px);
+  font-weight: 500;
+  line-height: 0.92;
+  letter-spacing: -0.05em;
   .c { color: var(--red-hi); }
 }
 .hero__tx { display: block; }
@@ -4568,7 +4566,7 @@ html { scroll-behavior: smooth; }
 
 @media (max-width: 760px) {
   .hero { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); padding: var(--s-3) 0 var(--s-6); }
-  .hero__mark { font-size: clamp(54px, 19.5vw, 116px); }
+  .hero__mark { font-size: clamp(64px, 24.5vw, 146px); }
   .hero__fan { width: 46%; }
   .finder__key { display: none; }
   .beam { inset: calc(var(--s-4) * -1); bottom: -90px; }   // the canvas has a slimmer margin here

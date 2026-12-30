@@ -58,9 +58,9 @@ require dirname(__DIR__) . '/v7/_chrome.php';
   <section><h2>Colour</h2><p>One accent. If two things on a page are red, one of them is probably wrong.</p>
     <div class="b-sw"><?php foreach ($colours as [$n, $h, $u]): ?><div><i style="background:<?php echo $h; ?>"></i><b><?php echo $n; ?> <?php echo $h; ?></b><span><?php echo $u; ?></span></div><?php endforeach; ?></div></section>
 
-  <section><h2>Type</h2><p>Three faces, one job each.</p><div class="b-type">
-    <div><div style="font:400 56px/1 var(--f-name);letter-spacing:-.04em">Cinema<span style="font:inherit;color:var(--red-hi)">,</span> Texas</div><span>Bevan. The name, and nothing else.</span></div>
-    <div><div style="font:600 40px/1.05 var(--f-display);letter-spacing:-.025em">What&rsquo;s on tonight</div><span>Bricolage Grotesque. Film titles, headlines, times, venues, buttons.</span></div>
+  <section><h2>Type</h2><p>Two faces. One plain sans for the name and everything around it, one serif for reading.</p><div class="b-type">
+    <div><div style="font:500 60px/1 var(--f-name);letter-spacing:-.05em">Cinema<span style="font:inherit;color:var(--red-hi)">,</span> Texas</div><span>Schibsted Grotesk, medium. The name.</span></div>
+    <div><div style="font:600 40px/1.05 var(--f-display);letter-spacing:-.025em">What&rsquo;s on tonight</div><span>Schibsted Grotesk, semibold. Film titles, headlines, times, venues, buttons.</span></div>
     <div><div style="font:400 21px/1.45 var(--f-read)">A restored print, one night only, and the director&rsquo;s staying for questions.</div><span>Newsreader. Anything written to be read.</span></div></div></section>
 
   <section><h2>The week on Instagram</h2><p>Every day has its own look, so the feed never goes stale. What holds it together is everything that doesn&rsquo;t change: &ldquo;Cinema, TX&rdquo; top left, the date up top, every film with its time and venue, the site at the foot, and now the mark.</p>
