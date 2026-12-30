@@ -12,7 +12,8 @@
 //
 //  Carried from v6: quiet chrome, contained canvas, one screen, panels scroll
 //  inside themselves so the page never does.
-//  Changed from v6: paper is the default; dark is the option.
+//  Paper is the base set of tokens and dark overrides it, but visitors get
+//  dark by default: _head.php puts data-theme="dark" on <html>.
 // ═══════════════════════════════════════════════════════════════════════════
 
 @import url("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&family=Instrument+Sans:wght@400;500;600&family=Anton&display=swap");
@@ -85,7 +86,7 @@
   color-scheme: light;
 }
 
-// ── Dark (opt-in) ──────────────────────────────────────────────────────────
+// ── Dark (what visitors get by default) ────────────────────────────────────
 :root[data-theme="dark"] {
   --bg:        #0E0E10;
   --surface:   #161619;

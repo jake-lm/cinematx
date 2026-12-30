@@ -116,7 +116,7 @@ $on         = fn($k) => $ctx_active === $k ? ' is-on' : '';
     // the swatch popover below on public pages.
     $ctx_theme_switcher_enabled = false;
     if (!$ctx_theme_switcher_enabled || !empty($ctx_admin_nav)): ?>
-    <button class="ibtn" id="theme" title="Dark"><i class="fa-solid fa-moon"></i></button>
+    <button class="ibtn" id="theme" title="Light"><i class="fa-solid fa-sun"></i></button>
     <?php else: ?>
     <?php // Paper/Marquee family plus light/dark mode — admin keeps the plain
           // button above untouched; initTheme() and initThemeSwitcher() in

@@ -40,8 +40,9 @@ flattened into the project root eventually.
 ---
 
 ## Design System (v7)
-Tokens live at the top of `v7.scss`. Paper is the default; dark is an override
-under `:root[data-theme="dark"]`.
+Tokens live at the top of `v7.scss`. Paper is the base set; dark is an override
+under `:root[data-theme="dark"]`. Visitors get **dark by default** (since
+2026-12-30, set on `<html>` in `_head.php`) unless they've picked light.
 
 - **Paper:** `--bg #F4F1EB`, `--surface #FBF9F5`
 - **Accent red:** `--red #922E32` (unchanged from v1 — it is sacred)

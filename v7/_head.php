@@ -20,13 +20,15 @@ $ctx_shell  = $ctx_shell  ?? '';
 $root       = dirname(__DIR__);
 ?>
 <!doctype html>
-<html lang="en" prefix="og: https://ogp.me/ns#">
+<html lang="en" prefix="og: https://ogp.me/ns#" data-theme="dark">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title><?php echo ctx_e($ctx_title); ?></title>
 <?php if (!empty($ctx_meta)) echo $ctx_meta; ?>
 <script>try{
+  // Dark is the default, set on <html> above so it holds even without this
+  // script. Only a stored choice changes it.
   // The admin panel never gets Marquee — decided server-side, not by a
   // runtime check, since $ctx_shell is exactly how the rest of the shell
   // already tells an admin page apart from a public one.
@@ -37,8 +39,8 @@ $root       = dirname(__DIR__);
   // when there was only a single 'ctx-theme' light/dark flag.
   if (mode === null && fam === 'paper') mode = localStorage.getItem('ctx-theme');
   var theme = fam === 'marquee' ? (mode === 'light' ? 'marquee' : 'marquee-dark')
-                                 : (mode === 'dark' ? 'dark' : null);
-  if (theme) document.documentElement.setAttribute('data-theme', theme);
+                                 : (mode === 'light' ? 'light' : 'dark');
+  document.documentElement.setAttribute('data-theme', theme);
 }catch(e){}</script>
 <link rel="stylesheet" href="/css/v7.css?v=<?php echo filemtime($root . '/css/v7.css'); ?>" />
 <?php if ($ctx_video): ?>

@@ -262,8 +262,8 @@
   }
 
   // ══ Theme ════════════════════════════════════════════════════════════════
-  // Paper is the default; the stylesheet only overrides on [data-theme=dark],
-  // so this must agree and never consult prefers-color-scheme.
+  // Dark is the default, set on <html> by _head.php; a stored choice wins, and
+  // prefers-color-scheme is never consulted.
 
   function initTheme() {
     var btn = $('#theme');
@@ -318,9 +318,9 @@
       // The legacy fallback matches the same one-time bridge in _head.php's
       // inline FOUC script, so a returning dark-mode visitor's preference
       // survives the switch to per-family storage instead of silently
-      // resetting to light the first time this runs.
+      // resetting to the default the first time this runs.
       var stored = store.get('ctx-theme-mode-' + fam) || (fam === 'paper' ? store.get('ctx-theme') : null);
-      return stored || (fam === 'marquee' ? 'dark' : 'light');
+      return stored || 'dark';
     }
 
     function paint() {

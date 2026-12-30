@@ -109,8 +109,9 @@ Settled across sessions. Do not relitigate without a reason.
 **Identity**
 - Accent is **`#922E32`**, reclaimed after being given freedom to drop it.
   On dark it needs a lifted variant (`--red-hi`) for legible text.
-- **Paper is the default; dark is a real option.** (Reversed at v7 — v6 had
-  this the other way round.)
+- **Dark is the default, for now; paper is a real option.** (Changed
+  2026-12-30, with the landing's projector light. v7 had shipped with paper
+  first.) A visitor's own choice always wins.
 - The **theatre is always dark**, in both modes, on tokens that never flip.
 - The **multilingual welcome** stays. Ten languages, ten-second cadence.
   It is the one piece of interface that simply has personality.
