@@ -4307,9 +4307,8 @@ a.seg__btn { text-decoration: none; }
 
 .hero {
   max-width: var(--canvas);
-  min-height: min(560px, calc(100dvh - var(--bar) - 200px));
-  margin: 0 auto var(--s-6);
-  padding: var(--s-5) 0;
+  margin: 0 auto;
+  padding: var(--s-3) 0 var(--s-7);
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   gap: var(--s-7);
@@ -4473,7 +4472,7 @@ html { scroll-behavior: smooth; }
 }
 
 @media (max-width: 760px) {
-  .hero { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); min-height: 0; padding: var(--s-5) 0 var(--s-6); }
+  .hero { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); padding: var(--s-3) 0 var(--s-6); }
   .hero__mark { font-size: clamp(72px, 25vw, 150px); }
   .hero__fan { width: 46%; }
   .finder__key { display: none; }

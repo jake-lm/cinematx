@@ -6596,9 +6596,8 @@ a.seg__btn {
 }
 .hero {
   max-width: var(--canvas);
-  min-height: min(560px, 100dvh - var(--bar) - 200px);
-  margin: 0 auto var(--s-6);
-  padding: var(--s-5) 0;
+  margin: 0 auto;
+  padding: var(--s-3) 0 var(--s-7);
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   gap: var(--s-7);
@@ -6926,8 +6925,7 @@ html {
   .hero {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--s-6);
-    min-height: 0;
-    padding: var(--s-5) 0 var(--s-6);
+    padding: var(--s-3) 0 var(--s-6);
   }
   .hero__mark {
     font-size: clamp(72px, 25vw, 150px);
