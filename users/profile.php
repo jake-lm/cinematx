@@ -149,6 +149,27 @@ require dirname(__DIR__) . '/v7/_chrome.php';
 
         <?php /* ── Letterboxd ────────────────────────────────────────────── */ ?>
         <aside class="profile__side">
+          <?php if ($is_me && ($saved = ctx_saved_films($conn, $me['id']))): ?>
+          <section class="card">
+            <div class="card__head">
+              <span class="card__title">Saved films</span>
+              <button class="card__more card__more--btn" type="button" data-open="saved">See all <?php echo count($saved); ?></button>
+            </div>
+            <div class="card__body">
+              <div class="lb">
+                <div class="lb__faves">
+                  <?php foreach (array_slice($saved, 0, 8) as $f): ?>
+                  <span class="lb__fave" title="<?php echo $e($f['f']); ?>">
+                    <?php if ($f['i']): ?><img src="<?php echo $e($f['i']); ?>" alt="<?php echo $e($f['f']); ?>" loading="lazy" />
+                    <?php else: ?><span class="lb__blank"><?php echo $e($f['f']); ?></span><?php endif; ?>
+                  </span>
+                  <?php endforeach; ?>
+                </div>
+              </div>
+              <p class="saved__only">Only you can see this.</p>
+            </div>
+          </section>
+          <?php endif; ?>
           <?php if ($favorites || $recent): ?>
           <section class="card">
             <div class="card__head">

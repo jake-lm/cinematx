@@ -106,6 +106,22 @@ function ctx_me($conn) {
 }
 
 /**
+ * What a member has saved, newest first, in the short keys initSaved() uses: k and n
+ * from ctx_film_key(), f title, i poster, a added, e last showing known of, b when it
+ * was last seen playing again. Null if the table isn't there (bin/setup-saved.php).
+ */
+function ctx_saved_films($conn, $uid) {
+    try {
+        $q = $conn->prepare("SELECT k, n, title AS f, poster AS i, added AS a, ends AS e, back AS b FROM `saved_films` WHERE uid = ? ORDER BY added DESC, k");
+        $q->execute([(int)$uid]);
+    } catch (PDOException $x) {
+        error_log('Saved films: ' . $x->getMessage());
+        return null;
+    }
+    return array_map(fn($r) => ['a' => (int)$r['a'], 'e' => (int)$r['e'], 'b' => (int)$r['b']] + $r, $q->fetchAll(PDO::FETCH_ASSOC));
+}
+
+/**
  * The front page's member of the day. Random, but fair: everyone is shuffled
  * into an order, each gets a day, and then it's shuffled again. Only members
  * who've linked Letterboxd are in it, since that's what the card shows.

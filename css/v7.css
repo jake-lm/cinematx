@@ -8291,6 +8291,7 @@ a.seg__btn {
 .kept {
   display: grid;
   grid-template-columns: 56px minmax(0, 1fr);
+  align-content: start;
   gap: var(--s-3) var(--s-4);
   padding: var(--s-4) 0;
   border-bottom: 1px solid var(--line);
@@ -8303,7 +8304,7 @@ a.seg__btn {
 }
 
 .kept__art {
-  grid-row: span 3;
+  grid-row: span 2;
   aspect-ratio: 2/3;
   align-self: start;
   overflow: hidden;
@@ -8325,9 +8326,6 @@ a.seg__btn {
   line-height: 1.25;
   color: var(--text);
 }
-.kept__film a:hover {
-  color: var(--red-hi);
-}
 
 .kept__when {
   font-size: 14px;
@@ -8340,12 +8338,15 @@ a.seg__btn {
   color: var(--text-2);
 }
 
-.kept__note {
-  display: block;
-  margin-top: var(--s-2);
-  font-size: 14px;
-  line-height: 1.4;
-  color: var(--text);
+.kept__tag {
+  display: inline-block;
+  margin: 0 var(--s-2) var(--s-1) 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--red);
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
 }
 
 .kept__do {
@@ -8356,7 +8357,6 @@ a.seg__btn {
 }
 
 .kept__cal {
-  grid-column: 2;
   display: flex;
   flex-wrap: wrap;
   gap: var(--s-2) var(--s-4);
@@ -8377,6 +8377,13 @@ a.seg__btn {
   color: var(--red-hi);
 }
 
+.kept__more {
+  grid-column: 2;
+}
+.kept__more[hidden] {
+  display: none;
+}
+
 .kept__day {
   margin: var(--s-5) 0 0;
   font-family: var(--f-ui);
@@ -8388,21 +8395,49 @@ a.seg__btn {
   margin-top: 0;
 }
 
-.kept--time {
+.showing {
+  display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
+  gap: var(--s-2) var(--s-3);
+  padding: var(--s-2) 0;
 }
-.kept--time, .kept--time:first-child {
-  padding: var(--s-3) 0;
-}
-.kept--time .kept__when {
+.showing .kept__when {
   margin-right: var(--s-2);
 }
-.kept--time .kept__do {
-  grid-column: auto;
-}
-.kept--time .kept__cal {
+.showing .kept__cal {
   grid-column: 1/-1;
+  padding-bottom: var(--s-2);
+}
+
+.library {
+  margin: var(--s-5) 0 var(--s-1);
+  font-family: var(--f-ui);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.library:first-child {
+  margin-top: 0;
+}
+.library + .kepts__say {
+  margin-bottom: var(--s-4);
+}
+
+.kept--rest {
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+  padding: var(--s-3) 0;
+}
+.kept--rest .kept__art {
+  grid-row: auto;
+}
+.kept--rest .kept__film {
+  margin: 0;
+  font-size: 15px;
+}
+.kept--rest .kept__do {
+  grid-column: auto;
 }
 
 .kepts__say, .kepts__none {
@@ -8414,10 +8449,40 @@ a.seg__btn {
 }
 
 .kepts__say {
+  font-size: 15px;
+}
+
+.kepts__foot {
+  margin: var(--s-4) 0 0;
   padding-top: var(--s-4);
   border-top: 1px solid var(--line);
   font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.kepts__foot button {
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  color: var(--red-hi);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.saved__only {
+  margin: var(--s-3) 0 0;
+  font-size: 13px;
   color: var(--text-3);
+}
+
+.card__more--btn {
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
 }
 
 .toast {
@@ -8472,11 +8537,8 @@ a.seg__btn {
     width: 26px;
     height: 26px;
   }
-  .kept--time {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .kept--time .kept__do {
-    grid-column: 1;
+  .kept__more {
+    grid-column: 1/-1;
   }
 }
 .star__top {

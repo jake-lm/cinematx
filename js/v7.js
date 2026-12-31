@@ -1173,26 +1173,31 @@
       .then(function (html) { if (html.trim()) box.innerHTML = html; }).catch(function () {});
   }
 
-  // ══ Saved screenings ═════════════════════════════════════════════════════
-  // Kept in this browser and nowhere else. The buttons come from ctx_keep(),
-  // which puts a film and its showings in data-keep. One showing saves at a
-  // press; several open the popup (v7/_saved.php) to ask which. It also lists
-  // what's saved, checked against /list/showings.php so a changed or dropped
-  // showing says so.
+  // ══ Saved films ══════════════════════════════════════════════════════════
+  // One press saves the film, not a showing, and it stays saved after its run:
+  // the popup (v7/_saved.php) lists what's playing with its times, then the rest
+  // as a library, and says so when one of those turns up again. Only a calendar
+  // needs a particular showing, so only "Add to calendar" asks for one.
+  //
+  // A member's films are kept with their account; anyone else's in this browser,
+  // until they sign in. Times come from /list/showings.php and the buttons from
+  // ctx_keep(). For the short keys see ctx_saved_films().
 
   var openSheet = function () {};      // initOverlays() fills this in
 
   function initSaved() {
     var sheet = $('#sheet-saved');
     if (!sheet) return;
-    var KEY = 'ctx-saved', title = $('#saved-title'), body = $('#saved-body'), badge = $('#saved-n');
-    var asking = null;                 // {film, only, day}: the popup is asking about one film
-    var listed = null;                 // every showing on The List, once fetched
+    var KEY = 'ctx-films', title = $('#saved-title'), body = $('#saved-body'), badge = $('#saved-n'), mine = $('#saved-mine');
+    var films = mine ? JSON.parse(mine.textContent) : local();
+    var asking = null;                 // the film whose showings the popup is offering, instead of the list
+    var listed = null, failed = false; // every film on The List, once fetched
     var MARK = '<svg viewBox="0 0 12 16" aria-hidden="true"><path d="M1.5 1.5h9v12.4L6 10.6l-4.5 3.3z"/></svg>';
 
-    var now  = function () { return Date.now() / 1000; };
-    var slug = function (s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); };   // ctx_slug()
-    var safe = function (u) { return /^(https?:\/\/|\/(?!\/))/i.test(u || '') ? u : ''; };
+    function now() { return Math.floor(Date.now() / 1000); }
+    function slug(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }   // ctx_slug()
+    function attr(s) { return esc(s).replace(/"/g, '&quot;'); }
+    function safe(u) { return /^(https?:\/\/|\/(?!\/))/i.test(u || '') ? u : ''; }
     // Austin's clock, wherever the reader is.
     function fmt(opts) { opts.timeZone = 'America/Chicago'; return new Intl.DateTimeFormat('en-US', opts); }
     var DAY = fmt({ weekday: 'short', month: 'short', day: 'numeric' }), TIME = fmt({ hour: 'numeric', minute: '2-digit' });
@@ -1200,49 +1205,90 @@
       var d = DAY.format(t * 1000);
       return d === DAY.format(Date.now()) ? 'Today' : d === DAY.format(Date.now() + 864e5) ? 'Tomorrow' : d;
     }
-    function said(t) { return dayOf(t).replace(/^T(oday|omorrow)$/, 't$1') + ' at ' + timeOf(t); }     // mid-sentence
     function timeOf(t) { return TIME.format(t * 1000).replace(':00', '').replace(/\s/g, '').toLowerCase(); }
-    function place(x) { return x.v + (x.l ? ', ' + x.l : ''); }
 
-    function shows(d) {
-      return d.s.map(function (s) {
-        var v = s[2] || d.v || '';
-        return { id: [slug(d.f), slug(v), slug(s[1]), s[0]].join('.'), t: s[0], l: s[1], v: v, u: s[3] || d.u, f: d.f, i: d.i, r: d.r };
-      }).filter(function (x) { return x.t > now(); });
-    }
-    function dataOf(el) {
-      if (!el._keep) { try { el._keep = JSON.parse(el.getAttribute('data-keep')); } catch (e) { el._keep = { f: '', s: [] }; } }
-      return el._keep;
-    }
-
-    // Finished ones drop off here. 120 is CTX_USUAL_RUNTIME.
-    function read() {
+    // ── What's saved, and what's on ──
+    function local() {
       var all;
       try { all = JSON.parse(store.get(KEY)); } catch (e) {}
-      return (Array.isArray(all) ? all : []).filter(function (x) { return x && x.id && x.t + (x.r || 120) * 60 > now(); })
-        .sort(function (a, b) { return a.t - b.t; });
+      return (Array.isArray(all) ? all : []).filter(function (x) { return x && x.k && x.n && x.f; });
     }
-    function has(id) { return read().some(function (x) { return x.id === id; }); }
-    function put(x, on) {
-      var all = read().filter(function (y) { return y.id !== x.id; });
-      if (on) all.push(x);
-      store.set(KEY, JSON.stringify(all));
+    // The rule in ctx_film_key().
+    function same(a, b) { return a.k === b.k || (a.n === b.n && (/^t:/.test(a.k) || /^t:/.test(b.k))); }
+    function saved(d) { return films.filter(function (x) { return same(x, d); })[0]; }
+    function dataOf(el) {
+      if (!el._keep) { try { el._keep = JSON.parse(el.getAttribute('data-keep')); } catch (e) { el._keep = {}; } }
+      return el._keep;
+    }
+    function shows(d) {
+      return (d.s || []).map(function (s) {
+        var v = s[2] || d.v || '';
+        return { id: [slug(s[4] || d.f), slug(v), slug(s[1]), s[0]].join('.'), t: s[0], place: v + (s[1] ? ', ' + s[1] : '') };
+      }).filter(function (x) { return x.t > now(); });
+    }
+    function playing(x) {
+      var all = [];
+      (listed || []).forEach(function (d) { if (same(x, d)) all = all.concat(shows(d)); });
+      return all.sort(function (a, b) { return a.t - b.t; });
+    }
+
+    // Kept, in whichever place. `then` hears whether it worked.
+    function keep(what, list, then) {
+      then = then || function () {};
+      if (!mine) {
+        var text = JSON.stringify(films);
+        store.set(KEY, text);
+        return then(store.get(KEY) === text);
+      }
+      post('/list/saved.php', { 'do': what, films: JSON.stringify(list) }).then(function (r) { then(!!(r && r.ok)); }).catch(function () { then(false); });
+    }
+
+    function set(x, on, then) {
+      var before = films;
+      films = films.filter(function (y) { return !same(x, y); });
+      if (on) films.unshift(x);
+      refresh();
+      keep(on ? 'add' : 'remove', on ? [x] : before.filter(function (y) { return same(x, y); }), function (ok) {
+        if (ok) return then && then();
+        films = before;
+        refresh();
+        say(mine ? 'That didn’t save. Check your connection, or sign in again.' : 'Your browser isn’t letting us save that.');
+      });
+    }
+
+    function look(then) {
+      if (listed) return then && then();
+      fetch('/list/showings.php').then(function (r) { if (!r.ok) throw 0; return r.json(); })
+        .then(function (all) { listed = all; failed = false; if (then) then(); }).catch(function () { failed = true; if (then) then(); });
+    }
+
+    // Brings each film's last known showing up to date. One listed again after that
+    // had gone by is playing again. `fresh` is one just saved, which can't be.
+    function check(fresh) {
+      if (!listed) return;
+      var changed = [], back = [];
+      films.forEach(function (x) {
+        var on = playing(x), last = on.length ? on[on.length - 1].t : x.e || now();
+        if (on.length && x.e && x.e < now() && x !== fresh) { x.b = now(); back.push(x); }
+        if (last !== x.e) { x.e = last; changed.push(x); }
+      });
+      if (changed.length) keep('mark', changed);
       paint();
-      return has(x.id) === on;         // false if the browser wouldn't keep it
+      if (back.length) say(back.length === 1 ? back[0].f + ' is playing again' : back.length + ' of your films are playing again', 'See when', function () { asking = null; openSheet('saved'); });
     }
 
     function paint() {
-      var ids = {}, all = read();
-      all.forEach(function (x) { ids[x.id] = true; });
-      if (badge) { badge.hidden = !all.length; badge.textContent = all.length; badge.parentNode.classList.toggle('is-on', !!all.length); }
+      var soon = films.filter(function (x) { return x.e > now(); }).length;
+      if (badge) { badge.hidden = !soon; badge.textContent = soon; badge.parentNode.classList.toggle('is-on', films.length > 0); }
       $$('[data-act="save"]').forEach(function (b) {
-        var on = all.length > 0 && shows(dataOf(b.closest('[data-keep]'))).some(function (x) { return ids[x.id]; });
+        var on = films.length > 0 && !!saved(dataOf(b.closest('[data-keep]')));
         if ((b.getAttribute('aria-pressed') === 'true') === on) return;
         b.setAttribute('aria-pressed', on);
         var word = $('span', b);
         if (word) word.textContent = on ? 'Saved' : 'Save'; else b.title = on ? 'Saved' : 'Save';
       });
     }
+    function refresh() { if (!asking && sheet.classList.contains('is-on')) draw(); else paint(); }
 
     // ── A word at the foot of the screen ──
     var toast = document.createElement('div'), gone = null, act = null;
@@ -1260,78 +1306,79 @@
     toast.addEventListener('pointerenter', function () { clearTimeout(gone); });
     toast.addEventListener('pointerleave', function () { clearTimeout(gone); gone = setTimeout(hush, 2500); });
 
-    function toggle(x) {
-      var on = !has(x.id);
-      if (!put(x, on)) return say('Your browser isn’t letting us save that.');
-      if (on && sheet.classList.contains('is-on')) return;          // the button there already says so
-      if (on) say('Saved ' + x.f + ', ' + said(x.t) + '.', 'Add to calendar', function () { ask(x, x.id); });
-      else say('Removed ' + x.f, 'Undo', function () { put(x, true); if (!asking && sheet.classList.contains('is-on')) draw(); });
+    function toggle(d) {
+      var old = saved(d), left = shows(d);
+      if (old) {
+        set(old, false);
+        return say('Removed ' + old.f, 'Undo', function () { set(old, true); });
+      }
+      var x = { k: d.k, n: d.n, f: d.f, i: d.i || null, a: now(), e: left.length ? left[left.length - 1].t : 0, b: 0 };
+      set(x, true, function () { look(function () { check(x); }); });
+      if (left.length) say('Saved ' + d.f, 'Add to calendar', function () { ask(d); });
+      else say('Saved ' + d.f);
     }
 
     // ── The popup ──
-    function row(x, full, open) {
-      var note = full ? check(x) : '', url = safe(x.u), link = '/list/calendar.php?id=' + encodeURIComponent(x.id);
-      var one = { f: x.f, i: x.i, r: x.r, v: x.v, u: x.u, s: [[x.t, x.l]] };
-      return '<li class="kept' + (full ? '' : ' kept--time') + '" data-keep="' + esc(JSON.stringify(one)).replace(/"/g, '&quot;') + '">'
-        + (full ? '<span class="kept__art">' + (safe(x.i) ? '<img src="' + esc(x.i).replace(/"/g, '&quot;') + '" alt="" />' : '') + '</span>' : '')
-        + '<div class="kept__what">'
-        + (full ? '<span class="kept__film">' + (url ? '<a href="' + esc(url).replace(/"/g, '&quot;') + '"' + (url[0] === '/' ? '' : ' target="_blank" rel="noopener"') + '>' + esc(x.f) + '</a>' : esc(x.f)) + '</span>' : '')
-        + '<span class="kept__when">' + (full ? dayOf(x.t) + ', ' : '') + timeOf(x.t) + '</span> <span class="kept__where">' + esc(place(x)) + '</span>'
-        + (note ? '<span class="kept__note">' + esc(note) + '</span>' : '') + '</div>'
-        + '<div class="kept__do">'
-        + '<button class="keepw" type="button" data-act="save" aria-pressed="false">' + MARK + ' <span>Save</span></button>'
-        + (note ? '' : '<button class="keepw" type="button" data-act="cal" aria-expanded="' + !!open + '">Add to calendar</button>') + '</div>'
-        + (note ? '' : '<p class="kept__cal"' + (open ? '' : ' hidden') + '><a href="' + link + '&amp;to=google" target="_blank" rel="noopener">Google Calendar</a><a href="' + link + '">Apple, Outlook or other</a></p>')
-        + '</li>';
+    function links(x, open) {
+      var url = '/list/calendar.php?id=' + encodeURIComponent(x.id);
+      return '<p class="kept__cal"' + (open ? '' : ' hidden') + '><a href="' + url + '&amp;to=google" target="_blank" rel="noopener">Google Calendar</a><a href="' + url + '">Apple, Outlook or other</a></p>';
     }
-
-    // What's become of a saved showing. Quiet if we can't tell: it has started, or that theatre's listings are empty.
-    function check(x) {
-      if (!listed || x.t <= now() || listed.indexOf(x.id) >= 0) return '';
-      var film = slug(x.f) + '.' + slug(x.v) + '.', venue = '.' + slug(x.v) + '.';
-      var other = listed.filter(function (id) { return id.indexOf(film) === 0; }).map(function (id) { return +id.split('.').pop(); }).sort()[0];
-      if (other) return 'No longer listed at this time. Its next showing there is ' + said(other) + '.';
-      return listed.some(function (id) { return id.indexOf(venue) > 0; }) || /^\/events\//.test(x.u || '') ? 'No longer listed. Check with the theatre.' : '';
+    function times(list) {
+      var html = '', last = '';
+      list.forEach(function (x) {
+        var day = dayOf(x.t);
+        if (day !== last) html += '<h3 class="kept__day">' + (last = day) + '</h3>';
+        html += '<div class="showing"><div><span class="kept__when">' + timeOf(x.t) + '</span> <span class="kept__where">' + esc(x.place) + '</span></div>'
+              + '<button class="keepw" type="button" data-act="more" aria-expanded="' + (list.length === 1) + '">Add to calendar</button>' + links(x, list.length === 1) + '</div>';
+      });
+      return html;
+    }
+    function row(x) {
+      var on = playing(x), art = '<span class="kept__art">' + (safe(x.i) ? '<img src="' + attr(x.i) + '" alt="" />' : '') + '</span>';
+      var save = '<button class="keepw" type="button" data-act="save" aria-pressed="false">' + MARK + ' <span>Save</span></button>';
+      var open = '<li class="kept' + (on.length ? '' : ' kept--rest') + '" data-keep="' + attr(JSON.stringify({ k: x.k, n: x.n, f: x.f, i: x.i })) + '">' + art
+               + '<div class="kept__what">' + (on.length && x.b ? '<span class="kept__tag">Playing again</span>' : '') + '<span class="kept__film">' + esc(x.f) + '</span>';
+      if (!on.length) return open + '</div><div class="kept__do">' + save + '</div></li>';
+      return open + '<span class="kept__when">' + dayOf(on[0].t) + ', ' + timeOf(on[0].t) + '</span> <span class="kept__where">' + esc(on[0].place) + '</span></div>'
+        + '<div class="kept__do">' + save + '<button class="keepw" type="button" data-act="more" aria-expanded="false">' + (on.length > 1 ? 'All ' + on.length + ' showings' : 'Add to calendar') + '</button></div>'
+        + (on.length > 1 ? '<div class="kept__more" hidden>' + times(on) + '</div>' : links(on[0], false).replace('kept__cal"', 'kept__cal kept__more"')) + '</li>';
     }
 
     function draw() {
-      var html = '';
+      var html;
       if (asking) {
-        var list = shows(asking.film).filter(function (x) { return !asking.only || x.id === asking.only; }), last = '';
-        title.textContent = asking.film.f;
-        list.forEach(function (x) {
-          var day = dayOf(x.t);
-          if (day !== last) { html += (last ? '</ul>' : '') + '<h3 class="kept__day">' + day + '</h3><ul class="kepts">'; last = day; }
-          html += row(x, false, list.length === 1);
-        });
-        html = html ? html + '</ul>' : '<p class="kepts__none">That one has already started.</p>';
+        title.textContent = asking.f;
+        html = times(shows(asking)) || '<p class="kepts__none">That one has already started.</p>';
       } else {
-        var all = read();
-        title.textContent = 'Saved screenings';
-        html = all.length
-          ? '<ul class="kepts">' + all.map(function (x) { return row(x, true); }).join('') + '</ul><p class="kepts__say">Kept in this browser only, so they won’t show on your other devices.</p>'
-          : '<p class="kepts__none">Nothing saved yet. Press the bookmark on any screening and it’ll be here. You don’t need an account.</p>';
+        title.textContent = 'Saved films';
+        if (!films.length) {
+          html = '<p class="kepts__none">Nothing saved yet. Press the bookmark on any film to keep it here. After it leaves theatres it stays in your library, and we’ll tell you if it plays again.</p>';
+        } else if (!listed) {
+          html = '<p class="kepts__none">' + (failed ? 'Couldn’t check what’s playing. Try again in a moment.' : 'Checking what’s playing…') + '</p>';
+        } else {
+          var on = films.filter(function (x) { return playing(x).length; }).sort(function (a, b) { return playing(a)[0].t - playing(b)[0].t; });
+          var rest = films.filter(function (x) { return on.indexOf(x) < 0; });
+          html = (on.length ? '<ul class="kepts">' + on.map(row).join('') + '</ul>' : '')
+            + (rest.length ? '<h3 class="library">Your library</h3><p class="kepts__say">Not playing right now. We’ll tell you here when they are.</p><ul class="kepts">' + rest.map(row).join('') + '</ul>' : '');
+        }
+        html += '<p class="kepts__foot">' + (mine ? 'Saved to your profile. Only you can see these.'
+          : '<button type="button" data-open="account" data-account="up">Sign up</button> to save films to your profile and see them on any device.' + (films.length ? ' For now they’re in this browser only.' : '')) + '</p>';
       }
       body.innerHTML = html;
       paint();
     }
-    function ask(film, only, day) {
+    function ask(d, day) {
       hush();
-      if (!film.s) film = { f: film.f, i: film.i, r: film.r, v: film.v, u: film.u, s: [[film.t, film.l]] };
-      asking = { film: film, only: only };
+      asking = d;
       openSheet('saved');
       if (day) $$('.kept__day', body).some(function (h) { if (h.textContent !== day) return false; body.scrollTop = h.offsetTop - body.offsetTop - 12; return true; });
     }
 
     sheet.addEventListener('ctx:open', function () {
-      sheet.classList.toggle('is-list', !asking);
       draw();
       body.scrollTop = 0;
       setTimeout(function () { title.focus({ preventScroll: true }); }, 60);
-      if (!asking && listed === null && read().length) {
-        fetch('/list/showings.php').then(function (r) { return r.ok ? r.json() : null; })
-          .then(function (ids) { if (Array.isArray(ids)) { listed = ids; if (!asking && sheet.classList.contains('is-on')) draw(); } }).catch(function () {});
-      }
+      if (!asking && films.length && !listed) look(function () { check(); refresh(); });
     });
 
     document.addEventListener('click', function (e) {
@@ -1339,31 +1386,37 @@
       var btn = e.target.closest('[data-act]');
       if (!btn) return;
       e.preventDefault();
-      var box = btn.closest('[data-keep]'), film = dataOf(box), left = shows(film), cal = btn.getAttribute('data-act') === 'cal';
-      if (box.classList.contains('kept')) {                          // in the popup, each row is one showing
-        if (cal) {
-          var how = $('.kept__cal', box);
-          how.hidden = !how.hidden; btn.setAttribute('aria-expanded', !how.hidden);
-        } else {
-          var x = left[0] || read().filter(function (y) { return y.f === film.f && y.t === film.s[0][0]; })[0];
-          if (x) toggle(x);
-          if (!asking) draw();
-        }
-        return;
+      var does = btn.getAttribute('data-act');
+      if (does === 'more') {                                         // whatever folds out below it
+        var more = $('.kept__cal, .kept__more', btn.closest('.showing, .kept'));
+        more.hidden = !more.hidden;
+        return btn.setAttribute('aria-expanded', !more.hidden);
       }
-      if (!left.length) return say('That one has already started.');
-      if (!cal && left.length === 1) return toggle(left[0]);
-      var on = $('.film__date.is-on', box.closest('.film') || box);
-      var first = on && left.filter(function (x) { return DAY.format(x.t * 1000) === DAY.format(Date.UTC(+on.getAttribute('data-day').slice(0, 4), +on.getAttribute('data-day').slice(4, 6) - 1, +on.getAttribute('data-day').slice(6), 18)); })[0];
-      ask(film, null, first && dayOf(first.t));
+      var box = btn.closest('[data-keep]'), d = dataOf(box);
+      if (does === 'save') return toggle(d);
+      // A film's box has a date picked: start the showings there.
+      var date = $('.film__date.is-on', box.closest('.film') || box), key = date && date.getAttribute('data-day');
+      ask(d, key && dayOf(Date.UTC(+key.slice(0, 4), +key.slice(4, 6) - 1, +key.slice(6), 18) / 1000));
     }, true);                                                        // before initOverlays() opens the popup
 
-    // Another tab saved something, or more of The List arrived.
-    window.addEventListener('storage', function (e) { if (e.key === KEY) paint(); });
-    [$('#day-stream'), $('.films__grid')].forEach(function (el) {
+    window.addEventListener('storage', function (e) { if (e.key === KEY && !mine) { films = local(); refresh(); } });   // another tab
+    [$('#day-stream'), $('.films__grid')].forEach(function (el) {    // more of The List arrived
       if (el && window.MutationObserver) new MutationObserver(function () { clearTimeout(el._t); el._t = setTimeout(paint, 60); }).observe(el, { childList: true });
     });
     paint();
+
+    // Just signed in or up: what this browser was keeping goes with them.
+    var bring = mine ? local().filter(function (x) { return !saved(x); }) : [];
+    if (mine && local().length) {
+      films = bring.concat(films);
+      keep('add', bring, function (ok) {
+        if (!ok) return;
+        store.set(KEY, '[]');
+        if (bring.length) say(bring.length === 1 ? bring[0].f + ' is saved to your profile now' : 'Your ' + bring.length + ' saved films are on your profile now');
+      });
+      refresh();
+    }
+    if (films.length) setTimeout(function () { look(function () { check(); refresh(); }); }, 1200);
   }
 
   function initOverlays() {

@@ -1136,7 +1136,7 @@ function ctx_screening_hover($s) {
     ]);
 }
 
-/** How long to allow for a film nobody gives a length for, in minutes. The same figure is in initSaved(). */
+/** How long to allow for a film nobody gives a length for, in minutes. */
 const CTX_USUAL_RUNTIME = 120;
 
 /** One showing's name, the same wherever it's worked out. initSaved() in v7.js builds it too, so change both. */
@@ -1145,10 +1145,20 @@ function ctx_show_id($title, $venue, $loc, $t) {
 }
 
 /**
- * The buttons that save a screening or put it on a calendar, carrying what
- * initSaved() needs to know: every showing of $f still to come. An icon for a
- * poster or a row, or with $words, "Save" and "Add to calendar" spelled out.
- * Nothing at all once every showing has started.
+ * What a saved film is known by, so it's recognised when it plays again: its IMDb id,
+ * or its title where we don't have one. Returns [key, title key]; two films are the
+ * same if the keys match, or if either has no IMDb id and the titles do.
+ */
+function ctx_film_key(array $f) {
+    $n = mb_substr(ctx_spot_key($f), 0, 180);
+    return [!empty($f['imdb']) ? $f['imdb'] : 't:' . $n, $n];
+}
+
+/**
+ * The buttons that save a film or put a showing on a calendar, carrying what
+ * initSaved() needs: which film, and every showing of $f still to come. An icon
+ * for a poster or a row, or with $words, "Save" and "Add to calendar" spelled
+ * out, the second only while there's a showing left.
  */
 function ctx_keep(array $f, $words = false) {
     $now   = $GLOBALS['CTX_NOW'] ?? time();
@@ -1161,12 +1171,12 @@ function ctx_keep(array $f, $words = false) {
         while (end($row) === null) array_pop($row);
         $shows["$row[0]|$row[1]|" . ($row[2] ?? '')] = $row;
     }
-    if (!$shows) return '';
     ksort($shows);
     $h    = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
     $name = $f['display_title'] ?? $f['title'];
+    [$k, $n] = ctx_film_key($f);
     $data = $h(json_encode(array_filter([
-        'f' => $name, 'i' => $f['poster'] ?? null, 'r' => (int)($f['runtime'] ?? 0), 'v' => $f['venue'] ?? '', 'u' => $f['url'] ?? null,
+        'k' => $k, 'n' => $n, 'f' => $name, 'i' => $f['poster'] ?? null, 'v' => $f['venue'] ?? '', 'u' => $f['url'] ?? null,
         's' => array_values($shows),
     ]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     $mark = '<svg viewBox="0 0 12 16" aria-hidden="true"><path d="M1.5 1.5h9v12.4L6 10.6l-4.5 3.3z"/></svg>';
@@ -1174,7 +1184,7 @@ function ctx_keep(array $f, $words = false) {
         return '<button class="keep" type="button" data-act="save" data-keep="' . $data . '" aria-pressed="false" aria-label="Save ' . $h($name) . '" title="Save">' . $mark . '</button>';
     }
     return '<p class="keeps" data-keep="' . $data . '"><button class="keepw" type="button" data-act="save" aria-pressed="false">' . $mark . ' <span>Save</span></button>'
-         . '<button class="keepw" type="button" data-act="cal">Add to calendar</button></p>';
+         . ($shows ? '<button class="keepw" type="button" data-act="cal">Add to calendar</button>' : '') . '</p>';
 }
 
 /** Stable slug used for filter matching in the client. */

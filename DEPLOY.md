@@ -107,6 +107,9 @@ the PHP error log either way.
 
 ## 3. Database
 
+Run `php bin/setup-saved.php` once: it makes the table members' saved films are
+kept in. Until then everyone's stay in their own browser.
+
 Import the schema, then create your account through the normal sign-up flow at
 `/#join` rather than by hand, so the password is hashed the way the login
 expects.
