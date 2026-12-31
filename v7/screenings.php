@@ -777,110 +777,6 @@ function ctx_time_lines(array $showings) {
 }
 
 /**
- * The front page's third view: one big card per film, synopsis and every
- * showtime visible at once rather than behind a hover or a tap. A folded
- * venue (Alamo, Fathom) gets its own shape rather than being forced into the
- * per-film layout — the whole reason it folds is that it is a schedule, not
- * one film, so "in depth" for it means unfolding the schedule inline instead
- * of pretending it is a single poster.
- */
-function ctx_deep_card($s, $now) {
-    if (!empty($s['is_group'])) { echo ctx_deep_fold($s); return; }
-
-    $e      = 'ctx_e';
-    $member = ($s['source'] ?? '') === 'user';
-    $href   = !empty($s['url']) ? $s['url'] : '/list';
-    $times  = ctx_time_lines($s['showings'] ?? [['t' => $s['timestamp'], 'loc' => $s['location'] ?? '']]);
-
-    $bits = [];
-    if (!empty($s['year']))     $bits[] = (string)$s['year'];
-    if (!empty($s['mpa']))      $bits[] = $s['mpa'];
-    if (!empty($s['runtime']))  $bits[] = (int)$s['runtime'] . 'm';
-    if (!empty($s['billing']))  $bits[] = $s['billing'];
-    if (!empty($s['director'])) $bits[] = $s['director'];
-    if (!empty($s['genres']))   $bits[] = $s['genres'];
-    ?>
-    <div class="deep<?php echo $member ? ' deep--member' : ''; ?>"
-       data-venue="<?php echo $e(ctx_slug($s['venue'])); ?>" data-source="<?php echo $member ? 'user' : 'venue'; ?>"
-       data-count="<?php echo count($times); ?>">
-      <span class="deep__art">
-        <?php if (!empty($s['festival'])): ?><span class="shot__festival"><?php echo $e($s['festival']); ?></span><?php endif; ?>
-        <?php if (!empty($s['poster'])): ?>
-        <img src="<?php echo $e($s['poster']); ?>" alt="<?php echo $e($s['display_title']); ?>" loading="lazy" />
-        <?php else: ?><span class="shot__blank"><?php echo $e($s['display_title']); ?></span><?php endif; ?>
-      </span>
-      <span class="deep__body">
-        <span class="deep__head">
-          <span class="deep__title"><?php echo $e($s['display_title']); ?><?php if (empty($s['festival']) && !empty($s['series'])): ?><span class="shot__series"><?php echo $e($s['series']); ?></span><?php endif; ?></span>
-          <?php if ($member): ?><span class="shot__by">&#9679; By a member</span><?php endif; ?>
-        </span>
-        <?php if ($bits): ?><span class="deep__bits"><?php echo $e(implode(' · ', $bits)); ?></span><?php endif; ?>
-        <span class="deep__venue"><?php echo $e($s['venue'] . (empty($s['location']) ? '' : ', ' . $s['location'])); ?></span>
-        <?php if (!empty($s['overview'])): ?><span class="deep__overview"><?php echo $e($s['overview']); ?></span><?php endif; ?>
-        <?php if (!empty($s['cast'])): ?>
-        <span class="deep__cast"><span class="deep__cast-label">Features</span> <?php echo $e($s['cast']); ?></span>
-        <?php endif; ?>
-        <span class="deep__foot">
-          <span class="deep__times">
-            <?php foreach ($times as $t): ?><span class="deep__time"><?php echo $e($t); ?></span><?php endforeach; ?>
-          </span>
-          <?php if (!empty($s['wiki'])): ?>
-          <a class="deep__wiki" href="<?php echo $e($s['wiki']); ?>" target="_blank" rel="noopener">Wikipedia <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
-          <?php endif; ?>
-        </span>
-      </span>
-      <?php // A single full-card link would swallow the Wikipedia link inside
-            // it — anchors cannot nest. This sits behind everything and under
-            // the Wikipedia link's own stacking context, so the card is a
-            // click target everywhere except the one spot with its own. ?>
-      <a class="deep__stretch" href="<?php echo $e($href); ?>"<?php echo $member ? '' : ' target="_blank" rel="noopener"'; ?>
-         aria-label="<?php echo $e($s['display_title']); ?>"></a>
-    </div>
-    <?php
-}
-
-/** The folded-venue shape of the card above: the schedule ctx_group_sheet()
- *  otherwise hides behind a tap, shown inline instead. */
-function ctx_deep_fold(array $s) {
-    $e = 'ctx_e';
-    ob_start(); ?>
-    <div class="deep deep--fold" data-venue="<?php echo $e(ctx_slug($s['venue'])); ?>" data-source="venue"
-         data-count="<?php echo (int)$s['n_showings']; ?>">
-      <span class="deep__stack fold__stack">
-        <?php if (!empty($s['festival'])): ?><span class="shot__festival"><?php echo $e($s['festival']); ?></span><?php endif; ?>
-        <?php foreach (array_reverse($s['posters']) as $i => $p): ?>
-        <img class="fold__face fold__face--<?php echo count($s['posters']) - $i; ?>" src="<?php echo $e($p); ?>" alt="" />
-        <?php endforeach; ?>
-      </span>
-      <div class="deep__body">
-        <div class="deep__head">
-          <span class="deep__title"><?php echo $e($s['venue']); ?></span>
-        </div>
-        <span class="deep__meta"><?php echo $e($s['day_label']); ?> &middot;
-          <?php echo (int)$s['n_films']; ?> film<?php echo $s['n_films'] === 1 ? '' : 's'; ?> &middot;
-          <?php echo (int)$s['n_showings']; ?> showing<?php echo $s['n_showings'] === 1 ? '' : 's'; ?></span>
-        <div class="deep__films">
-          <?php foreach ($s['films'] as $f): ?>
-          <a class="fold__film" href="<?php echo $e($f['url'] ?: '#'); ?>" target="_blank" rel="noopener">
-            <span class="fold__art">
-              <?php if (!empty($f['poster'])): ?><img src="<?php echo $e($f['poster']); ?>" alt="" loading="lazy" /><?php endif; ?>
-            </span>
-            <span class="fold__meta">
-              <span class="fold__title"><?php echo $e($f['display_title'] ?? $f['title']); ?></span>
-              <?php $bits = ctx_bits($f, false); if ($bits): ?>
-              <span class="fold__bits"><?php echo $e(implode(' · ', $bits)); ?></span>
-              <?php endif; ?>
-              <span class="fold__times"><?php echo $e(ctx_showings_label($f['showings'])); ?></span>
-            </span>
-          </a>
-          <?php endforeach; ?>
-        </div>
-      </div>
-    </div>
-    <?php return ob_get_clean();
-}
-
-/**
  * One calendar day's screenings, enriched and folded exactly like a single
  * day of /list/ — $offset 0 is today, 1 is tomorrow, and so on. Built for
  * the front page's own List module, which used to fetch a fixed 48-hour
@@ -926,8 +822,8 @@ function ctx_day_films($conn, $now, $offset) {
 }
 
 /**
- * One day's worth of the front page's List module — the label, all three
- * view renderings (grid/rows/depth), and, for a folded venue-day card, the
+ * One day's worth of the front page's List module — the label, both
+ * view renderings (grid/rows), and, for a folded venue-day card, the
  * sheet it opens. Shared by index.php's own initial "today" render and
  * list/day.php's "see more" fragment so the two can never drift: a film
  * that folds one way on first paint folds exactly the same way once loaded
@@ -939,7 +835,7 @@ function ctx_day_films($conn, $now, $offset) {
  * version of the same idea, since "no more" would be wrong once there's a
  * button underneath offering to check the day after it.
  */
-function ctx_day_section($day, $now) {
+function ctx_day_section($day) {
     $e = 'ctx_e';
     ob_start(); ?>
 <section class="day" data-day="<?php echo $e($day['key']); ?>">
@@ -1009,13 +905,6 @@ function ctx_day_section($day, $now) {
     <?php endforeach; ?>
   </div>
 
-  <div class="depth-view">
-    <?php foreach ($day['films'] as $s) {
-      if (!empty($s['is_group'])) { ctx_deep_fold($s); continue; }
-      ctx_deep_card($s, $now);
-    } ?>
-  </div>
-
   <?php endif; ?>
 </section>
 <?php return ob_get_clean();
@@ -1040,9 +929,9 @@ function ctx_day_sheets($day) {
 
 /**
  * The List by film: each film once, in the order they next play, with every
- * showing under it. `lines` is one per day (and per venue and format, since
- * those can differ within a day), each holding its times. `only_venue` and
- * `only_format` are set when every showing shares them, so a card says it once.
+ * showing under it. `lines` is one per day and place (and per format, since
+ * that can differ within a day), each holding its times. `only_venue` and
+ * `only_format` are set when every showing shares them, so a box says it once.
  * $films is enriched and in time order, and not folded.
  */
 function ctx_by_film(array $films, $now) {
@@ -1054,22 +943,22 @@ function ctx_by_film(array $films, $now) {
         $k = ctx_slug($f['display_title']) . '|' . ($f['year'] ?? '');
         if (!isset($out[$k])) $out[$k] = $f + ['lines' => []];
 
-        $day  = date('Ymd', $f['timestamp']);
-        $user = ($f['source'] ?? '') === 'user';
-        $line = &$out[$k]['lines'][$day . '|' . $f['venue'] . '|' . ($f['format'] ?? '') . '|' . $user];
-        $line = $line ?? [
+        $day    = date('Ymd', $f['timestamp']);
+        $loc    = (string)($f['location'] ?? '');
+        $format = $f['format'] ?? null;
+        $user   = ($f['source'] ?? '') === 'user';
+        $line   = "$day|{$f['venue']}|$loc|$format|" . (int)$user;
+        $out[$k]['lines'][$line] = $out[$k]['lines'][$line] ?? [
             'day'    => $day,
             'label'  => $day === $today ? 'Today' : ($day === $tmrw ? 'Tomorrow' : date('D j M', $f['timestamp'])),
             't'      => $f['timestamp'],
             'venue'  => $f['venue'],
-            'format' => $f['format'] ?? null,
+            'loc'    => $loc,
+            'format' => $format,
             'member' => $user,
             'times'  => [],
         ];
-        $line['times'][$f['timestamp'] . '|' . ($f['location'] ?? '')] = [
-            't' => $f['timestamp'], 'loc' => (string)($f['location'] ?? ''), 'url' => $f['url'] ?? null,
-        ];
-        unset($line);
+        $out[$k]['lines'][$line]['times'][$f['timestamp']] = $f['url'] ?? null;
     }
     foreach ($out as &$f) {
         foreach (['venue', 'format'] as $k) {
@@ -1079,6 +968,77 @@ function ctx_by_film(array $films, $now) {
     }
     unset($f);
     return array_values($out);
+}
+
+/**
+ * One film's box in the by-film view: everything the hover card says, then its
+ * showtimes, one row per day and place. Used by /list/ and list/films.php, so
+ * the two pages can't drift. initList() folds the rows past the fourth, and
+ * says a day's name once however many places it plays that day. $h is the
+ * title's heading level, to suit the page.
+ */
+function ctx_film_box(array $f, $h = 'h3') {
+    $e    = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
+    $link = fn($u) => preg_match('#^(https?://|/(?!/))#i', (string)$u)
+        ? ' href="' . $e($u) . '"' . ($u[0] === '/' ? '' : ' target="_blank" rel="noopener"') : '';
+    $bits = ctx_bits($f, false);
+    if ($f['only_format']) $bits[] = $f['only_format'];
+    $rt   = isset($f['rt']) && $f['rt'] >= 0 && $f['rt'] <= 100 ? (int)$f['rt'] : null;
+    $imdb = !empty($f['imdb_score']) ? number_format((float)$f['imdb_score'], 1) : null;
+    ob_start(); ?>
+<article class="film">
+  <div class="film__top">
+    <a class="film__art"<?php echo $link($f['url'] ?? ''); ?> tabindex="-1" aria-hidden="true">
+      <?php if (!empty($f['poster'])): ?><img src="<?php echo $e($f['poster']); ?>" alt="" loading="lazy" />
+      <?php else: ?><span class="film__blank"><?php echo $e($f['display_title']); ?></span><?php endif; ?>
+    </a>
+    <div class="film__head">
+      <<?php echo $h; ?> class="film__title"><a<?php echo $link($f['url'] ?? ''); ?>><?php echo $e($f['display_title']); ?></a><?php if (!empty($f['series'])): ?><span class="shot__series"><?php echo $e($f['series']); ?></span><?php endif; ?></<?php echo $h; ?>>
+      <?php if (!empty($f['director'])): ?><p class="film__by"><?php echo $e($f['director']); ?></p><?php endif; ?>
+      <?php if ($bits): ?><p class="film__bits"><?php echo $e(implode(' · ', $bits)); ?></p><?php endif; ?>
+      <?php if (!empty($f['genres'])): ?><p class="film__bits"><?php echo $e($f['genres']); ?></p><?php endif; ?>
+      <?php if ($rt !== null || $imdb): ?>
+      <p class="film__scores">
+        <?php if ($rt !== null): // the hover card's popcorn, POPCORN_SVG in v7.js ?>
+        <span title="Rotten Tomatoes audience score"><svg viewBox="0 0 16 16" aria-hidden="true"><g fill="#FBE29A"><circle cx="4.6" cy="4.8" r="2.3"/><circle cx="8" cy="3.5" r="2.7"/><circle cx="11.4" cy="4.8" r="2.3"/></g><path fill="#E5412E" d="M3 6.5h10l-1.3 8.5H4.3z"/><path fill="none" stroke="#fff" stroke-width="1.2" d="M6.33 6.7 6.77 14.8M9.67 6.7 9.23 14.8"/></svg><?php echo $rt; ?>%</span>
+        <?php endif; if ($imdb): ?><span title="IMDb rating"><b class="hovercard__mark">IMDb</b><?php echo $imdb; ?></span><?php endif; ?>
+      </p>
+      <?php endif; ?>
+    </div>
+    <?php if (!empty($f['overview']) || !empty($f['cast'])): ?>
+    <div class="film__about">
+      <?php if (!empty($f['overview'])): ?>
+      <div class="film__plot"><p><?php echo $e($f['overview']); ?></p><button class="film__read" type="button" aria-expanded="false" hidden>more</button></div>
+      <?php endif; if (!empty($f['cast'])): ?><p class="film__cast">With <?php echo $e($f['cast']); ?></p><?php endif; ?>
+    </div>
+    <?php endif; ?>
+  </div>
+
+  <div class="film__when">
+    <?php $venues = array_unique(array_column($f['lines'], 'venue')); ?>
+    <p class="film__at"><?php echo $e($f['only_venue'] ?: count($venues) . ' theatres'); ?></p>
+    <ul class="film__days">
+      <?php foreach ($f['lines'] as $l):
+        $place = implode(' · ', array_filter([
+            $f['only_format'] ? null : $l['format'],
+            $f['only_venue'] ? $l['loc'] : trim(ctx_venue_short($l['venue']) . ' ' . $l['loc']),
+            $l['member'] ? 'By a member' : null,
+        ])); ?>
+      <li class="film__day" data-day="<?php echo $l['day']; ?>" data-t="<?php echo $l['t']; ?>" data-venue="<?php echo $e(ctx_slug($l['venue'])); ?>" data-source="<?php echo $l['member'] ? 'user' : 'venue'; ?>" data-count="<?php echo count($l['times']); ?>">
+        <span class="film__date"><?php echo $e($l['label']); ?></span>
+        <span class="film__times"><?php foreach ($l['times'] as $t => $u): ?><a class="film__time"<?php echo $link($u); ?>><?php echo str_replace(':00', '', date('g:ia', $t)); ?></a><?php endforeach; ?></span>
+        <?php if ($place !== ''): ?><span class="film__place"><?php echo $e($place); ?></span><?php endif; ?>
+      </li>
+      <?php endforeach; ?>
+    </ul>
+  </div>
+
+  <div class="film__foot">
+    <button class="film__more" type="button" aria-expanded="false" hidden></button>
+    <?php if (!empty($f['wiki'])): ?><a class="film__wiki"<?php echo $link($f['wiki']); ?>>Wikipedia <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><?php endif; ?>
+  </div>
+</article>
+<?php return ob_get_clean();
 }
 
 /** Distinct venues present, for the filter chips. */

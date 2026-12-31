@@ -197,7 +197,7 @@ require __DIR__ . '/_chrome.php';
               <?php endforeach; ?>
             </div>
             <div class="views" role="group" aria-label="View">
-              <button class="views__b" data-view="depth" title="In depth" aria-label="In depth"><i class="fa-solid fa-square"></i></button>
+              <button class="views__b views__b--film" data-by="film"><i class="fa-solid fa-film" aria-hidden="true"></i> By film</button>
               <button class="views__b is-on" data-view="grid" title="Posters" aria-label="Posters"><i class="fa-solid fa-grip"></i></button>
               <button class="views__b" data-view="rows" title="List" aria-label="List"><i class="fa-solid fa-list"></i></button>
             </div>
@@ -207,12 +207,16 @@ require __DIR__ . '/_chrome.php';
         <div class="card__body">
           <div class="list-panel">
             <div class="day-stream" id="day-stream">
-              <?php echo ctx_day_section($today, $now), $tomorrow ? ctx_day_section($tomorrow, $now) : ''; ?>
+              <?php echo ctx_day_section($today), $tomorrow ? ctx_day_section($tomorrow) : ''; ?>
             </div>
 
-            <p class="empty" id="grid-empty" style="display:none;">Nothing at that venue</p>
-            <p class="empty" id="rows-empty" style="display:none;">Nothing at that venue</p>
-            <p class="empty" id="depth-empty" style="display:none;">Nothing at that venue</p>
+            <?php // By film: filled from list/films.php when it's first opened. ?>
+            <div class="films" id="films" data-src="/list/films.php" data-step="6">
+              <div class="films__grid"></div>
+              <button class="btn btn--quiet btn--block films__next" type="button" hidden>Show more films</button>
+            </div>
+
+            <p class="empty" id="list-empty" style="display:none;">Nothing at that venue</p>
 
             <?php // Loads one more day per click, always — see ctx_day_films()'s
                   // CTX_LOOKAHEAD_DAYS cap and initList()'s "Load another day"

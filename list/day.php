@@ -26,7 +26,7 @@ if ($offset === null || $offset === false || $offset < 1 || $offset >= CTX_LOOKA
 $day = ctx_day_films($conn, $CTX_NOW, $offset);
 
 echo json_encode([
-    'html'     => ctx_day_section($day, $CTX_NOW),
+    'html'     => ctx_day_section($day),
     // Appended to <body> directly, not into the section above — see
     // ctx_day_sheets()'s own note on why a sheet can't safely nest inside
     // the scrolling card body.

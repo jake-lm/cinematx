@@ -150,9 +150,13 @@ Settled across sessions. Do not relitigate without a reason.
   too literal). All in Hanken at its
   heaviest, cut with a halftone dot mesh (`halftone()`), all slow. A script face and a 3-2-1
   countdown were tried the same day and dropped: too much.
-- **The List reads two ways** (2026-12-30): **by time**, a day at a time, or **by film**, each film once with every
-  day it's on (`ctx_by_film()`), still in the order they next play. By film shows four days and folds the rest;
-  its counts are films, not screenings. The choice is remembered, and `/list/?by=film` links to it.
+- **The List reads two ways** (2026-12-30), on its own page and the front page: **by time**, a day at a time, or
+  **by film**, two boxes to a row with a film in each (`ctx_by_film()`, `ctx_film_box()`). A box says all the hover
+  card does, then its showtimes, a row per day and place, times linked to tickets. Boxes in a row share their lines,
+  so four lines of description and four rows of times show and a click opens the rest. Films follow their next
+  showing; counts are films, not screenings. It replaced the front page's In depth view, which said the same a day
+  at a time. The front page fetches it when asked (`list/films.php`) and shows six at first. The choice is
+  remembered, and `?by=film` links to it.
 - **A theatre's photo is a banner behind its name**, 210px (190 on phones), not a picture above it: the big
   photos pushed the films out of sight. It sits right and fades under the words so the sign stays visible.
 - **On Instagram** stays in view beside the theatres, which keep to the left column (`v7/_gram.php`,

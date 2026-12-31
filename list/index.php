@@ -123,7 +123,7 @@ function ctx_screening($s, $view) {
                 // series, not a place, so the card shows its actual venue
                 // (the location field) instead — more useful than the
                 // abbreviated series name on a card this cramped. The
-                // in-depth/row/hover views still show both, venue and
+                // by-film/row/hover views still show both, venue and
                 // location together (see scraper_flickclique.php). ?>
           <?php
             $venue_label = ($s['venue'] === 'Flick Clique' && !empty($s['location']))
@@ -151,42 +151,6 @@ function ctx_screening($s, $view) {
       </a>
     <?php }
 }
-
-/** One film in the by-film view, with the days it's on. */
-function ctx_film_entry($f) {
-    $e    = 'ctx_e';
-    $url  = fn($u) => $u ? ' href="' . $e($u) . '" target="_blank" rel="noopener"' : '';
-    $bits = ctx_bits($f, false);
-    if ($f['only_format']) $bits[] = $f['only_format'];
-    if ($f['only_venue'])  $bits[] = $f['only_venue']; ?>
-        <article class="film">
-          <a class="film__art"<?php echo $url($f['url'] ?? null) . ctx_screening_hover($f); ?> tabindex="-1" aria-hidden="true">
-            <?php if (!empty($f['poster'])): ?><img src="<?php echo $e($f['poster']); ?>" alt="" loading="lazy" />
-            <?php else: ?><span class="film__blank"><?php echo $e($f['display_title']); ?></span><?php endif; ?>
-          </a>
-          <div class="film__txt">
-            <h2 class="film__title"><a<?php echo $url($f['url'] ?? null); ?>><?php echo $e($f['display_title']); ?></a></h2>
-            <?php if (!empty($f['director'])): ?><p class="film__by"><?php echo $e($f['director']); ?></p><?php endif; ?>
-            <?php if ($bits): ?><p class="film__bits"><?php echo $e(implode(' · ', $bits)); ?></p><?php endif; ?>
-            <ul class="film__days">
-              <?php foreach ($f['lines'] as $l):
-                $places = [];     // a chain's cinemas each said once: "3:15pm, 7pm South Lamar"
-                foreach ($l['times'] as $t) {
-                    $places[$t['loc']][] = '<a' . $url($t['url']) . '>' . str_replace(':00', '', date('g:ia', $t['t'])) . '</a>';
-                }
-                $times = [];
-                foreach ($places as $loc => $at) $times[] = implode(', ', $at) . ($loc !== '' ? ' ' . $e($loc) : '');
-                $tail = array_filter([$f['only_format'] ? null : $l['format'], $f['only_venue'] ? null : ctx_venue_short($l['venue']), $l['member'] ? 'By a member' : null]); ?>
-              <li class="film__day" data-day="<?php echo $l['day']; ?>" data-t="<?php echo $l['t']; ?>" data-venue="<?php echo $e(ctx_slug($l['venue'])); ?>" data-source="<?php echo $l['member'] ? 'user' : 'venue'; ?>" data-count="<?php echo count($l['times']); ?>">
-                <span class="film__date"><?php echo $e($l['label']); ?></span>
-                <span class="film__times"><?php echo implode(' · ', $times); ?><?php if ($tail) echo ' · ' . $e(implode(' · ', $tail)); ?></span>
-              </li>
-              <?php endforeach; ?>
-            </ul>
-            <button class="film__more" type="button" aria-expanded="false" hidden></button>
-          </div>
-        </article>
-<?php }
 
 require dirname(__DIR__) . '/v7/_head.php';
 require dirname(__DIR__) . '/v7/_chrome.php';
@@ -276,7 +240,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
       <?php endforeach; endif; ?>
 
       <div class="films" id="films">
-        <?php foreach ($by_film as $f) ctx_film_entry($f); ?>
+        <div class="films__grid"><?php foreach ($by_film as $f) echo ctx_film_box($f, 'h2'); ?></div>
       </div>
 
       <p class="empty" id="list-empty" style="display:none;">Nothing matches that.</p>

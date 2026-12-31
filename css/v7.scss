@@ -953,39 +953,112 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 // ── A day ──────────────────────────────────────────────────────────────────
 
-// By film: each film once, with every day it's on. The time view's own controls
-// (posters or rows, stacking) have nothing to act on here, so they step aside.
-.films { display: none; }
-.listing[data-by="film"] {
-  .day, .seg--view, #stack-trigger { display: none; }
-  .films { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 370px), 1fr)); gap: var(--s-6) var(--s-6); }
+// ── By film ────────────────────────────────────────────────────────────────
+// Two boxes to a row, a film in each: who made it and what it is, then a table
+// of showtimes. Both boxes in a row share its lines (subgrid), so their
+// showtimes start at the same height whatever is above them. The time view's
+// own controls have nothing to act on here, so they step aside.
+
+.films { display: none; container-type: inline-size; }
+.is-by-film {
+  .day, .day-stream, .list-more, .seg--view, #stack-trigger { display: none; }
+  .films { display: block; }
 }
 .seg__btn[data-by] { width: auto; padding: 0 var(--s-3); @include label(var(--t-3xs), var(--text-3)); &.is-on { color: var(--text); } }
+.films__grid { display: grid; gap: var(--s-5); }
+.films__next { margin-top: var(--s-5); &[hidden] { display: none; } }
+.films__say  { grid-column: 1 / -1; margin: 0; padding: var(--s-7) 0; text-align: center; font-size: 14px; color: var(--text-3); }
 
 .film {
-  display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: var(--s-4); align-items: start; min-width: 0;
+  --box: var(--surface);
+  display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; min-width: 0;
+  background: var(--box); border: 1px solid var(--line); border-radius: 12px;
+  transition: border-color var(--t-fast) var(--ease);
+  &:hover { border-color: var(--line-2); }
   &.is-hidden { display: none; }
+  p { margin: 0; }
+}
+.list-panel .film { --box: var(--surface-2); }
+
+.film__top {
+  display: grid; grid-template-columns: 92px minmax(0, 1fr); grid-template-areas: 'art head' 'about about';
+  gap: var(--s-4); align-content: start; padding: var(--s-4) var(--s-4) var(--s-5);
 }
 .film__art {
-  display: block; aspect-ratio: 2 / 3; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); text-decoration: none;
-  img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  grid-area: art; align-self: start; display: block; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 6px; background: var(--surface-3);
+  img { width: 100%; height: 100%; object-fit: cover; }
 }
-.film__blank { display: flex; align-items: flex-end; height: 100%; padding: var(--s-3); font-size: var(--t-sm); font-weight: 600; line-height: 1.2; color: var(--text-2); }
+.film__blank { display: flex; align-items: flex-end; height: 100%; padding: var(--s-3); font-size: 13px; font-weight: 600; line-height: 1.2; color: var(--text-2); }
+.film__head { grid-area: head; min-width: 0; font-size: 13px; line-height: 1.45; color: var(--text-3); }
 .film__title {
-  margin: 0; font-family: var(--f-title); font-size: var(--t-md); font-weight: 600; line-height: 1.2; letter-spacing: 0.01em; text-transform: uppercase; overflow-wrap: anywhere;
-  a { color: var(--text); text-decoration: none; &:hover { color: var(--red-hi); } }
+  margin: 0 0 var(--s-2); font-family: var(--f-title); font-size: 17px; font-weight: 650; line-height: 1.2; letter-spacing: 0.005em; text-transform: uppercase; overflow-wrap: anywhere; color: var(--text);
+  a:hover { color: var(--red-hi); }
 }
-.film__by, .film__bits { margin: 4px 0 0; font-size: 13px; line-height: 1.35; color: var(--text-3); }
-.film__days { position: relative; margin: var(--s-3) 0 0; padding: 0; list-style: none; overflow: hidden; transition: max-height 0.35s var(--ease); }
+.film__by { font-size: 14px; color: var(--text); }
+.film__scores {
+  display: flex; gap: var(--s-4); .film & { margin-top: var(--s-2); }
+  span { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--text-2); }
+  svg { width: 16px; height: 16px; }
+}
+.film__about { grid-area: about; min-width: 0; }
+.film__plot {
+  position: relative; font-family: var(--f-read); font-size: 15px; line-height: 1.5; color: var(--text-2);
+  p { max-height: 6em; overflow: hidden; transition: max-height 0.35s var(--ease); }   // four lines
+}
+.film__read {   // sits over the end of the fourth line, and under the text once it's open
+  position: absolute; right: 0; bottom: 0; padding: 0 0 0 44px; border: none; cursor: pointer;
+  background: linear-gradient(90deg, transparent, var(--box) 34px); font-family: var(--f-ui); font-size: 13px; line-height: 22.5px; color: var(--text-3);
+  &:hover { color: var(--red-hi); }
+  &[hidden] { display: none; }
+  &[aria-expanded="true"] { position: static; padding: 0; background: none; }
+}
+.film__cast { .film & { margin-top: var(--s-2); } font-size: 13px; line-height: 1.45; color: var(--text-3); }
+
+.film__when { padding: var(--s-4) var(--s-4) 0; border-top: 1px solid var(--line); }
+.film__at   { font-size: 13px; font-weight: 600; color: var(--text); }
+.film__days { position: relative; margin: var(--s-2) 0 0; padding: 0; list-style: none; overflow: hidden; transition: max-height 0.35s var(--ease); }
 .film__day {
-  display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: var(--s-2); padding: 3px 0; font-size: 13px; line-height: 1.4;
+  display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; column-gap: var(--s-3); align-items: baseline; padding: 4px 0; font-size: 13px; line-height: 24px;
   &.is-hidden { display: none; }
 }
 .film__date { color: var(--text-2); }
-.film__day.is-next .film__date { color: var(--red-hi); font-weight: 600; }
-.film__times { color: var(--text-3); a { color: var(--text); text-decoration: none; white-space: nowrap; &:hover { color: var(--red-hi); text-decoration: underline; } } }
-.film__more { margin-top: var(--s-1); padding: 3px 0; background: none; border: none; cursor: pointer; font-family: var(--f-ui); font-size: 13px; color: var(--text-3); &:hover { color: var(--red-hi); } &[hidden] { display: none; } }
-@media (prefers-reduced-motion: reduce) { .film__days { transition: none; } }
+.film__day.is-next .film__date { font-weight: 600; color: var(--red-hi); }
+.film__day.is-same .film__date { color: transparent; user-select: none; }   // still there for a screen reader
+.film__times { display: flex; flex-wrap: wrap; gap: 5px; }
+.film__time {
+  padding: 0 8px; border-radius: 6px; background: var(--surface-3); font-weight: 500; color: var(--text); white-space: nowrap;
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+  &[href]:hover { background: var(--red); color: #fff; }
+}
+.film__place { color: var(--text-3); text-align: right; }
+.film__foot {
+  display: flex; align-items: center; min-height: 44px; padding: var(--s-1) var(--s-4) var(--s-2); font-size: 13px; color: var(--text-3);
+  a:hover, button:hover { color: var(--red-hi); }
+}
+.film__more { padding: 6px 0; background: none; border: none; cursor: pointer; &[hidden] { display: none; } }
+.film__wiki { margin-left: auto; i { margin-left: 3px; font-size: 10px; opacity: 0.7; } }
+
+@mixin film-tight {   // boxes around 300px wide: two times to a line
+  .film__day   { grid-template-columns: 60px minmax(0, 1fr) auto; column-gap: 6px; }
+  .film__times { gap: 4px; }
+  .film__time  { padding: 0 6px; }
+}
+@container (max-width: 330px) { @include film-tight; }
+@container (min-width: 580px) and (max-width: 660px) { @include film-tight; }
+@container (min-width: 580px) { .films__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (min-width: 1000px) {   // room for the words beside the poster
+  .films__grid { gap: var(--s-6); }
+  .film__top {
+    grid-template-columns: 148px minmax(0, 1fr); grid-template-areas: 'art head' 'art about'; grid-template-rows: auto 1fr;
+    column-gap: var(--s-5); row-gap: var(--s-3); padding: var(--s-5);
+  }
+  .film__title { font-size: 19px; }
+  .film__when, .film__foot { padding-left: var(--s-5); padding-right: var(--s-5); }
+  .film__day:has(.film__place) { grid-template-columns: 74px 112px minmax(0, 1fr); }   // the place beside its times, not across the box from them
+  .film__place { order: 1; text-align: left; color: var(--text-2); }
+  .film__times { order: 2; }
+}
+@media (prefers-reduced-motion: reduce) { .film__days, .film__plot p { transition: none; } }
 
 .day { margin-bottom: var(--s-7); &.is-hidden { display: none; } }
 
@@ -2860,109 +2933,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
                color: var(--text-2); }
 
 // ═══════════════════════════════════════════════════════════════════════════
-//  DEPTH VIEW
-//  The front page's third option, next to posters and list. One big card per
-//  film — synopsis and every showtime on screen at once — so it needs the
-//  hover card's data and the fold panel's data, but none of the hiding.
-// ═══════════════════════════════════════════════════════════════════════════
-
-.depth-view { display: none; flex-direction: column; gap: var(--s-4); padding: var(--s-4); }
-.depth-view.is-on { display: flex; }
-
-.deep {
-  position: relative;   // anchors .deep__stretch
-  display: flex; gap: var(--s-4);
-  padding: var(--s-4);
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  transition: border-color var(--t-fast) var(--ease);
-  &.is-hidden { display: none; }
-  &:hover { border-color: var(--red); }
-  &:hover .deep__title { color: var(--red-hi); }
-}
-
-// The fold shape isn't itself a link — only the films inside it are — so it
-// gets no hover state of its own.
-.deep--fold:hover { border-color: var(--line); }
-.deep--fold:hover .deep__title { color: var(--text); }
-
-// A single card-covering link would swallow the Wikipedia link inside it —
-// anchors cannot nest — so the ticket link is this instead: full-bleed,
-// behind everything, and beneath the Wikipedia link's own stacking context.
-.deep__stretch { position: absolute; inset: 0; z-index: 1; }
-
-.deep__art {
-  position: relative;
-  flex: none; width: 130px; aspect-ratio: 2 / 3;
-  border-radius: 6px; overflow: hidden;
-  background: var(--surface-3);
-  border: 1px solid var(--line);
-  img { width: 100%; height: 100%; object-fit: cover; }
-}
-
-.deep__stack {
-  flex: none; width: 130px; aspect-ratio: 2 / 3;
-  position: relative;
-  margin-right: var(--s-3);   // the faces lean out to the right; give them room
-
-  // Sized for a shelf of poster thumbnails, not a full card — the fold card's
-  // own offsets (below) read as a heavy pile at this size and ran into the
-  // title beside it.
-  .fold__face--3 { transform: translate(4px, -2px) rotate(2deg); }
-  .fold__face--2 { transform: translate(2px, -1px) rotate(1deg); }
-}
-
-.deep__body { min-width: 0; display: flex; flex-direction: column; gap: var(--s-2); }
-
-.deep__head { display: flex; align-items: baseline; gap: var(--s-3); flex-wrap: wrap; }
-.deep__title {
-  font-family: var(--f-title); font-size: var(--t-lg); font-weight: 600;
-  text-transform: uppercase; letter-spacing: 0.01em;
-  color: var(--text); line-height: 1.2;
-  transition: color var(--t-fast) var(--ease);
-}
-.deep__bits  { @include label(var(--t-2xs), var(--text-3)); }
-.deep__venue { @include label(var(--t-2xs), var(--red-hi)); }
-.deep__meta  { @include label(var(--t-2xs), var(--text-3)); }
-
-.deep__overview {
-  font-family: var(--f-read); font-size: var(--t-sm); line-height: 1.5;
-  color: var(--text-2);
-  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.deep__cast { @include label(var(--t-2xs), var(--text-3)); }
-.deep__cast-label { color: var(--text-4); margin-right: 4px; }
-
-.deep__foot {
-  display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap;
-  margin-top: auto; padding-top: var(--s-1);
-}
-
-.deep__times { display: flex; gap: var(--s-2); flex-wrap: wrap; }
-.deep__time {
-  @include label(var(--t-3xs), var(--text));
-  background: var(--surface); border: 1px solid var(--line);
-  border-radius: 20px; padding: 3px var(--s-3);
-}
-
-.deep__wiki {
-  position: relative; z-index: 2;   // above .deep__stretch, so it is its own click target
-  margin-left: auto; flex: none;
-  @include label(var(--t-3xs), var(--red-hi));
-  text-decoration: none;
-  i { font-size: 0.82em; opacity: 0.7; }
-}
-
-// Reuses .fold__film/.fold__art/.fold__meta/.fold__title/.fold__bits/.fold__times
-// from the sheet panel above — this is the same schedule, just inline instead
-// of behind a tap.
-.deep__films { display: flex; flex-direction: column; margin-top: var(--s-1); }
-.deep__films .fold__film:first-child { border-top: none; padding-top: 0; }
-
-// ═══════════════════════════════════════════════════════════════════════════
 //  ADMIN — VISITORS
 //  Reading, not operating, so it sits below the panels and is laid out to be
 //  scanned rather than filled in.
@@ -3953,7 +3923,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 :root[data-theme="marquee"],
 :root[data-theme="marquee-dark"] {
   .line__time { color: var(--gold); }
-  .deep__time { color: var(--gold); border-color: var(--gold); }
+  .film__time { color: var(--gold); border-color: var(--gold); }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -4631,6 +4601,7 @@ a.seg__btn { text-decoration: none; }
   transition: color var(--t-fast) var(--ease);
   &:hover, &.is-on { color: var(--text); }
 }
+.views__b--film { width: auto; padding: 0 var(--s-2); white-space: nowrap; i { margin-right: 4px; } }
 
 // ── The theatre map ────────────────────────────────────────────────────────
 
