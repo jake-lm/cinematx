@@ -156,7 +156,7 @@ require __DIR__ . '/_chrome.php';
 
         <div class="hero__jump">
           <a class="btn" href="#tonight">Tonight<?php if ($n = count($today['films'])): ?> <span class="hero__n"><?php echo $n, $n === 1 ? ' film' : ' films'; ?></span><?php endif; ?></a>
-          <button class="btn btn--quiet" type="button" data-open="map"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Map</button>
+          <button class="btn btn--quiet" type="button" data-open="map"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Theatre map</button>
           <a class="btn btn--quiet" href="/list">The full list</a>
         </div>
       </div>

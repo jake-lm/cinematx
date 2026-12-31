@@ -4383,6 +4383,9 @@ a.seg__btn { text-decoration: none; }
 
 .hero__jump { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-4); }
 .hero__n { opacity: 0.7; }
+@media (max-width: 760px) {   // all three on one row
+  .hero__jump { gap: var(--s-2); .btn { padding-inline: var(--s-3); white-space: nowrap; } }
+}
 
 // ── Projector light ────────────────────────────────────────────────────────
 // A beam from off the bottom-right corner, fanning up behind the posters and

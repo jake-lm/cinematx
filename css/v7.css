@@ -6678,6 +6678,15 @@ a.seg__btn {
   opacity: 0.7;
 }
 
+@media (max-width: 760px) {
+  .hero__jump {
+    gap: var(--s-2);
+  }
+  .hero__jump .btn {
+    padding-inline: var(--s-3);
+    white-space: nowrap;
+  }
+}
 .landing {
   position: relative;
 }
