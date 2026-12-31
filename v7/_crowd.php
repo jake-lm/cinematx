@@ -25,7 +25,7 @@ return (function () {
     $rows = '';
     foreach ([['back', 0.74, 58, 22], ['front', 1.0, 76, 34]] as [$name, $scale, $gap, $drop]) {
         $people = '';
-        for ($x = 20, $last = -1; $x < 1760; $x += $gap * $r(0.92, 1.2)) {
+        for ($x = 20, $last = -1; $x < 2600; $x += $gap * $r(0.92, 1.2)) {
             if ($r(0, 1) < 0.1) continue;                                       // an empty seat
             do { $h = (int)$r(0, count($hair) - 0.001); } while ($h === $last); // no twins side by side
             $last = $h;
@@ -36,5 +36,5 @@ return (function () {
         }
         $rows .= "<g class=\"crowd__$name\">$people</g>";
     }
-    return '<svg class="crowd" width="1760" height="104" viewBox="0 0 1760 104" aria-hidden="true">' . $rows . '</svg>';
+    return '<svg class="crowd" viewBox="0 0 2600 104" aria-hidden="true">' . $rows . '</svg>';
 })();

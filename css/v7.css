@@ -7107,13 +7107,8 @@ a.seg__btn {
   inherits: true;
   initial-value: 30%;
 }
-@property --y {
-  syntax: "<percentage>";
-  inherits: true;
-  initial-value: 52%;
-}
 .reel {
-  --reel-h: 124px;
+  --reel-h: 80px;
   --reel-pad: clamp(20px, 2.4vw, 40px);
   position: relative;
   flex: none;
@@ -7135,10 +7130,10 @@ a.seg__btn {
   margin: 0;
   white-space: nowrap;
   font-family: var(--f-display);
-  font-size: clamp(42px, 4.3vw, 66px);
+  font-size: clamp(32px, 2.8vw, 42px);
   font-weight: 600;
   line-height: 1;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.035em;
 }
 
 .reel__more {
@@ -7215,118 +7210,43 @@ a.seg__btn {
   }
 }
 .reel--spot {
-  --lamp: 88%;
-  --r: 74px;
-  --tint: 255, 226, 178;
+  --tint: #FFC978;
   --reel-pad: var(--s-5);
-  animation: spot-roam 19s ease-in-out infinite;
 }
 .reel--spot .reel__title {
-  font-size: clamp(34px, 11cqi, 56px);
-}
-.reel--spot .reel__title, .reel--spot .reel__title::after {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  padding: 0 var(--reel-pad);
-}
-.reel--spot .reel__title {
-  color: rgba(246, 239, 225, 0.46);
-}
-.reel--spot .reel__title::after {
-  content: attr(data-title);
-  content: attr(data-title)/"";
-  color: #FFFBF2;
-  mask-image: radial-gradient(ellipse calc(var(--r) * 1.06) calc(var(--r) * 0.8) at var(--x) var(--y), #000 72%, transparent 100%);
+  padding: 0.1em 0.04em 0.16em 0;
+  margin-left: -0.02em;
+  font-size: clamp(30px, 8.4cqi, 40px);
+  color: transparent;
+  background: radial-gradient(circle 2.1em at var(--x) 46%, #FFFDF6 0 34%, var(--tint) 62%, transparent 100%), #6E685E;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: spot-cross 8s linear infinite alternate;
 }
 
 .reel--left {
-  --lamp: 10%;
-  --tint: 226, 233, 255;
-  animation: spot-roam-left 23s ease-in-out infinite;
+  --tint: #A9C2FF;
+}
+.reel--left .reel__title {
+  animation-duration: 9.5s;
+  animation-direction: alternate-reverse;
 }
 
-.reel__pool, .reel__cone {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-}
-
-.reel__pool {
-  background: radial-gradient(ellipse var(--r) calc(var(--r) * 0.72) at var(--x) var(--y), rgba(var(--tint), 0.3) 0, rgba(var(--tint), 0.24) 62%, rgba(var(--tint), 0.09) 86%, transparent 100%);
-}
-
-.reel__cone {
-  filter: blur(5px);
-}
-.reel__cone::before {
-  content: "";
-  position: absolute;
-  inset: -12px 0 0;
-  background: linear-gradient(rgba(var(--tint), 0.36), rgba(var(--tint), 0.12) 80%);
-  clip-path: polygon(calc(var(--lamp) - 5px) 0, calc(var(--lamp) + 5px) 0, calc(var(--x) + var(--r) * 0.94) calc(var(--y) + 10px), calc(var(--x) - var(--r) * 0.94) calc(var(--y) + 10px));
-}
-
-@keyframes spot-roam {
-  0%, 100% {
-    --x: 16%;
-    --y: 50%;
+@keyframes spot-cross {
+  from {
+    --x: -14%;
   }
-  22% {
-    --x: 38%;
-    --y: 56%;
-  }
-  34% {
-    --x: 41%;
-    --y: 47%;
-  }
-  60% {
-    --x: 57%;
-    --y: 52%;
-  }
-  70% {
-    --x: 54%;
-    --y: 58%;
-  }
-  86% {
-    --x: 30%;
-    --y: 44%;
-  }
-}
-@keyframes spot-roam-left {
-  0%, 100% {
-    --x: 72%;
-    --y: 54%;
-  }
-  26% {
-    --x: 49%;
-    --y: 46%;
-  }
-  38% {
-    --x: 45%;
-    --y: 55%;
-  }
-  64% {
-    --x: 15%;
-    --y: 50%;
-  }
-  74% {
-    --x: 19%;
-    --y: 44%;
-  }
-  90% {
-    --x: 62%;
-    --y: 56%;
+  to {
+    --x: 114%;
   }
 }
 .reel--crowd {
-  --reel-h: 196px;
+  --reel-h: 128px;
   align-items: flex-start;
-  padding-top: 34px;
+  padding-top: 22px;
 }
 .reel--crowd .reel__title {
-  font-size: clamp(46px, 5vw, 78px);
+  font-size: clamp(34px, 3vw, 46px);
 }
 
 .reel__screen {
@@ -7355,6 +7275,8 @@ a.seg__btn {
   left: 0;
   bottom: 0;
   display: block;
+  width: auto;
+  height: 68px;
 }
 
 .crowd__back {
@@ -7427,19 +7349,15 @@ a.seg__btn {
 
 @media (max-width: 560px) {
   .reel {
-    --reel-h: 100px;
+    --reel-h: 72px;
     --reel-pad: 20px;
   }
-  .reel--spot {
-    --r: 62px;
-  }
   .reel--crowd {
-    --reel-h: 164px;
-    padding-top: 26px;
+    --reel-h: 116px;
+    padding-top: 18px;
   }
   .reel--crowd .crowd {
-    transform: scale(0.82);
-    transform-origin: 0 100%;
+    height: 60px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

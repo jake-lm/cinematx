@@ -4596,16 +4596,15 @@ a.seg__btn { text-decoration: none; }
 
 // ── Section titles ─────────────────────────────────────────────────────────
 // Each front-page section opens on a dark strip with its name set large and a
-// scene of its own: dust in a projector's beam, a spotlight crossing the name, an
+// scene of its own: dust in a projector's beam, a spotlight behind the letters, an
 // audience watching it. Dark in both themes, since light needs dark to show.
 // All of it is slow, stops off screen (initReels()), and holds still for anyone
 // who's asked for less motion; the name itself is always there to read.
 
 @property --x { syntax: '<percentage>'; inherits: true; initial-value: 30%; }
-@property --y { syntax: '<percentage>'; inherits: true; initial-value: 52%; }
 
 .reel {
-  --reel-h: 124px; --reel-pad: clamp(20px, 2.4vw, 40px);
+  --reel-h: 80px; --reel-pad: clamp(20px, 2.4vw, 40px);
   position: relative; flex: none; overflow: hidden; isolation: isolate; container-type: inline-size;
   display: flex; align-items: center; gap: var(--s-4);
   height: var(--reel-h); padding: 0 var(--reel-pad);
@@ -4614,7 +4613,7 @@ a.seg__btn { text-decoration: none; }
 }
 .reel__title {
   position: relative; margin: 0; white-space: nowrap;
-  font-family: var(--f-display); font-size: clamp(42px, 4.3vw, 66px); font-weight: 600; line-height: 1; letter-spacing: -0.04em;
+  font-family: var(--f-display); font-size: clamp(32px, 2.8vw, 42px); font-weight: 600; line-height: 1; letter-spacing: -0.035em;
 }
 .reel__more {
   position: relative; margin-left: auto; white-space: nowrap;
@@ -4647,56 +4646,31 @@ a.seg__btn { text-decoration: none; }
   50% { transform: translate(-46px, -14px); } 67% { transform: translate(38px, 41px); } 84% { transform: translate(-12px, 53px); }
 }
 
-// The spotlights: the name sits in half-dark and the lamp picks it out, a few
-// letters at a time. --x, --y is where the light lands; the cone, the pool and
-// the lit copy of the name all follow it.
+// The spotlights: the letters are cut out of the strip and the lamp is behind
+// it, so its light only ever shows through them, crossing end to end and back at
+// one steady pace. What the light isn't on stays bright enough to read.
 .reel--spot {
-  --lamp: 88%; --r: 74px; --tint: 255, 226, 178;
-  --reel-pad: var(--s-5);
-  animation: spot-roam 19s ease-in-out infinite;
+  --tint: #FFC978; --reel-pad: var(--s-5);
   .reel__title {
-    font-size: clamp(34px, 11cqi, 56px);
-    // Covers the strip, so its lit copy can be masked with the same --x and --y.
-    &, &::after { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 var(--reel-pad); }
-    color: rgba(246, 239, 225, 0.46);
-    &::after {
-      content: attr(data-title); content: attr(data-title) / '';   // the second keeps it from being read out twice
-      color: #FFFBF2;
-      mask-image: radial-gradient(ellipse calc(var(--r) * 1.06) calc(var(--r) * 0.8) at var(--x) var(--y), #000 72%, transparent 100%);
-    }
+    padding: 0.1em 0.04em 0.16em 0; margin-left: -0.02em;   // room for the tails: the light is clipped to this box too
+    font-size: clamp(30px, 8.4cqi, 40px);
+    color: transparent;
+    background:
+      radial-gradient(circle 2.1em at var(--x) 46%, #FFFDF6 0 34%, var(--tint) 62%, transparent 100%),
+      #6E685E;
+    -webkit-background-clip: text; background-clip: text;
+    animation: spot-cross 8s linear infinite alternate;
   }
 }
-.reel--left { --lamp: 10%; --tint: 226, 233, 255; animation: spot-roam-left 23s ease-in-out infinite; }
-
-.reel__pool, .reel__cone { position: absolute; z-index: -1; inset: 0; }
-.reel__pool {
-  background: radial-gradient(ellipse var(--r) calc(var(--r) * 0.72) at var(--x) var(--y),
-    rgba(var(--tint), 0.30) 0, rgba(var(--tint), 0.24) 62%, rgba(var(--tint), 0.09) 86%, transparent 100%);
-}
-.reel__cone {
-  filter: blur(5px);
-  &::before {
-    content: ''; position: absolute; inset: -12px 0 0;
-    background: linear-gradient(rgba(var(--tint), 0.36), rgba(var(--tint), 0.12) 80%);
-    clip-path: polygon(calc(var(--lamp) - 5px) 0, calc(var(--lamp) + 5px) 0,
-      calc(var(--x) + var(--r) * 0.94) calc(var(--y) + 10px), calc(var(--x) - var(--r) * 0.94) calc(var(--y) + 10px));
-  }
-}
-@keyframes spot-roam {
-  0%, 100% { --x: 16%; --y: 50%; } 22% { --x: 38%; --y: 56%; } 34% { --x: 41%; --y: 47%; }
-  60% { --x: 57%; --y: 52%; } 70% { --x: 54%; --y: 58%; } 86% { --x: 30%; --y: 44%; }
-}
-@keyframes spot-roam-left {
-  0%, 100% { --x: 72%; --y: 54%; } 26% { --x: 49%; --y: 46%; } 38% { --x: 45%; --y: 55%; }
-  64% { --x: 15%; --y: 50%; } 74% { --x: 19%; --y: 44%; } 90% { --x: 62%; --y: 56%; }
-}
+.reel--left { --tint: #A9C2FF; .reel__title { animation-duration: 9.5s; animation-direction: alternate-reverse; } }
+@keyframes spot-cross { from { --x: -14%; } to { --x: 114%; } }   // turns round just past the ends
 
 // Community: the name is on the screen, and the room is watching it. The light
 // on them shifts the way it does when a film cuts.
 .reel--crowd {
-  --reel-h: 196px;
-  align-items: flex-start; padding-top: 34px;
-  .reel__title { font-size: clamp(46px, 5vw, 78px); }
+  --reel-h: 128px;
+  align-items: flex-start; padding-top: 22px;
+  .reel__title { font-size: clamp(34px, 3vw, 46px); }
 }
 .reel__screen {
   position: absolute; z-index: -1; inset: 0;
@@ -4705,7 +4679,7 @@ a.seg__btn { text-decoration: none; }
   &::before { background: linear-gradient(#36536b, #22384a 70%); animation: screen-a 27s linear infinite; }
   &::after  { background: linear-gradient(#7a3536, #4a2223 70%); animation: screen-b 27s linear infinite; }
 }
-.crowd { position: absolute; left: 0; bottom: 0; display: block; }
+.crowd { position: absolute; left: 0; bottom: 0; display: block; width: auto; height: 68px; }
 .crowd__back  { fill: #221c17; }
 .crowd__front { fill: #0D0B0A; }
 .crowd__lean { transform-origin: 0 110px; animation: crowd-lean 16s ease-in-out infinite; }
@@ -4718,9 +4692,8 @@ a.seg__btn { text-decoration: none; }
 .spot__more--in { margin: 0; font-family: var(--f-ui); }
 
 @media (max-width: 560px) {
-  .reel { --reel-h: 100px; --reel-pad: 20px; }
-  .reel--spot { --r: 62px; }
-  .reel--crowd { --reel-h: 164px; padding-top: 26px; .crowd { transform: scale(0.82); transform-origin: 0 100%; } }
+  .reel { --reel-h: 72px; --reel-pad: 20px; }
+  .reel--crowd { --reel-h: 116px; padding-top: 18px; .crowd { height: 60px; } }
 }
 @media (prefers-reduced-motion: reduce) {
   .reel, .reel * { &, &::before, &::after { animation: none !important; } }

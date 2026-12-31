@@ -99,10 +99,8 @@ $reel = function ($title, $kind, $link = null) use (&$e) { ?>
             <span class="reel__light" aria-hidden="true"></span><canvas class="reel__dust" data-dust aria-hidden="true"></canvas><span class="reel__grain" aria-hidden="true"></span>
             <?php elseif ($kind === 'crowd'): ?>
             <span class="reel__screen" aria-hidden="true"></span><?php echo require __DIR__ . '/_crowd.php'; ?>
-            <?php else: ?>
-            <span class="reel__cone" aria-hidden="true"></span><span class="reel__pool" aria-hidden="true"></span>
             <?php endif; ?>
-            <h2 class="reel__title" data-title="<?php echo $e($title); ?>"><?php echo $e($title); ?></h2>
+            <h2 class="reel__title"><?php echo $e($title); ?></h2>
             <?php if ($link): ?><a class="reel__more" href="<?php echo $e($link[1]); ?>"><?php echo $e($link[0]); ?> &rarr;</a><?php endif; ?>
           </div>
 <?php };
