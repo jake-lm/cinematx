@@ -124,7 +124,11 @@ Settled across sessions. Do not relitigate without a reason.
   a muted tone. Presence without contrast. Never absent from the screen.
 
 **Structure**
-- **Left rail + top bar.** Both. Rail collapsible.
+- **A top bar, no left rail** (2026-12-30; admin keeps its collapsible rail). Three links didn't earn a strip of
+  every page. The links are places on the front page (Tonight, Theatres, Resources, About), lit as you pass them,
+  and The List, which is a page. Phones have them along the foot of the screen. Members' own pages are in a menu
+  under their name. **About** is the end of the front page (`v7/_about.php`), as big as the name at the top;
+  `/about/` leads there.
 - Utility (sign in, join, account) lives in **chrome, never in the page**.
 - Content is **contained** — the canvas caps out so wide screens gain margin
   rather than sprawl. Full-bleed has failed every time it was tried.
@@ -281,7 +285,7 @@ now; cutover happens **per page** as each is finished.
 
     v7/_lib.php      bootstrap, escaping, one function per content pillar
     v7/_head.php     <head> + shell open;  $ctx_scroll picks the shell variant
-    v7/_chrome.php   rail + bar;  $ctx_active drives the nav highlight
+    v7/_chrome.php   bar (and admin's rail);  $ctx_active drives the nav highlight
     v7/_foot.php     shell close, scrim, universal account panel, theatre
 
 `ctx_state()` returns **guest / onboard / gated / member** — the front page
@@ -317,7 +321,7 @@ Evidence-based, from six versions of feedback.
 - Contained fields. Every positive reaction came when content sat in a
   defined area; every negative one when it spanned the viewport.
 - The left rail. Raised weather.com's collapsible rail unprompted in the very
-  first exchange, and called the navbar "very important" early on.
+  first exchange, and called the navbar "very important" early on. (Retired it themselves on 2026-12-30.)
 
 **Reliably rejected**
 - Full-bleed sprawl

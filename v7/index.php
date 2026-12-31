@@ -515,6 +515,8 @@ require __DIR__ . '/_chrome.php';
         </div>
       </section>
       <?php endif; ?>
+
+      <?php require __DIR__ . '/_about.php'; ?>
     </div>
   </main>
 

@@ -1,6 +1,6 @@
 <?php
 // ═══════════════════════════════════════════════════════════════════════════
-//  v7 — rail and bar
+//  v7 — the bar, and the rail admin keeps
 //
 //  Quiet chrome. It is navigation and utility, never content — which is the
 //  distinction v3 and v5 lost when they let everything compete with the thing
@@ -10,9 +10,12 @@
 //    $ctx_active     string  one of: index list calendar about dashboard
 //                            directory profile (or, when $ctx_admin_nav is
 //                            set: dashboard films showtimes instagram)
-//    $ctx_admin_nav  bool    swaps the rail's link list for _admin/_nav.php —
-//                            the wrapper, toggle and theme behaviour are the
-//                            same rail everywhere, only the links differ
+//    $ctx_admin_nav  bool    admin pages: a side rail with _admin/_nav.php's links
+//
+//  Everywhere else the links are along the bar, and in a strip along the foot
+//  of the screen on phones. Most of them are places on the front page: there
+//  they scroll, and initSpy() in v7.js lights the one you're at; from any
+//  other page they lead back to it.
 // ═══════════════════════════════════════════════════════════════════════════
 
 $ctx_active = $ctx_active ?? '';
@@ -22,7 +25,21 @@ $signed     = $me !== null;
 // in — someone mid-onboarding or awaiting an access code cannot use them.
 $full       = ctx_state($conn) === 'member';
 $on         = fn($k) => $ctx_active === $k ? ' is-on' : '';
+$at         = $ctx_active === 'index' ? '' : CTX_HOME;
+// [label, icon, link, the section it follows or the page it is]
+$ctx_links  = [
+    ['Tonight',   'film',         $at . '#tonight',   'tonight'],
+    ['Theatres',  'masks-theater', $at . '#community', 'community'],
+    ['Resources', 'clapperboard', $at . '#resources', 'resources'],
+    ['About',     'circle-info',  $at . '#about',     'about'],
+    ['The List',  'calendar-days', '/list',           'list'],
+];
+$ctx_link = function ($l, $class, $inner) use ($on) {
+    [, , $href, $key] = $l;
+    return '<a class="' . $class . $on($key) . '" href="' . $href . '"' . ($key === 'list' ? '' : ' data-spy="' . $key . '"') . '>' . $inner . '</a>';
+};
 ?>
+<?php if (!empty($ctx_admin_nav)): ?>
 <aside class="rail">
   <div class="rail__top">
     <?php // Two marks, one shown at a time: the wordmark when there is room for
@@ -33,79 +50,38 @@ $on         = fn($k) => $ctx_active === $k ? ' is-on' : '';
       <span class="rail__word">Cinema<span class="c">,</span> TX</span>
     </a>
   </div>
-
-  <nav class="rail__nav">
-    <?php if (!empty($ctx_admin_nav)): ?>
-      <?php require dirname(__DIR__) . '/_admin/_nav.php'; ?>
-    <?php else: ?>
-    <a class="rail__link<?php echo $on('index'); ?>" href="<?php echo CTX_HOME; ?>">
-      <span class="ico"><i class="fa-solid fa-film"></i></span><span class="txt">Tonight</span></a>
-    <a class="rail__link<?php echo $on('list'); ?>" href="/list">
-      <span class="ico"><i class="fa-solid fa-calendar-days"></i></span><span class="txt">The List</span></a>
-    <?php // Calendar — parked, not removed. Flip to `if (true)` to bring it
-          // back; /calendar/ itself is untouched and still reachable by URL,
-          // this is the one place putting it in the nav. ?>
-    <?php if (false): ?>
-    <a class="rail__link<?php echo $on('calendar'); ?>" href="/calendar">
-      <span class="ico"><i class="fa-solid fa-table-cells"></i></span><span class="txt">Calendar</span></a>
-    <?php endif; ?>
-    <?php // Theatre — parked, not removed. Flip to `if (true)` to bring it
-          // back; the /th1//th2 pages themselves are untouched and ready,
-          // this was always the one place putting them in the nav. ?>
-    <?php if (false): ?>
-    <a class="rail__link<?php echo $on('theatre'); ?>" href="/th1">
-      <span class="ico"><i class="fa-solid fa-clapperboard"></i></span><span class="txt">Theatre</span></a>
-    <?php endif; ?>
-    <?php // Guests still have no "You" menu to fall back to, so About only
-          // joins the mobile collapse for members who actually have one. ?>
-    <a class="rail__link<?php echo $full ? ' rail__link--full' : ''; ?><?php echo $on('about'); ?>" href="/about">
-      <span class="ico"><i class="fa-solid fa-circle-info"></i></span><span class="txt">About</span></a>
-
+  <nav class="rail__nav"><?php require dirname(__DIR__) . '/_admin/_nav.php'; ?></nav>
+</aside>
+<?php else: ?>
+<aside class="rail">
+  <nav class="rail__nav" aria-label="Site">
+    <?php // Phones only. Members get "You" for their own pages, and About moves
+          // in there to make room for it. ?>
+    <?php foreach ($ctx_links as $l) echo $ctx_link($l, 'rail__link' . ($full && $l[3] === 'about' ? ' rail__link--full' : ''),
+        '<span class="ico"><i class="fa-solid fa-' . $l[1] . '"></i></span><span class="txt">' . $l[0] . '</span>'), "\n    "; ?>
     <?php if ($full): ?>
-    <div class="rail__group">Yours</div>
-    <a class="rail__link rail__link--full<?php echo $on('dashboard'); ?>" href="/dashboard">
-      <span class="ico"><i class="fa-solid fa-gauge"></i></span><span class="txt">Dashboard</span></a>
-    <a class="rail__link rail__link--full<?php echo $on('directory'); ?>" href="/directory">
-      <span class="ico"><i class="fa-solid fa-users"></i></span><span class="txt">Directory</span></a>
-    <a class="rail__link rail__link--full<?php echo $on('profile'); ?>" href="/users/profile.php?id=<?php echo (int)$me['id']; ?>">
-      <span class="ico"><i class="fa-solid fa-user"></i></span><span class="txt">Profile</span></a>
-
-    <?php // The mobile bottom bar has no room for four member-only icons
-          // beside the four public ones — collapses to this one trigger,
-          // hidden on the desktop rail where the full set already fits.
-          // A small popover anchored above the button, not a sheet: this is
-          // four links, not a screen's worth of content, so it shouldn't
-          // behave like one — no scrim, no covering the page. initYouMenu()
-          // moves #you-menu to <body> and positions it itself, the same way
-          // the custom-select menu escapes the rail's own clipping. ?>
-    <button class="rail__link rail__link--compact" id="you-trigger" type="button"
-            aria-haspopup="true" aria-expanded="false">
+    <button class="rail__link" type="button" data-you aria-haspopup="true" aria-expanded="false">
       <span class="ico"><i class="fa-solid fa-ellipsis"></i></span><span class="txt">You</span></button>
-    <div class="you-menu" id="you-menu">
-      <a class="you-menu__link<?php echo $on('profile'); ?>" href="/users/profile.php?id=<?php echo (int)$me['id']; ?>">
-        <i class="fa-solid fa-user"></i><span>Profile</span></a>
-      <a class="you-menu__link<?php echo $on('dashboard'); ?>" href="/dashboard">
-        <i class="fa-solid fa-gauge"></i><span>Dashboard</span></a>
-      <a class="you-menu__link<?php echo $on('directory'); ?>" href="/directory">
-        <i class="fa-solid fa-users"></i><span>Directory</span></a>
-      <a class="you-menu__link" href="/dashboard#account">
-        <i class="fa-solid fa-gear"></i><span>Settings</span></a>
-      <a class="you-menu__link<?php echo $on('about'); ?>" href="/about">
-        <i class="fa-solid fa-circle-info"></i><span>About</span></a>
-    </div>
-    <?php endif; ?>
     <?php endif; ?>
   </nav>
 </aside>
+<?php endif; ?>
 
 <header class="bar">
-  <button class="ibtn rail__toggle" id="rail-toggle" title="Collapse"><i class="fa-solid fa-bars"></i></button>
-  <a class="bar__mark" href="<?php echo CTX_HOME; ?>">Cinema<span class="c">,</span> TX</a>
   <?php // First name only — "Welcome to the Cinema, Jake Martinez" reads like
         // a form letter. Absent when signed out, and the rotator omits the
         // comma entirely rather than trailing one.
   $first = $me && !empty($me['name']) ? preg_split('/\s+/', trim($me['name']))[0] : ''; ?>
+  <?php if (!empty($ctx_admin_nav)): ?>
+  <button class="ibtn rail__toggle" id="rail-toggle" title="Collapse"><i class="fa-solid fa-bars"></i></button>
+  <a class="bar__mark" href="<?php echo CTX_HOME; ?>">Cinema<span class="c">,</span> TX</a>
   <span class="welcome" id="welcome"<?php echo $first ? ' data-name="' . ctx_e($first) . '"' : ''; ?>>Welcome to the Cinema<?php echo $first ? ', ' . ctx_e($first) : ''; ?></span>
+  <?php else: ?>
+  <a class="bar__mark" href="<?php echo CTX_HOME; ?>"><img src="/img/iconimg.png" alt="" width="26" height="26" /><span>Cinema<span class="c">,</span> TX</span></a>
+  <nav class="bar__nav" aria-label="Site">
+    <?php foreach ($ctx_links as $l) echo $ctx_link($l, 'bar__link' . ($l[3] === 'list' ? ' bar__link--page' : ''), $l[0]), "\n    "; ?>
+  </nav>
+  <?php endif; ?>
 
   <div class="bar__end">
     <?php
@@ -149,6 +125,21 @@ $on         = fn($k) => $ctx_active === $k ? ' is-on' : '';
         </button>
       </div>
       <button type="button" class="theme-mode" id="theme-mode"><i class="fa-solid fa-moon"></i><span>Dark</span></button>
+    </div>
+    <?php endif; ?>
+    <?php if ($full && empty($ctx_admin_nav)): // Their own pages. The phone strip's "You" opens the same menu. ?>
+    <button class="you" type="button" data-you aria-haspopup="true" aria-expanded="false"><?php echo ctx_e($first ?: 'You'); ?> <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
+    <div class="you-menu" id="you-menu">
+      <a class="you-menu__link<?php echo $on('profile'); ?>" href="/users/profile.php?id=<?php echo (int)$me['id']; ?>">
+        <i class="fa-solid fa-user"></i><span>Profile</span></a>
+      <a class="you-menu__link<?php echo $on('dashboard'); ?>" href="/dashboard">
+        <i class="fa-solid fa-gauge"></i><span>Dashboard</span></a>
+      <a class="you-menu__link<?php echo $on('directory'); ?>" href="/directory">
+        <i class="fa-solid fa-users"></i><span>Directory</span></a>
+      <a class="you-menu__link" href="/dashboard#account">
+        <i class="fa-solid fa-gear"></i><span>Settings</span></a>
+      <a class="you-menu__link you-menu__link--phone" href="<?php echo $at; ?>#about">
+        <i class="fa-solid fa-circle-info"></i><span>About</span></a>
     </div>
     <?php endif; ?>
     <?php if ($signed): ?>

@@ -299,14 +299,43 @@ button, input, select, textarea { font: inherit; color: inherit; }
   &.is-on { background: var(--red-wash); color: var(--text); .ico { color: var(--red-hi); } }
 }
 
-// The compact "You" trigger only ever appears once the rail collapses into
-// the mobile bottom bar (below), where the full set of member links has no
-// room. Hidden here so the desktop rail keeps showing all four separately.
-.rail__link--compact { display: none; }
+// Every page but admin's: no rail. The links are in the bar, and on phones in a
+// strip along the foot of the screen, which is the same .rail laid flat.
+.app.app--top {
+  grid-template-columns: minmax(0, 1fr);
+  .bar, .canvas { grid-column: 1; }
+  .bar__mark { display: flex; align-items: center; gap: 9px; img { width: 26px; height: 26px; border-radius: 5px; } &:hover { color: var(--text); } }
+}
+@media (min-width: 761px) { .app--top > .rail { display: none; } }
 
-// The popover the compact "You" trigger opens. Positioned in JS (initYouMenu())
-// against the button's own rect, appended to <body> so it isn't clipped by
-// the rail nav's own overflow — the same reason the custom-select menu and
+.bar__nav { display: flex; align-items: center; height: 100%; margin-left: var(--s-3); }
+.bar__link {
+  position: relative; display: flex; align-items: center; height: 100%; padding: 0 var(--s-3);
+  font-size: 14px; font-weight: 500; white-space: nowrap; color: var(--text-2);
+  transition: color var(--t-fast) var(--ease);
+  &::after {   // sits on the bar's own line
+    content: ''; position: absolute; left: var(--s-3); right: var(--s-3); bottom: -1px; height: 2px; background: var(--red-hi);
+    transform: scaleX(0); transition: transform var(--t-mid) var(--ease);
+  }
+  &:hover { color: var(--text); }
+  &.is-on { color: var(--text); &::after { transform: none; } }
+}
+.bar__link--page {   // a page, not a place on this one
+  margin-left: calc(var(--s-3) + 1px);
+  &::before { content: ''; position: absolute; left: calc(var(--s-3) / -2 - 1px); height: 16px; border-left: 1px solid var(--line-2); }
+}
+.you {
+  height: 28px; padding: 0 var(--s-3); background: transparent; border: 1px solid var(--line); border-radius: 7px; cursor: pointer;
+  font-family: var(--f-ui); font-size: 13px; font-weight: 500; white-space: nowrap; color: var(--text);
+  i { margin-left: 3px; font-size: 9px; color: var(--text-3); }
+  &:hover, &[aria-expanded="true"] { background: var(--surface-2); border-color: var(--line-2); }
+}
+@media (min-width: 761px) { .you-menu .you-menu__link--phone { display: none; } }
+@media (max-width: 760px) { .bar__nav, .you { display: none; } }
+
+// The menu .you opens. Positioned in JS (initYouMenu()) against the button's
+// own rect, appended to <body> so it isn't clipped by the phone strip's own
+// overflow — the same reason the custom-select menu and
 // the hovercard both live at the body level instead of nested where they open.
 .you-menu {
   position: fixed;
@@ -319,7 +348,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   background: var(--surface);
   border: 1px solid var(--line-2);
   border-radius: 10px;
-  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.18);   // shadow reads upward — it pops up from the bar
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.2);       // it opens down from the bar, or up from the strip
   &.is-on { display: flex; }
 }
 
@@ -3279,15 +3308,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .app .rail__link .txt { display: block; font-size: var(--t-3xs); }
   .rail__group { display: none; }
 
-  // Four public icons plus four member-only ones is too busy for one row —
-  // the member links collapse into the single "You" trigger here, the same
-  // swap .rail__mark already does between the wordmark and the icon.
+  // Members have "You" in the strip, and About is in there, so it needn't be here.
   .app .rail__link--full { display: none; }
-  .app .rail__link--compact { display: flex; }
 
   .bar { grid-column: 1; }
   .bar__mark { display: block; }
-  .welcome { display: none; }   // would crowd the wordmark at this width
+  .bar .welcome { display: none; }   // would crowd the wordmark at this width
 
   .canvas { grid-column: 1; overflow: visible; padding: var(--s-4); }
   .canvas--screening { padding: 0; }
@@ -4799,6 +4825,27 @@ a.seg__btn { text-decoration: none; }
   .reel, .reel * { &, &::before, &::after { animation: none !important; } }
 }
 
+// ── About ──────────────────────────────────────────────────────────────────
+// The last word, set like the first: the question as big as the name up top.
+
+.colophon {
+  grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(330px, 1fr); gap: var(--s-6); align-items: end;
+  min-width: 0; margin-top: var(--s-7); padding: clamp(40px, 6vw, 96px) 0 clamp(28px, 4vw, 64px); border-top: 1px solid var(--line);
+  scroll-margin-top: var(--bar);
+  .welcome { margin: 0 0 var(--s-5); }
+}
+.colophon__title {
+  margin: 0; font-family: var(--f-name); font-size: clamp(44px, 7.2vw, 124px); font-weight: 500; line-height: 0.92; letter-spacing: -0.045em; text-transform: uppercase; text-wrap: balance;
+}
+.colophon__say {
+  font-family: var(--f-read); font-size: var(--t-lg); line-height: 1.55; color: var(--text-2);
+  p { margin: 0 0 var(--s-4); }
+  p:first-child, strong { color: var(--text); } strong { font-weight: 500; }
+  a { color: var(--red-hi); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; overflow-wrap: anywhere; }
+  .colophon__fine { margin: var(--s-5) 0 0; font-family: var(--f-ui); font-size: 13px; line-height: 1.5; color: var(--text-3); }
+}
+@media (max-width: 980px) { .colophon { grid-template-columns: minmax(0, 1fr); } }
+
 // ── The theatres ───────────────────────────────────────────────────────────
 // Full width under both columns, one panel each: the place on the left, what
 // it's showing on the right.
@@ -4836,7 +4883,8 @@ a.seg__btn { text-decoration: none; }
   &:hover { color: #fff; }
 }
 
-.houses__side { display: grid; gap: var(--s-6); align-content: start; min-width: 0; }
+.houses__side { display: grid; grid-template-rows: auto 1fr; gap: var(--s-6); min-width: 0; }
+.kit-run { min-width: 0; scroll-margin-top: calc(var(--bar) + var(--s-6)); }   // as far as Resources can travel
 
 // Sized to the window so it's always whole.
 .gram { display: flex; flex-direction: column; min-width: 0; }
@@ -5020,8 +5068,10 @@ a.seg__btn { text-decoration: none; }
   .tabs { gap: var(--s-4); }
 }
 
-html { scroll-behavior: smooth; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+// Links glide once the page is open (initSpy() adds the class). Arriving at /#about
+// from another page goes straight there, not past everything on the way.
+html.glides { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html.glides { scroll-behavior: auto; } }
 
 @media (max-width: 980px) {
   .canvas__in--index { grid-template-rows: auto auto; .lead__wrap { flex: none; max-height: 14em; } }

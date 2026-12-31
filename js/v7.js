@@ -479,18 +479,46 @@
     });
   }
 
-  // ══ Mobile "You" menu ════════════════════════════════════════════════════
-  // The compact trigger's only job on a wide screen is to not be there — see
-  // .rail__link--compact in the stylesheet. On the mobile bottom bar it opens
-  // this instead of a sheet, on purpose: four links don't need a scrim and a
-  // page-covering panel, just a small menu above the tab that opened it.
+  // ══ Where you are ════════════════════════════════════════════════════════
+  // On the front page the links are places on it. The last one whose top has
+  // passed a third of the way up the window is lit; at the very end, the last.
+
+  function initSpy() {
+    var links = $$('[data-spy]'), was = null;
+    var spots = links.map(function (a) { return document.getElementById(a.getAttribute('data-spy')); })
+      .filter(function (el, i, all) { return el && all.indexOf(el) === i; });
+    window.addEventListener('load', function () {
+      setTimeout(function () { document.documentElement.classList.add('glides'); if (spots.length) look(); }, 300);   // see html.glides
+    });
+    if (!spots.length) return;
+    function look() {
+      var line = window.innerHeight / 3, now = '';
+      spots.forEach(function (el) { if (el.getBoundingClientRect().top <= line) now = el.id; });
+      if (window.scrollY > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) now = spots[spots.length - 1].id;
+      if (now === was) return;
+      was = now;
+      links.forEach(function (a) {
+        var on = a.getAttribute('data-spy') === now;
+        a.classList.toggle('is-on', on);
+        if (on) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+      });
+    }
+    window.addEventListener('scroll', look, { passive: true });
+    window.addEventListener('resize', look);
+    look();
+  }
+
+  // ══ The "You" menu ═══════════════════════════════════════════════════════
+  // A member's own pages: from their name in the bar, or on phones from the
+  // strip along the foot. A small menu, not a sheet: four links don't need a
+  // scrim and a page-covering panel.
 
   function initYouMenu() {
-    var btn = $('#you-trigger'), menu = $('#you-menu');
-    if (!btn || !menu) return;
+    var btns = $$('[data-you]'), menu = $('#you-menu'), btn = null;
+    if (!btns.length || !menu) return;
 
-    // Escapes the rail nav's own overflow (it scrolls horizontally on
-    // mobile), the same reason the custom-select menu and the hovercard
+    // Escapes the strip's own overflow (it scrolls horizontally on phones),
+    // the same reason the custom-select menu and the hovercard
     // both live at the body level rather than nested where they open.
     document.body.appendChild(menu);
 
@@ -500,25 +528,29 @@
       var left = r.left + r.width / 2 - w / 2;
       left = Math.min(Math.max(8, left), window.innerWidth - w - 8);
       menu.style.left = Math.round(left) + 'px';
-      menu.style.top  = Math.round(r.top - menu.offsetHeight - 8) + 'px';
+      var under = r.bottom < window.innerHeight / 2;      // the bar's opens down, the strip's up
+      menu.style.top  = Math.round(under ? r.bottom + 8 : r.top - menu.offsetHeight - 8) + 'px';
     }
 
-    function open() {
+    function open(from) {
+      btn = from;
       menu.classList.add('is-on');
       place();
       btn.setAttribute('aria-expanded', 'true');
     }
     function close() {
       menu.classList.remove('is-on');
-      btn.setAttribute('aria-expanded', 'false');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
     }
 
-    btn.addEventListener('click', function (e) {
-      e.stopPropagation();
-      if (menu.classList.contains('is-on')) close(); else open();
+    btns.forEach(function (b) {
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (menu.classList.contains('is-on')) close(); else open(b);
+      });
     });
     document.addEventListener('click', function (e) {
-      if (menu.classList.contains('is-on') && !menu.contains(e.target) && e.target !== btn) close();
+      if (menu.classList.contains('is-on') && (!menu.contains(e.target) || e.target.closest('a'))) close();
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
     window.addEventListener('scroll', close, true);
@@ -1153,7 +1185,7 @@
   // Resources stays in view as the theatres go by. Taller than the window, it
   // has to stop with its end showing, not its top, or the last links are lost.
   function initKit() {
-    var kit = $('#resources');
+    var kit = $('.kit');
     if (!kit || !window.ResizeObserver) return;
     var set = function () {
       var bar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar')) || 54;
@@ -3005,7 +3037,7 @@
   }
 
   function boot() {
-    initWelcome(); initTheme(); initThemeSwitcher(); initStackMenu(); initForecastCard(); initRail(); initList(); initFinder(); initProjector(); initReels(); initMap(); initGram(); initKit();
+    initWelcome(); initTheme(); initThemeSwitcher(); initStackMenu(); initForecastCard(); initRail(); initList(); initFinder(); initProjector(); initReels(); initMap(); initGram(); initKit(); initSpy();
     initOverlays(); initComposer(); initNotes(); initJoin();
     initCopyLink(); initDirectory(); initTheatre(); initScreening();
     initHovercard(); initImageCycle(); initCustomSelect();

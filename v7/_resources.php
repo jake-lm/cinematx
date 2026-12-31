@@ -30,7 +30,9 @@ $resources = [
     ],
 ];
 ?>
-        <aside class="card kit" id="resources" aria-label="Resources for filmmakers">
+        <?php // The outer box is what links scroll to: the card itself moves, being sticky. ?>
+        <div class="kit-run" id="resources">
+        <aside class="card kit" aria-label="Resources for filmmakers">
           <?php $reel('Resources', 'set'); ?>
           <div class="kit__in">
             <p class="kit__say">Making something? Start here.</p>
@@ -44,3 +46,4 @@ $resources = [
             <?php endforeach; ?>
           </div>
         </aside>
+        </div>
