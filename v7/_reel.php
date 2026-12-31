@@ -10,7 +10,7 @@
 $reel_kinds = [
     'house'   => ['own' => [],                    'set' => ''],
     'marker'  => ['own' => ['Spotlight'],         'set' => ''],
-    'slate'   => ['own' => ['Director'],          'set' => '<span class="reel__stick"></span><span class="reel__stick reel__stick--top"></span>'],
+    'slate'   => ['own' => ['Director'],          'set' => '<span class="reel__stripes"></span><span class="reel__stripes reel__stripes--b"></span>'],
     'bulletin' => ['own' => ['News'],             'set' => '<span class="reel__live"><span>' . date('l, F j', $now) . '</span></span>'],
     'board'   => ['own' => ['Community'],         'set' => '<span class="reel__pins"><i></i><i></i><i></i></span>'],
     'flash'   => ['own' => ['Instagram'],         'set' => '<span class="reel__flash"></span><span class="reel__flash reel__flash--b"></span><span class="reel__hearts"><i></i><i></i><i></i></span>'],

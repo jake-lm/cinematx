@@ -8809,7 +8809,7 @@ a.seg__btn {
   --reel-pad: var(--s-5);
   --edge: 12px;
   padding-top: calc(var(--edge) * 2);
-  background: radial-gradient(ellipse 80% 130% at 30% 70%, #2C3A41, #1A2328 75%);
+  background: #1D252A;
   color: #F3F1EA;
 }
 .reel--slate .reel__title {
@@ -8825,32 +8825,27 @@ a.seg__btn {
   -webkit-text-stroke-width: 1px;
 }
 
-.reel__stick {
+.reel__stripes {
+  --w: 44.135px;
   position: absolute;
   z-index: -1;
-  inset: var(--edge) 0 auto;
+  inset: 0 0 auto calc(var(--w) * -1);
   height: var(--edge);
   border-bottom: 1px solid #0B0E10;
-  background: linear-gradient(115deg, #E9C22E 0 14.3%, #35B4C6 0 28.6%, #4FA94D 0 42.9%, #C14A9B 0 57.2%, #D23B35 0 71.5%, #3C5CC0 0 85.8%, #EFEBDF 0);
+  animation: stripes 4s linear infinite;
+  background: repeating-linear-gradient(115deg, #14181A 0 20px, #F3EFE4 20px 40px);
 }
 
-.reel__stick--top {
-  inset: 0 -8px auto 0;
-  transform-origin: 0 100%;
-  animation: clap 9s linear infinite;
-  background: repeating-linear-gradient(-65deg, #F3EFE4 0 20px, #14181A 20px 40px);
+.reel__stripes--b {
+  --w: 308.945px;
+  top: var(--edge);
+  animation-duration: 28s;
+  background: repeating-linear-gradient(115deg, #E9C22E 0 40px, #35B4C6 0 80px, #4FA94D 0 120px, #C14A9B 0 160px, #D23B35 0 200px, #3C5CC0 0 240px, #EFEBDF 0 280px);
 }
 
-@keyframes clap {
-  0%, 82% {
-    transform: none;
-  }
-  90%, 94% {
-    transform: rotate(-4.5deg);
-    animation-timing-function: cubic-bezier(0.7, 0, 1, 0.6);
-  }
-  95.4%, 100% {
-    transform: none;
+@keyframes stripes {
+  to {
+    transform: translateX(var(--w));
   }
 }
 .reel--bulletin {

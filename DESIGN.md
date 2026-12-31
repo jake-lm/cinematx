@@ -145,7 +145,8 @@ Settled across sessions. Do not relitigate without a reason.
   one large and two slim, stacked: swiping hid two of every three.
 - **Every section title is an object** (`v7/_reel.php`), the same in both themes, with one small thing that moves:
   Screenings plain theatre red with the house lights coming up and down, Film Spotlight black on paper with a
-  highlighter over one word (those two are the top of the page: keep them simple and inviting), Director Spotlight a clapperboard, In the News a news
+  highlighter over one word (those two are the top of the page: keep them simple and inviting), Director Spotlight a clapperboard's
+  stripes drifting along the top, In the News a news
   channel's bulletin with a light pulsing by the date (modern, not old newsprint), Community a corkboard in a breeze, On Instagram their colours and script with hearts going up, Featured
   Member a star on the sidewalk, Resources a road case and its sticker. The lettering keeps the site's dots, inside a
   solid outline so thin strokes don't fray (`.reel__own`).
