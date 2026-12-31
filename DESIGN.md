@@ -149,6 +149,8 @@ Settled across sessions. Do not relitigate without a reason.
   watching it (`v7/_crowd.php`). All in Hanken at its
   heaviest, cut with a halftone dot mesh (`halftone()`), all slow. A script face and a 3-2-1
   countdown were tried the same day and dropped: too much.
+- **A theatre's photo is a banner behind its name**, 210px (190 on phones), not a picture above it: the big
+  photos pushed the films out of sight. It sits right and fades under the words so the sign stays visible.
 - **On Instagram** stays in view beside the theatres, which keep to the left column (`v7/_gram.php`,
   accounts in `v7/_accounts.php`, posts in `list/ig_accounts.php`, fetched by the cache warmer). It's laid
   out like the app's own feed, in our colours: story circles, then posts that roll up by themselves every

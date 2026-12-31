@@ -4788,14 +4788,30 @@ a.seg__btn { text-decoration: none; }
 .houses__col { display: grid; gap: var(--s-6); align-content: start; min-width: 0; }
 .houses__say { margin: 0; padding: var(--s-4) clamp(20px, 2.4vw, 40px); font-family: var(--f-read); font-size: var(--t-lg); line-height: 1.5; color: var(--text-2); }
 
-.house__photo {
-  position: relative; aspect-ratio: 21 / 9; margin: 0; overflow: hidden; background: #14120F;
-  img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
-  figcaption {
-    position: absolute; inset: auto 0 0; padding: var(--s-6) var(--s-4) var(--s-3);
-    background: linear-gradient(transparent, rgba(0, 0, 0, 0.6)); font-size: 11px;
+// The theatre's photo is the ground its name is set on: a short banner, dark in
+// both themes. The picture keeps to the right and fades out under the words, so
+// its middle (the sign, usually) stays clear of them; on phones it's behind them.
+.house__head { position: relative; padding: clamp(20px, 2.4vw, 32px) clamp(20px, 2.4vw, 40px) 0; }
+.house__head--photo {
+  display: flex; align-items: flex-end; min-height: 210px; padding-bottom: clamp(18px, 2vw, 26px); overflow: hidden; isolation: isolate; background: #14120F;
+  &::after {
+    content: ''; position: absolute; z-index: -1; inset: 0;
+    background:
+      linear-gradient(90deg, rgba(20, 18, 15, 0.7) 40%, transparent 72%),
+      linear-gradient(transparent 55%, rgba(15, 13, 11, 0.5));
   }
-  a { color: rgba(255, 255, 255, 0.78); text-decoration: none; &:hover { color: #fff; } }
+  .house__name a { color: #F6F1E6; &:hover { color: #fff; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; } }
+  .house__where { color: rgba(246, 241, 230, 0.72); }
+  .house__say { max-width: 27em; margin-top: var(--s-2); color: rgba(246, 241, 230, 0.9); }
+}
+.house__photo {
+  position: absolute; z-index: -2; top: 0; right: 0; display: block; width: 72%; height: 100%; object-fit: cover;
+  mask-image: linear-gradient(90deg, transparent, #000 46%);
+}
+@media (max-width: 1200px) { .house__head--photo { padding-bottom: 30px; } }   // the credit gets the last line to itself
+.house__by {
+  position: absolute; right: 12px; bottom: 8px; font-size: 11px; color: rgba(255, 255, 255, 0.66); text-decoration: none; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  &:hover { color: #fff; }
 }
 
 // Stays in view while the theatres go by, sized to the window so it's always whole.
@@ -4890,7 +4906,7 @@ a.seg__btn { text-decoration: none; }
   .gram--feed { height: min(780px, 178vw); }
 }
 
-.house__in { display: flex; flex-direction: column; min-width: 0; padding: clamp(20px, 2.4vw, 40px); }
+.house__in { display: flex; flex-direction: column; min-width: 0; padding: clamp(20px, 2vw, 28px) clamp(20px, 2.4vw, 40px); }
 .house__name {
   margin: 0; font-family: var(--f-display); font-size: clamp(26px, 2.6vw, 42px); font-weight: 600; line-height: 1.05; letter-spacing: -0.03em;
   a { color: var(--text); text-decoration: none; &:hover { color: var(--red-hi); } }
@@ -4898,7 +4914,7 @@ a.seg__btn { text-decoration: none; }
 .house__where { margin: var(--s-2) 0 0; font-size: 14px; color: var(--text-3); }
 .house__say { margin: var(--s-3) 0 0; max-width: 38em; font-family: var(--f-read); font-size: var(--t-lg); line-height: 1.5; color: var(--text-2); text-wrap: pretty; }
 
-.house__films { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s-4); margin-top: auto; padding-top: var(--s-6); }
+.house__films { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s-4); }
 .house__more { align-self: flex-start; margin-top: var(--s-5); font-size: 14px; color: var(--text-3); text-decoration: none; &:hover { color: var(--red-hi); } }
 
 .bill { display: block; min-width: 0; color: var(--text); text-decoration: none; &:hover .bill__title, &:focus-visible .bill__title { color: var(--red-hi); } }
@@ -4940,7 +4956,12 @@ a.seg__btn { text-decoration: none; }
 @media (max-width: 560px) {
   .houses { margin-top: var(--s-4); }
   .houses, .houses__col { gap: var(--s-4); }
-  .house__photo { aspect-ratio: 16 / 10; }
+  .house__head--photo {
+    min-height: 190px;
+    .house__photo { width: 100%; mask-image: none; }
+    &::after { background: linear-gradient(rgba(15, 13, 11, 0.22), rgba(15, 13, 11, 0.8) 62%); }
+    .house__say { font-size: var(--t-md); }
+  }
   // Swiped sideways, running off the panel's edge so it's plain there's more.
   .house__films:not(.house__films--few) {
     grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 124px; gap: var(--s-3);

@@ -467,20 +467,19 @@ require __DIR__ . '/_chrome.php';
           $films = $t['next']['films'];
           $few   = count($films) < 3;      // room to say something about each ?>
         <article class="card house">
-          <?php if ($pic): ?>
-          <figure class="house__photo">
-            <img src="<?php echo $e($pic['src']); ?>" alt="<?php echo $e($name); ?>" loading="lazy" style="object-position:<?php echo $e($pic['at']); ?>" />
-            <figcaption><a href="<?php echo $e($pic['href']); ?>" target="_blank" rel="noopener">Photo: <?php echo $e($pic['by']); ?></a></figcaption>
-          </figure>
-          <?php endif; ?>
-
-          <div class="house__in">
-            <header class="house__head">
+          <header class="house__head<?php echo $pic ? ' house__head--photo' : ''; ?>">
+            <?php if ($pic): ?>
+            <img class="house__photo" src="<?php echo $e($pic['src']); ?>" alt="" loading="lazy" style="object-position:<?php echo $e($pic['at']); ?>" />
+            <?php endif; ?>
+            <div class="house__words">
               <h3 class="house__name"><a href="<?php echo $e($t['link']); ?>" target="_blank" rel="noopener"><?php echo $e($name); ?></a></h3>
               <p class="house__where"><?php echo $e($t['where']); ?></p>
               <p class="house__say"><?php echo $e($t['about']); ?></p>
-            </header>
+            </div>
+            <?php if ($pic): ?><a class="house__by" href="<?php echo $e($pic['href']); ?>" target="_blank" rel="noopener">Photo: <?php echo $e($pic['by']); ?></a><?php endif; ?>
+          </header>
 
+          <div class="house__in">
             <div class="house__films<?php echo $few ? ' house__films--few' : ''; ?>">
               <?php foreach ($films as $f):
                 // No poster of its own (or only the venue's logo): the title is the poster.
