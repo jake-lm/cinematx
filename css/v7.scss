@@ -4769,6 +4769,7 @@ a.seg__btn { text-decoration: none; }
 // Community: light from several places at once, drifting across one another and
 // mixing where they meet, with the same dust as Screenings.
 .reel--mix { --one: 255, 190, 110; --two: 214, 78, 84; --three: 96, 138, 214; }
+.reel--set { --reel-pad: var(--s-5); --one: 255, 176, 92; --two: 120, 186, 214; --three: 70, 150, 150; }   // Resources: lamps on a set, tungsten against daylight
 .reel__mix {
   position: absolute; z-index: -1; inset: 0;
   &::before, &::after, i { content: ''; position: absolute; inset: -60% -20%; animation: mix-drift 22s ease-in-out infinite alternate; }
@@ -4835,8 +4836,10 @@ a.seg__btn { text-decoration: none; }
   &:hover { color: #fff; }
 }
 
-// Stays in view while the theatres go by, sized to the window so it's always whole.
-.gram { display: flex; flex-direction: column; min-width: 0; align-self: start; position: sticky; top: calc(var(--bar) + var(--s-6)); }
+.houses__side { display: grid; gap: var(--s-6); align-content: start; min-width: 0; }
+
+// Sized to the window so it's always whole.
+.gram { display: flex; flex-direction: column; min-width: 0; }
 .gram--feed { height: clamp(480px, calc(100vh - var(--bar) - 2 * var(--s-6)), 880px); }
 
 .gface {
@@ -4921,9 +4924,28 @@ a.seg__btn { text-decoration: none; }
   span { font-size: 13px; color: var(--text-3); }
 }
 
+// Resources: somewhere to go for each part of making a film. It stays in view
+// while the rest of the theatres go by; when it's taller than the window,
+// initKit() sets --kit-top so it's the end of it that stays.
+.kit { position: sticky; top: var(--kit-top, calc(var(--bar) + var(--s-6))); }
+.kit__in  { padding: var(--s-4) var(--s-5) var(--s-4); }
+.kit__say { margin: 0; font-family: var(--f-read); font-size: var(--t-lg); line-height: 1.5; color: var(--text-2); }
+.kit__head { margin: var(--s-4) 0 var(--s-1); font-family: var(--f-ui); font-size: 13px; font-weight: 600; color: var(--red-hi); }
+.kit__list {
+  margin: 0; padding: 0; list-style: none;
+  li + li { border-top: 1px solid var(--line); }
+  a {
+    position: relative; display: block; padding: 7px 24px 8px 0; line-height: 1.35; text-decoration: none; color: var(--text);
+    &::after { content: '\2197'; position: absolute; right: 2px; top: 7px; font-size: 14px; color: var(--text-3); transition: transform var(--t-fast) var(--ease); }
+    &:hover { b, &::after { color: var(--red-hi); } &::after { transform: translate(2px, -2px); } }
+  }
+  b { display: block; font-size: 15px; font-weight: 600; }
+  span { font-size: 13px; color: var(--text-3); }
+}
+
 @media (max-width: 980px) {
   .houses { grid-template-columns: minmax(0, 1fr); }
-  .gram { position: static; }
+  .kit { position: static; }
   .gram--feed { height: min(780px, 178vw); }
 }
 

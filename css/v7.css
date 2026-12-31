@@ -7783,6 +7783,13 @@ a.seg__btn {
   --three: 96, 138, 214;
 }
 
+.reel--set {
+  --reel-pad: var(--s-5);
+  --one: 255, 176, 92;
+  --two: 120, 186, 214;
+  --three: 70, 150, 150;
+}
+
 .reel__mix {
   position: absolute;
   z-index: -1;
@@ -7971,13 +7978,17 @@ a.seg__btn {
   color: #fff;
 }
 
+.houses__side {
+  display: grid;
+  gap: var(--s-6);
+  align-content: start;
+  min-width: 0;
+}
+
 .gram {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  align-self: start;
-  position: sticky;
-  top: calc(var(--bar) + var(--s-6));
 }
 
 .gram--feed {
@@ -8292,11 +8303,77 @@ a.seg__btn {
   color: var(--text-3);
 }
 
+.kit {
+  position: sticky;
+  top: var(--kit-top, calc(var(--bar) + var(--s-6)));
+}
+
+.kit__in {
+  padding: var(--s-4) var(--s-5) var(--s-4);
+}
+
+.kit__say {
+  margin: 0;
+  font-family: var(--f-read);
+  font-size: var(--t-lg);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.kit__head {
+  margin: var(--s-4) 0 var(--s-1);
+  font-family: var(--f-ui);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--red-hi);
+}
+
+.kit__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kit__list li + li {
+  border-top: 1px solid var(--line);
+}
+.kit__list a {
+  position: relative;
+  display: block;
+  padding: 7px 24px 8px 0;
+  line-height: 1.35;
+  text-decoration: none;
+  color: var(--text);
+}
+.kit__list a::after {
+  content: "↗";
+  position: absolute;
+  right: 2px;
+  top: 7px;
+  font-size: 14px;
+  color: var(--text-3);
+  transition: transform var(--t-fast) var(--ease);
+}
+.kit__list a:hover b, .kit__list a:hover::after {
+  color: var(--red-hi);
+}
+.kit__list a:hover::after {
+  transform: translate(2px, -2px);
+}
+.kit__list b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+.kit__list span {
+  font-size: 13px;
+  color: var(--text-3);
+}
+
 @media (max-width: 980px) {
   .houses {
     grid-template-columns: minmax(0, 1fr);
   }
-  .gram {
+  .kit {
     position: static;
   }
   .gram--feed {

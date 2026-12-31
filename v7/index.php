@@ -91,13 +91,13 @@ $pick = ctx_film_spotlight($today['raw'], $now);
 
 /**
  * A section's title, on a dark strip with a scene of its own ("Section titles"
- * in v7.scss). $kind is glow, spot, spot-left, mix or flash; $link [text, href].
+ * in v7.scss). $kind is glow, spot, spot-left, mix, set or flash; $link [text, href].
  */
 $reel = function ($title, $kind, $link = null) use (&$e) { ?>
-          <div class="reel reel--<?php echo str_replace('spot-left', 'spot reel--left', $kind); ?>">
+          <div class="reel reel--<?php echo str_replace(['spot-left', 'set'], ['spot reel--left', 'mix reel--set'], $kind); ?>">
             <?php if ($kind === 'glow'): ?>
             <span class="reel__light" aria-hidden="true"></span><canvas class="reel__dust" data-dust aria-hidden="true"></canvas>
-            <?php elseif ($kind === 'mix'): ?>
+            <?php elseif ($kind === 'mix' || $kind === 'set'): ?>
             <span class="reel__mix" aria-hidden="true"><i></i></span><canvas class="reel__dust" data-dust aria-hidden="true"></canvas>
             <?php elseif ($kind === 'flash'): ?>
             <span class="reel__flash" aria-hidden="true"></span><span class="reel__flash reel__flash--b" aria-hidden="true"></span>
@@ -145,7 +145,7 @@ require __DIR__ . '/_chrome.php';
         <?php $updated = ctx_last_updated(); ?>
         <p class="hero__date"><?php echo $updated ? 'Last updated ' . date('l, F j', $updated) : date('l, F j', $now); ?></p>
         <h1 class="hero__mark">Cinema<span class="c">,</span> <span class="hero__tx">Texas</span></h1>
-        <p class="hero__line">What&rsquo;s playing around Austin, tonight and for the next four weeks.</p>
+        <p class="hero__line">The home base for film culture in Austin: what&rsquo;s playing, who&rsquo;s showing it, and where to go to make your own.</p>
 
         <div class="finder" id="finder" role="search">
           <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
@@ -510,7 +510,9 @@ require __DIR__ . '/_chrome.php';
         </article>
         <?php endforeach; ?>
         </div>
-        <?php require __DIR__ . '/_gram.php'; ?>
+        <div class="houses__side">
+        <?php require __DIR__ . '/_gram.php'; require __DIR__ . '/_resources.php'; ?>
+        </div>
       </section>
       <?php endif; ?>
     </div>

@@ -1150,6 +1150,19 @@
     go(0);
   }
 
+  // Resources stays in view as the theatres go by. Taller than the window, it
+  // has to stop with its end showing, not its top, or the last links are lost.
+  function initKit() {
+    var kit = $('#resources');
+    if (!kit || !window.ResizeObserver) return;
+    var set = function () {
+      var bar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar')) || 54;
+      kit.style.setProperty('--kit-top', Math.min(bar + 24, window.innerHeight - kit.offsetHeight - 24) + 'px');
+    };
+    new ResizeObserver(set).observe(kit);
+    window.addEventListener('resize', set);
+  }
+
   // ══ The theatre map ══════════════════════════════════════════════════════
   // MapLibre and OpenFreeMap's street data (no key, no account), fetched the
   // first time the popup opens and drawn in the site's own colours. The list
@@ -2992,7 +3005,7 @@
   }
 
   function boot() {
-    initWelcome(); initTheme(); initThemeSwitcher(); initStackMenu(); initForecastCard(); initRail(); initList(); initFinder(); initProjector(); initReels(); initMap(); initGram();
+    initWelcome(); initTheme(); initThemeSwitcher(); initStackMenu(); initForecastCard(); initRail(); initList(); initFinder(); initProjector(); initReels(); initMap(); initGram(); initKit();
     initOverlays(); initComposer(); initNotes(); initJoin();
     initCopyLink(); initDirectory(); initTheatre(); initScreening();
     initHovercard(); initImageCycle(); initCustomSelect();

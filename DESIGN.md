@@ -147,7 +147,7 @@ Settled across sessions. Do not relitigate without a reason.
   dark in both themes (`.reel` in `v7.scss`): Screenings is dust floating in a
   warm glow, the two Spotlights are cut-out letters with a lamp passing behind them, Community is light
   from several places drifting together (`.reel--mix`; a silhouetted audience was tried first and dropped,
-  too literal). All in Hanken at its
+  too literal), Resources is the same in a film set's colours, tungsten and daylight. All in Hanken at its
   heaviest, cut with a halftone dot mesh (`halftone()`), all slow. A script face and a 3-2-1
   countdown were tried the same day and dropped: too much.
 - **The List reads two ways** (2026-12-30), on its own page and the front page: **by time**, a day at a time, or
@@ -160,7 +160,11 @@ Settled across sessions. Do not relitigate without a reason.
   The choice is remembered, and `?by=film` links to it.
 - **A theatre's photo is a banner behind its name**, 210px (190 on phones), not a picture above it: the big
   photos pushed the films out of sight. It sits right and fades under the words so the sign stays visible.
-- **On Instagram** stays in view beside the theatres, which keep to the left column (`v7/_gram.php`,
+- **Cinema, Texas is the home base for film culture in Austin** (2026-12-30), not only a list of screenings, and
+  the line under the name says so. **Resources** (`v7/_resources.php`) is where that includes making films: who
+  teaches, rents, funds and permits, a few words each, no prices since they'd go stale. It stays in view beside
+  the theatres, under On Instagram.
+- **On Instagram** heads the column beside the theatres, which keep to the left (`v7/_gram.php`,
   accounts in `v7/_accounts.php`, posts in `list/ig_accounts.php`, fetched by the cache warmer). It's laid
   out like the app's own feed, in our colours: story circles, then posts that roll up by themselves every
   7 seconds, the ring round the current story keeping time. It holds for hover, focus and reduced motion, and
