@@ -5097,7 +5097,7 @@ a.seg__btn { text-decoration: none; }
 
 // ── In the News ────────────────────────────────────────────────────────────
 .news { grid-column: 1 / -1; min-width: 0; scroll-margin-top: calc(var(--bar) + var(--s-6)); }
-.news__in { padding: clamp(20px, 2vw, 28px) clamp(20px, 4%, 56px) clamp(24px, 2.6vw, 36px); .kit__head { margin: var(--s-5) 0 var(--s-3); &:first-child { margin-top: 0; } } }
+.news__in { padding: clamp(20px, 2vw, 28px) 20px 20px; .kit__head { margin: var(--s-5) 0 var(--s-3); &:first-child { margin-top: 0; } } }
 .news__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); margin: 0; padding: 0; list-style: none; li { display: grid; min-width: 0; } }
 
 // All picture: the site's logo in the top corner, the headline and who wrote it over
@@ -5130,7 +5130,6 @@ a.seg__btn { text-decoration: none; }
   .clip::before { transition: background-color var(--t-mid) var(--ease); }
   .clip:hover::before, .clip:focus-visible::before { background-color: rgba(12, 10, 8, 0.4); }
 }
-@media (max-width: 1000px) { .news__in { padding-inline: 20px; } }
 @media (max-width: 1100px) { .clip { aspect-ratio: 5 / 4; } }
 @media (min-width: 761px) and (max-width: 900px) { .clip { aspect-ratio: 1; } }
 @media (max-width: 760px) {   // one large, two slim, and nothing to swipe for

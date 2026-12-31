@@ -137,7 +137,8 @@ Settled across sessions. Do not relitigate without a reason.
 - **In the News is Austin and Texas only** (`list/feeds.php`, `v7/_news.php`): three stories from Austin, three from
   around Texas. National film coverage is dropped even when a Texas site runs it; Hyperreal always gets a place.
   Each is one picture with the site's own logo top left (`img/news/`), the headline and writer over the foot, and
-  two lines of summary on hover. No picture, no story. The row is narrower than its card on purpose. On phones it's
+  two lines of summary on hover. No picture, no story. It fills its card, since the page's own
+  margins already hold it in. On phones it's
   one large and two slim, stacked: swiping hid two of every three.
 - **The name is Cinema Texas** (2026-12-30), never "TX". The hero alone keeps its red comma: "Cinema, Texas". The
   web address, email and Instagram handle are unchanged.

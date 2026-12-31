@@ -1,0 +1,114 @@
+<!doctype html>
+<!-- Try fonts for the reading text: side by side, or on the real site. A working page:
+     unlinked, noindexed, and it only restyles the copy of the site in its own frame. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Reading text — Cinema Texas</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" id="faces">
+<style>
+  :root { --bg: #0e0e10; --card: #161619; --line: #2c2c31; --text: #e9e7e3; --dim: #9b9791; --lit: #c6c2bb; --red: #ce565b; --head: 'Hanken Grotesk', system-ui, sans-serif; }
+  :root[data-paper] { --bg: #f4f1eb; --card: #fbf9f5; --line: #ddd7cb; --text: #1a1813; --dim: #55514a; --lit: #3d3932; --red: #922e32; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 15px/1.4 var(--head); }
+  main { flex: 1; min-height: 0; overflow: auto; padding: 28px clamp(16px, 4vw, 56px) 40px; }
+  h1 { margin: 0 0 4px; font-size: 26px; font-weight: 600; letter-spacing: -.02em; }
+  .lede { margin: 0 0 24px; color: var(--lit); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 18px; }
+  .opt { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--card); }
+  .opt > header { padding: 16px 20px 14px; border-bottom: 1px solid var(--line); }
+  .opt h2 { margin: 0; font-size: 18px; font-weight: 600; }
+  .opt header p { margin: 2px 0 0; font-size: 14px; color: var(--lit); }
+  .say { padding: 18px 20px; font-family: var(--f); color: var(--c); }
+  .say p { margin: 0 0 16px; font-size: calc(17px * var(--k)); line-height: 1.5; }
+  .say p.sm { font-size: calc(15px * var(--k)); }
+  .say b { display: block; margin-bottom: 5px; font: 600 18px/1.25 var(--head); color: var(--text); }
+  .film { margin: 0 20px 20px; padding: 16px; border-radius: 10px; background: linear-gradient(#2c4a7c, #1c2b4a); color: #fff; }
+  .film b { font: 700 19px/1.2 var(--head); }
+  .film p { margin: 6px 0 0; font: calc(15px * var(--k)) / 1.5 var(--f); color: rgba(255, 255, 255, .84); }
+  .opt > button { margin: auto 20px 20px; }
+  button { min-height: 44px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 8px; background: none; color: inherit; font: 500 15px/1.2 var(--head); cursor: pointer; }
+  button:hover { border-color: var(--red); }
+  button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+  button[aria-pressed="true"] { background: #922e32; border-color: #922e32; color: #fff; }
+  iframe { flex: 1; width: 100%; min-height: 0; border: 0; }
+  .bar { display: flex; gap: 6px; padding: 8px 12px; overflow-x: auto; border-top: 1px solid var(--line); background: var(--card); }
+  .bar button { flex: none; }
+  .bar .end { margin-left: auto; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main id="side">
+  <h1>Reading text, side by side</h1>
+  <p class="lede">The same words from the site in each. All but the first also stand out from the background a little more than today.</p>
+  <div class="grid" id="grid"></div>
+</main>
+<iframe id="site" title="The site, in the chosen font" hidden></iframe>
+<div class="bar" id="bar"></div>
+<script>
+// k: size against today's, so they all look about as big as each other.
+var FONTS = [
+  { n: 'Newsreader', q: 'Newsreader:opsz,wght@6..72,400..500', k: 1, now: 1, t: 'Now', say: 'Newsreader, the serif you have today.' },
+  { n: 'Hanken Grotesk', q: 'Hanken+Grotesk:wght@400..700', k: .97, t: 'Hanken Grotesk', say: 'The font everything else already uses. One voice.' },
+  { n: 'Atkinson Hyperlegible Next', q: 'Atkinson+Hyperlegible+Next:wght@400..600', k: .97, t: 'Atkinson Hyperlegible', say: 'Drawn for the Braille Institute, for low vision readers.' },
+  { n: 'Source Sans 3', q: 'Source+Sans+3:wght@400..600', k: 1.04, t: 'Source Sans', say: 'Soft and bookish. The nearest a sans gets to the serif.' },
+  { n: 'Figtree', q: 'Figtree:wght@400..600', k: .97, t: 'Figtree', say: 'Rounder and friendlier.' },
+  { n: 'IBM Plex Sans', q: 'IBM+Plex+Sans:wght@400..600', k: .97, t: 'IBM Plex Sans', say: 'More character. A little technical.' }
+];
+var sheet = 'https://fonts.googleapis.com/css2?' + FONTS.map(function (f) { return 'family=' + f.q; }).join('&') + '&display=swap';
+document.getElementById('faces').href = sheet;
+var grid = document.getElementById('grid'), bar = document.getElementById('bar'), site = document.getElementById('site'), side = document.getElementById('side'), at = -1, paper = false;
+
+FONTS.forEach(function (f, i) {
+  var a = document.createElement('article');
+  a.className = 'opt';
+  a.style.setProperty('--f', '"' + f.n + '", sans-serif'); a.style.setProperty('--k', f.k); a.style.setProperty('--c', f.now ? 'var(--dim)' : 'var(--lit)');
+  a.innerHTML = '<header><h2>' + f.t + '</h2><p>' + f.say + '</p></header>' +
+    '<div class="say"><p>Everything on at the theatres we follow, straight from their own calendars. Pick a theatre to narrow it down, or a poster to go to its page.</p>' +
+    '<p class="sm" style="margin:0"><b>Courtney Thomas</b>Courtney holds a B.A. in Library and Information Science from the University of Texas at Austin, and is passionate about showcasing and preserving art.</p></div>' +
+    '<div class="film"><b>ALL OF A SUDDEN</b><p>Director of a care facility for the elderly, Marie-Lou strives to introduce an innovative care philosophy.</p></div>' +
+    '<button type="button">See it on the site</button>';
+  a.lastChild.onclick = function () { show(i); };
+  grid.append(a);
+});
+function button(t, fn, cls) { var b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = cls || ''; b.onclick = fn; bar.append(b); return b; }
+var tabs = [button('Side by side', function () { show(-1); })].concat(FONTS.map(function (f, i) { return button(f.t, function () { show(i); }); }));
+var light = button('Light', function () { paper = !paper; light.textContent = paper ? 'Dark' : 'Light'; document.documentElement.toggleAttribute('data-paper', paper); restyle(); }, 'end');
+
+function show(i) {
+  at = i; side.hidden = i >= 0; site.hidden = i < 0;
+  tabs.forEach(function (b, n) { b.setAttribute('aria-pressed', n === i + 1); });
+  if (i >= 0 && !site.src) site.src = '/'; else restyle();
+}
+function restyle() {
+  var d = site.contentDocument, f = FONTS[at];
+  if (!f || !d || !d.head || !site.src) return;
+  d.documentElement.setAttribute('data-theme', paper ? 'light' : 'dark');
+  var l = d.getElementById('tt-faces'), s = d.getElementById('tt-css');
+  if (!l) { l = d.createElement('link'); l.id = 'tt-faces'; l.rel = 'stylesheet'; l.href = sheet; d.head.append(l); }
+  if (!s) { s = d.createElement('style'); s.id = 'tt-css'; d.head.append(s); }
+  if (!d.tt) {     // everything set in the reading font, and its size today
+    d.tt = [];
+    d.body.querySelectorAll('*').forEach(function (e) {
+      var c = d.defaultView.getComputedStyle(e);
+      if (/^"?Newsreader/.test(c.fontFamily) && [].some.call(e.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); })) d.tt.push([e, parseFloat(c.fontSize)]);
+    });
+  }
+  var dim = d.defaultView.getComputedStyle(d.documentElement).getPropertyValue('--text-2').trim();
+  s.textContent = f.now ? '' : ':root{--f-read:"' + f.n + '",sans-serif !important}.tt-lit{color:' + (paper ? '#3d3932' : '#c6c2bb') + ' !important}';
+  var probe = d.createElement('i'); probe.style.color = dim; d.body.append(probe); var grey = d.defaultView.getComputedStyle(probe).color; probe.remove();
+  d.tt.forEach(function (t) {
+    t[0].classList.remove('tt-lit');
+    t[0].style.fontSize = f.now ? '' : t[1] * f.k + 'px';
+    if (d.defaultView.getComputedStyle(t[0]).color === grey) t[0].classList.add('tt-lit');
+  });
+}
+site.onload = restyle;
+show(-1);
+</script>
+</body>
+</html>
