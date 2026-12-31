@@ -146,7 +146,8 @@ Settled across sessions. Do not relitigate without a reason.
 - **Each section title has a scene of its own** (2026-12-30), on a strip that's
   dark in both themes (`.reel` in `v7.scss`): Screenings is dust in the projector's
   beam, the two Spotlights are cut-out letters with a lamp passing behind them, Community is an audience
-  watching it (`v7/_crowd.php`). All in Hanken, all slow. A script face and a 3-2-1
+  watching it (`v7/_crowd.php`). All in Hanken at its
+  heaviest, cut with a halftone dot mesh (`halftone()`), all slow. A script face and a 3-2-1
   countdown were tried the same day and dropped: too much.
 - **Director Spotlight holds the Journal's place on the front page**, for now
   (2026-12-30). The Journal card is parked in `v7/index.php`, not removed; who
