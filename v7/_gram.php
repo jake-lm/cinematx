@@ -2,7 +2,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 //  "On Instagram", beside the theatres: a feed that scrolls itself (initGram()
 //  in v7.js) under a row of story circles, one per account. Everyone's latest
-//  post comes first, newest at the top, then everyone's second, then third.
+//  post comes first, ours and then the newest, then everyone's second, then third.
 //  With no posts to show, it's a plain list of the accounts instead.
 //  Needs $reel, $theatres and $now.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -31,11 +31,13 @@ $gram_face = fn($h) => ($p = $gram_shown[$h]['pic'] ?? null)
     ? '<img src="' . ctx_e($p) . '" alt="" referrerpolicy="no-referrer" />' : ctx_e(mb_substr($gram_all[$h][0], 0, 1));
 
 uasort($gram_shown, fn($a, $b) => $b['posts'][0]['at'] <=> $a['posts'][0]['at']);
+$gram_us = array_key_first($gram_all);        // ours leads, however old its latest is
+if (isset($gram_shown[$gram_us])) $gram_shown = [$gram_us => $gram_shown[$gram_us]] + $gram_shown;
 $gram_feed = [];
 for ($i = 0; $i < 3; $i++) {
     $round = [];
     foreach ($gram_shown as $h => $a) if (isset($a['posts'][$i])) $round[] = $a['posts'][$i] + ['h' => $h];
-    usort($round, fn($a, $b) => $b['at'] <=> $a['at']);
+    usort($round, fn($a, $b) => [!$i && $b['h'] === $gram_us, $b['at']] <=> [!$i && $a['h'] === $gram_us, $a['at']]);
     $gram_feed = array_merge($gram_feed, $round);
 }
 ?>
