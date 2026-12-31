@@ -92,5 +92,10 @@ if ($posterless) {
     fwrite(STDERR, date('c') . ' warm: WARNING — no poster for: ' . implode('; ', array_unique($posterless)) . "\n");
 }
 
+// Posts for the front page's Instagram box. Its own TTL, so most runs skip it.
+require_once $root . '/list/ig_accounts.php';
+$gram = ig_accounts_warm(array_keys(require $root . '/v7/_accounts.php'));
+printf("           %-24s %d\n", 'Instagram accounts', count($gram['accounts'] ?? []));
+
 flock($lock, LOCK_UN);
 fclose($lock);

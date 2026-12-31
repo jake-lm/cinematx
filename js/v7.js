@@ -961,6 +961,45 @@
     if (location.hash === '#join') show('account');
   }
 
+  // ══ On Instagram ═════════════════════════════════════════════════════════
+  // One account at a time. The bar filling is the clock: it's a CSS animation,
+  // so pausing it (hover, focus, off screen, tab hidden) pauses the turn.
+
+  function initGram() {
+    var box = $('#gram'), stage = $('#gram-stage');
+    if (!box || !stage) return;
+    var all = $$('.gram__one', stage), bar = $('.gram__bar i', box), n = $('#gram-n'), at = 0;
+    if (all.length < 2) return;
+
+    function mark() {
+      var h = all[at].getAttribute('data-handle');
+      $$('.gram__all a', box).forEach(function (a) { a.classList.toggle('is-on', a.getAttribute('data-handle') === h); });
+    }
+    function go(to) {
+      all[at].classList.remove('is-on');
+      at = (to + all.length) % all.length;
+      all[at].classList.add('is-on');
+      // The next one's pictures, so it never turns to an empty frame.
+      $$('img', all[(at + 1) % all.length]).forEach(function (i) { i.loading = 'eager'; });
+      n.textContent = at + 1;
+      bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = '';
+      mark();
+    }
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-gram]');
+      if (b) go(at + +b.getAttribute('data-gram'));
+    });
+    bar.addEventListener('animationend', function () {
+      // Reduced motion ends every animation at once; there it only turns by hand.
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) go(at + 1);
+    });
+    if (window.IntersectionObserver) {
+      new IntersectionObserver(function (es) { box.classList.toggle('is-away', !es[0].isIntersecting); }, { threshold: 0.3 }).observe(stage);
+    }
+    document.addEventListener('visibilitychange', function () { box.classList.toggle('is-hidden', document.hidden); });
+    mark();
+  }
+
   // ══ The theatre map ══════════════════════════════════════════════════════
   // MapLibre and OpenFreeMap's street data (no key, no account), fetched the
   // first time the popup opens and drawn in the site's own colours. The list
@@ -2803,7 +2842,7 @@
   }
 
   function boot() {
-    initWelcome(); initTheme(); initThemeSwitcher(); initStackMenu(); initForecastCard(); initRail(); initList(); initFinder(); initProjector(); initReels(); initMap();
+    initWelcome(); initTheme(); initThemeSwitcher(); initStackMenu(); initForecastCard(); initRail(); initList(); initFinder(); initProjector(); initReels(); initMap(); initGram();
     initOverlays(); initComposer(); initNotes(); initJoin();
     initCopyLink(); initDirectory(); initTheatre(); initScreening();
     initHovercard(); initImageCycle(); initCustomSelect();

@@ -4750,11 +4750,6 @@ a.seg__btn { text-decoration: none; }
 
 // Community: the name is on the screen, and the room is watching it. The light
 // on them shifts the way it does when a film cuts.
-.reel--crowd {
-  --reel-h: 128px;
-  align-items: flex-start; padding-top: 22px;
-  .reel__title { font-size: clamp(36px, 3.1vw, 48px); }
-}
 .reel__screen {
   position: absolute; z-index: -1; inset: 0;
   background: linear-gradient(#5e4b33, #35291c 75%);
@@ -4762,7 +4757,9 @@ a.seg__btn { text-decoration: none; }
   &::before { background: linear-gradient(#36536b, #22384a 70%); animation: screen-a 27s linear infinite; }
   &::after  { background: linear-gradient(#7a3536, #4a2223 70%); animation: screen-b 27s linear infinite; }
 }
-.crowd { position: absolute; left: 0; bottom: 0; display: block; width: auto; height: 68px; }
+.crowd {   // seated from just past the title, so the letters stay on clear screen
+  position: absolute; left: clamp(220px, 20vw, 280px); bottom: 0; display: block; width: auto; height: 60px;
+}
 .crowd__back  { fill: #221c17; }
 .crowd__front { fill: #0D0B0A; }
 .crowd__lean { transform-origin: 0 110px; animation: crowd-lean 16s ease-in-out infinite; }
@@ -4771,12 +4768,21 @@ a.seg__btn { text-decoration: none; }
 @keyframes screen-b { 0%, 52% { opacity: 0; } 58%, 70% { opacity: 0.9; } 76%, 100% { opacity: 0; } }
 @keyframes crowd-lean { 0%, 52%, 100% { transform: none; } 60%, 84% { transform: rotate(var(--lean)); } 92% { transform: none; } }
 
+// On Instagram: flashbulbs, going off now and then.
+.reel--flash { --reel-pad: var(--s-5); }
+.reel__flash {
+  position: absolute; z-index: -1; inset: 0; opacity: 0;
+  background: radial-gradient(circle at 82% 60%, rgba(226, 236, 255, 0.75), rgba(150, 178, 230, 0.22) 22%, transparent 58%);
+  animation: reel-flash 11s linear infinite;
+}
+.reel__flash--b { background: radial-gradient(circle at 60% 20%, rgba(255, 240, 214, 0.6), rgba(230, 180, 120, 0.18) 20%, transparent 50%); animation-duration: 17s; animation-delay: -6s; }
+@keyframes reel-flash { 0%, 60% { opacity: 0; } 61.5% { opacity: 0.8; } 63% { opacity: 0.55; } 78%, 100% { opacity: 0; } }
+
 .spot__more { display: inline-block; margin-top: var(--s-4); font-size: 14px; color: var(--text-3); text-decoration: none; &:hover { color: var(--red-hi); } }
 .spot__more--in { margin: 0; font-family: var(--f-ui); }
 
 @media (max-width: 560px) {
   .reel { --reel-h: 72px; --reel-pad: 20px; }
-  .reel--crowd { --reel-h: 116px; padding-top: 18px; .crowd { height: 60px; } }
 }
 @media (prefers-reduced-motion: reduce) {
   .reel, .reel * { &, &::before, &::after { animation: none !important; } }
@@ -4802,6 +4808,52 @@ a.seg__btn { text-decoration: none; }
   }
   a { color: rgba(255, 255, 255, 0.78); text-decoration: none; &:hover { color: #fff; } }
 }
+
+// The title and the first theatre keep to the Screenings column; the Instagram
+// box has the other one, and both end level.
+.houses__top { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(330px, 1fr); gap: var(--s-6); min-width: 0; }
+.houses__first { display: grid; grid-template-rows: auto 1fr; gap: var(--s-6); min-width: 0; }
+.house--lead { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(220px, 1fr) auto; min-height: 0; &.house--bare { grid-template-rows: auto; } }
+
+.gram { display: flex; flex-direction: column; min-width: 0; }
+.gram__stage { display: grid; padding: var(--s-5) var(--s-5) 0; }
+.gram__one { grid-area: 1 / 1; min-width: 0; opacity: 0; visibility: hidden; transition: opacity 0.5s var(--ease), visibility 0s linear 0.5s; &.is-on { opacity: 1; visibility: visible; transition-delay: 0s; } }
+.gram__who { display: flex; align-items: center; gap: var(--s-3); color: var(--text); text-decoration: none; &:hover .gram__name { color: var(--red-hi); } }
+.gram__pic {
+  flex: none; display: grid; place-items: center; width: 40px; height: 40px; overflow: hidden; border-radius: 50%;
+  background: var(--red); color: #fff; font-size: 17px; font-weight: 700;
+  img { width: 100%; height: 100%; object-fit: cover; }
+}
+.gram__id { min-width: 0; }
+.gram__name { display: block; font-size: 15px; font-weight: 600; line-height: 1.3; }
+.gram__at { display: block; font-size: 13px; line-height: 1.35; color: var(--text-3); }
+.gram__posts {
+  display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; gap: var(--s-2); aspect-ratio: 3 / 2.02; margin-top: var(--s-4);
+  a { display: block; min-width: 0; min-height: 0; overflow: hidden; border-radius: 4px; background: var(--surface-3); &:first-child { grid-row: 1 / -1; } &:hover img { filter: brightness(1.12); } }
+  img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  &[data-n="1"] a { grid-column: 1 / -1; }
+  &[data-n="2"] { grid-template-columns: 1fr 1fr; a { grid-row: 1 / -1; } }
+}
+.gram__text {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; min-height: 4.5em; margin: var(--s-3) 0 0;
+  font-family: var(--f-read); font-size: var(--t-md); line-height: 1.5; color: var(--text-2);
+  b { font-family: var(--f-ui); font-size: 13px; font-weight: 600; color: var(--red-hi); }
+}
+.gram__nav { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-5) var(--s-5); }
+.gram__bar { flex: 1; height: 2px; overflow: hidden; border-radius: 1px; background: var(--line-2); i { display: block; height: 100%; background: var(--red-hi); transform-origin: 0 50%; animation: gram-fill 7s linear forwards; } }
+.gram__count { font-size: 13px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.gram:hover, .gram:focus-within, .gram.is-away, .gram.is-hidden { .gram__bar i { animation-play-state: paused; } }
+@keyframes gram-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+.gram__all {
+  display: grid; grid-template-columns: 1fr 1fr; align-content: space-evenly; gap: var(--s-1) var(--s-4); flex: 1;
+  margin: 0; padding: var(--s-4) var(--s-5); list-style: none; border-top: 1px solid var(--line);
+  li { min-width: 0; }
+  a { display: block; padding: var(--s-1) 0; color: var(--text); text-decoration: none; }
+  .gram__name { font-size: 14px; }
+  a:hover .gram__name, a.is-on .gram__name { color: var(--red-hi); }
+}
+@media (max-width: 980px) { .houses__top { grid-template-columns: minmax(0, 1fr); } }
 
 .house__in { display: flex; flex-direction: column; min-width: 0; padding: clamp(20px, 2.4vw, 40px); }
 .house__name {
@@ -4856,7 +4908,8 @@ a.seg__btn { text-decoration: none; }
 }
 
 @media (max-width: 560px) {
-  .houses { margin-top: var(--s-4); gap: var(--s-4); }
+  .houses { margin-top: var(--s-4); }
+  .houses, .houses__top, .houses__first { gap: var(--s-4); }
   .house__photo { aspect-ratio: 16 / 10; }
   // Swiped sideways, running off the panel's edge so it's plain there's more.
   .house__films:not(.house__films--few) {

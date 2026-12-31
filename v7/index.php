@@ -99,6 +99,8 @@ $reel = function ($title, $kind, $link = null) use (&$e) { ?>
             <span class="reel__light" aria-hidden="true"></span><canvas class="reel__dust" data-dust aria-hidden="true"></canvas><span class="reel__grain" aria-hidden="true"></span>
             <?php elseif ($kind === 'crowd'): ?>
             <span class="reel__screen" aria-hidden="true"></span><?php echo require __DIR__ . '/_crowd.php'; ?>
+            <?php elseif ($kind === 'flash'): ?>
+            <span class="reel__flash" aria-hidden="true"></span><span class="reel__flash reel__flash--b" aria-hidden="true"></span>
             <?php endif; ?>
             <h2 class="reel__title"><?php echo $e($title); ?></h2>
             <?php if ($link): ?><a class="reel__more" href="<?php echo $e($link[1]); ?>"><?php echo $e($link[0]); ?> &rarr;</a><?php endif; ?>
@@ -454,16 +456,19 @@ require __DIR__ . '/_chrome.php';
       <?php if ($theatres): ?>
       <!-- ── COMMUNITY: the theatres — words and photos live in v7/_theatres.php ─── -->
       <section class="houses" id="community">
+        <div class="houses__top">
+        <div class="houses__first">
         <header class="card">
           <?php $reel('Community', 'crowd'); ?>
           <p class="houses__say">The theatres and film clubs we follow, and what each one has coming up next.</p>
         </header>
 
         <?php foreach ($theatres as $name => $t):
+          $lead  = $name === array_key_first($theatres);   // shares its row with the Instagram box
           $pic   = !empty($t['photo']) && ($t['photo']['ok'] || CTX_DEBUG) ? $t['photo'] : null;
           $films = $t['next']['films'];
           $few   = count($films) < 3;      // room to say something about each ?>
-        <article class="card house<?php echo $pic ? '' : ' house--bare'; ?>">
+        <article class="card house<?php echo ($pic ? '' : ' house--bare') . ($lead ? ' house--lead' : ''); ?>">
           <?php if ($pic): ?>
           <figure class="house__photo">
             <img src="<?php echo $e($pic['src']); ?>" alt="<?php echo $e($name); ?>" loading="lazy" style="object-position:<?php echo $e($pic['at']); ?>" />
@@ -501,7 +506,11 @@ require __DIR__ . '/_chrome.php';
             <?php endif; ?>
           </div>
         </article>
-        <?php endforeach; ?>
+        <?php if ($lead): ?>
+        </div>
+        <?php require __DIR__ . '/_gram.php'; ?>
+        </div>
+        <?php endif; endforeach; ?>
       </section>
       <?php endif; ?>
     </div>
