@@ -5103,6 +5103,7 @@ a.seg__btn { text-decoration: none; }
 // Who's behind it: bios under the headline, the board under the words beside it.
 .people, .board { align-self: start; min-width: 0; margin-top: clamp(24px, 4vw, 64px); }
 .people { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5) var(--s-6); }
+.person:only-of-type { grid-column: 1 / -1; }   // one of them gets the whole width
 .people__title { grid-column: 1 / -1; margin: 0; font-family: var(--f-name); font-size: clamp(24px, 2.2vw, 34px); font-weight: 500; line-height: 1.1; letter-spacing: -0.025em; }
 .person__role { margin: 0 0 var(--s-1); font-family: var(--f-ui); font-size: 13px; font-weight: 500; line-height: 1.4; color: var(--red-hi); }
 .person__head { display: flex; align-items: center; gap: var(--s-4); min-height: 64px; margin-bottom: var(--s-3); }   // one height, so the bios line up with or without a photo

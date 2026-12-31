@@ -10110,6 +10110,10 @@ a.seg__btn {
   gap: var(--s-5) var(--s-6);
 }
 
+.person:only-of-type {
+  grid-column: 1/-1;
+}
+
 .people__title {
   grid-column: 1/-1;
   margin: 0;
