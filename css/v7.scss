@@ -18,8 +18,8 @@
 
 @use "sass:math";
 @import url("https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..900&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&family=Anton&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Grand+Hotel&text=Instagram&display=swap");   // nine letters, for On Instagram's title
-@import url("https://fonts.googleapis.com/css2?family=Permanent+Marker&text=Director&display=swap");   // and Director Spotlight's
+// The section titles' lettering ("Section titles"), only the letters they use.
+@import url("https://fonts.googleapis.com/css2?family=Grand+Hotel&family=Limelight&family=Permanent+Marker&family=Saira+Stencil+One&family=UnifrakturMaguntia&family=Yesteryear&text=InstagramDirectorScreeningsIntheNewsCommunityFeaturedMemberResources&display=swap");
 
 :root {
   // ── Paper (default) ──────────────────────────────────────────────────────
@@ -4928,11 +4928,10 @@ a.seg__btn { text-decoration: none; }
 .star__links { display: flex; gap: var(--s-4); margin: var(--s-4) 0 0; font-size: 14px; a { color: var(--text-3); &:hover { color: var(--red-hi); } } }
 
 // ── Section titles ─────────────────────────────────────────────────────────
-// Each front-page section opens on a dark strip with its name set large and a
-// scene of its own: dust in a warm glow, a spotlight behind the letters, an
-// audience watching it. Dark in both themes, since light needs dark to show.
-// All of it is slow, stops off screen (initReels()), and holds still for anyone
-// who's asked for less motion; the name itself is always there to read.
+// Each front-page section opens on an object from the movies, or from Austin, with
+// its name on it (v7/_reel.php). The same in both themes, being things rather than
+// parts of the page. What moves is slow, stops off screen (initReels()), and holds
+// still for anyone who's asked for less motion; the name itself is always there to read.
 
 // A tile of dots on a 45-degree mesh, $p apart and $h tall, their radius going
 // from $r0 at the top to $r1 at the foot. Opaque everywhere but the dots.
@@ -4951,7 +4950,10 @@ a.seg__btn { text-decoration: none; }
   @return url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='#{$w}' height='#{$h}' viewBox='0 0 #{$w} #{$h}'%3E%3Cpath fill-rule='evenodd' d='#{$d}'/%3E%3C/svg%3E");
 }
 
-@property --x { syntax: '<percentage>'; inherits: true; initial-value: 30%; }
+// A tile of grain: noise in one colour (0 to 1 each), $gain and $cut deciding how much of it shows.
+@function grain($r, $g, $b, $freq, $gain, $cut) {
+  @return url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='#{$freq}' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 #{$r} 0 0 0 0 #{$g} 0 0 0 0 #{$b} 0 0 0 #{$gain} #{$cut}'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
 
 .reel {
   --reel-h: 80px; --reel-pad: clamp(20px, 2.4vw, 40px);
@@ -4961,13 +4963,14 @@ a.seg__btn { text-decoration: none; }
   background: #14120F; color: #F6EFE1;
   border-bottom: 1px solid var(--line);
 }
+.reel > [aria-hidden] { display: contents; }   // the scenery's wrapper, so it takes no room beside the title
 .reel__title {
-  position: relative; margin: 0; padding: 0.1em 0.04em 0.16em 0; white-space: nowrap;   // the mask needs the tails inside the box
-  // Halftone: a mesh of round holes, so whatever is behind the strip shows
-  // through the letters, finer at their tops and heavier toward the feet.
-  mask: halftone(4, 60, 0.5, 1.3) 0 0 / 32px 60px;
+  position: relative; display: flex; align-items: baseline; gap: 0.16em; margin: 0; white-space: nowrap;
   font-family: var(--f-display); font-size: clamp(34px, 2.9vw, 44px); font-weight: 850; line-height: 1; letter-spacing: -0.03em;   // heavy, so the dots sit inside the strokes
 }
+// Halftone: a mesh of round holes, so whatever is behind the strip shows through the
+// letters, finer at their tops and heavier toward the feet. The mask needs the tails inside the box.
+.reel__dots { padding: 0.1em 0.04em 0.16em 0; mask: halftone(4, 60, 0.5, 1.3) 0 0 / 32px 60px; }
 .reel__more {
   position: relative; margin-left: auto; white-space: nowrap;
   @include label(var(--t-3xs), rgba(246, 239, 225, 0.82));
@@ -4976,82 +4979,52 @@ a.seg__btn { text-decoration: none; }
 }
 .reel.is-off, .reel.is-off * { &, &::before, &::after { animation-play-state: paused !important; } }
 
-// Screenings: a warm glow with no lamp in sight, two pools of it drifting slowly
-// through each other, and dust floating in it.
-.reel--glow { --reel-pad: var(--s-4); }
-.reel__light {
-  position: absolute; z-index: -1; inset: 0;
-  &::before, &::after { content: ''; position: absolute; inset: -60% -20%; }
-  &::before { background: radial-gradient(ellipse 34% 46% at 34% 52%, rgba(255, 208, 142, 0.34), rgba(255, 198, 128, 0.12) 55%, transparent); animation: glow-drift 26s ease-in-out infinite alternate; }
-  &::after  { background: radial-gradient(ellipse 30% 42% at 68% 46%, rgba(255, 224, 184, 0.24), rgba(255, 206, 146, 0.09) 55%, transparent); animation: glow-drift 34s ease-in-out -11s infinite alternate-reverse; }
-}
-@keyframes glow-drift { from { transform: translateX(-7%); opacity: 0.75; } 50% { opacity: 1; } to { transform: translateX(8%); opacity: 0.8; } }
-.reel__dust { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; color: rgba(255, 240, 214, 0.9); }
-
-// Featured Member, a spotlight: the letters are cut out of the strip and the lamp is behind
-// it, so its light only ever shows through them, crossing end to end and back at
-// one steady pace. What the light isn't on stays bright enough to read.
-.reel--spot {
-  --tint: #F2A79E; --reel-pad: var(--s-5);
-  .reel__title {
-    font-size: clamp(31px, 8.6cqi, 42px);
-    color: transparent;
-    background:
-      radial-gradient(circle 2.1em at var(--x) 46%, #FFFDF6 0 34%, var(--tint) 62%, transparent 100%),
-      #8C8579;
-    -webkit-background-clip: text; background-clip: text;
-    animation: spot-cross 11s linear infinite alternate;
-  }
-}
-@keyframes spot-cross { from { --x: -14%; } to { --x: 114%; } }   // turns round just past the ends
-
-// Community: light from several places at once, drifting across one another and
-// mixing where they meet, with the same dust as Screenings.
-.reel--mix { --one: 255, 190, 110; --two: 214, 78, 84; --three: 96, 138, 214; }
-.reel--set { --reel-pad: var(--s-5); --one: 255, 176, 92; --two: 120, 186, 214; --three: 70, 150, 150; }   // Resources: lamps on a set, tungsten against daylight
-.reel__mix {
-  position: absolute; z-index: -1; inset: 0;
-  &::before, &::after, i { content: ''; position: absolute; inset: -60% -20%; animation: mix-drift 22s ease-in-out infinite alternate; }
-  &::before { background: radial-gradient(ellipse 26% 44% at 30% 50%, rgba(var(--one), 0.5), transparent); }
-  &::after  { background: radial-gradient(ellipse 24% 44% at 52% 55%, rgba(var(--two), 0.5), transparent); animation-duration: 29s; animation-direction: alternate-reverse; }
-  i         { background: radial-gradient(ellipse 26% 44% at 72% 46%, rgba(var(--three), 0.42), transparent); animation-duration: 37s; animation-delay: -12s; }
-}
-@keyframes mix-drift { from { transform: translateX(-13%); } to { transform: translateX(14%); } }
-
-.reel--press { --reel-pad: var(--s-5); --one: 236, 228, 208; --two: 150, 170, 196; --three: 196, 84, 78; }   // In the News: newsprint and a red pencil
-
-// Titles with a word in lettering of its own (.reel__own). Those strokes are thin enough
-// for the dots to fray their edges, so the letters themselves are a solid outline and
-// the dotted copy sits inside it.
-.reel--marquee, .reel--slate, .reel--flash {
-  .reel__title { display: flex; align-items: baseline; gap: 0.16em; padding: 0; mask: none; }
-  .reel__dots { padding: 0.1em 0.04em 0.16em 0; mask: halftone(4, 60, 0.5, 1.3) 0 0 / 32px 60px; }
-}
-.reel__own, .reel__slip {
+// Titles in lettering of their own (.reel__own). Those strokes are thin enough for the
+// dots to fray their edges, so the letters themselves are a solid outline and the
+// dotted copy sits inside it.
+.reel__own {
   --ink: #fff;
-  position: relative; display: inline-block; color: transparent; -webkit-text-stroke: 1.5px var(--ink); font-style: normal; line-height: 1; letter-spacing: 0;
+  position: relative; display: inline-block; color: transparent; -webkit-text-stroke: 1.5px var(--ink); line-height: 1; letter-spacing: 0;
   &::before { content: attr(data-word) / ''; position: absolute; inset: 0; padding: inherit; color: var(--ink); -webkit-text-stroke: 0; mask: halftone(3, 90, 0.45, 0.85) 0 0 / 24px 90px; }
 }
 
-// Film Spotlight: the marquee out front. A lit sign with the letters hung on its rails,
-// one of them slipping, and bulbs along the top and foot taking turns.
-.reel--marquee {
-  --reel-pad: var(--s-5); --edge: 13px; border-color: #4A1014;
-  background:
-    linear-gradient(rgba(60, 30, 10, 0.3), rgba(60, 30, 10, 0.3)) 0 calc(50% - 21px) / 100% 1px no-repeat, linear-gradient(rgba(60, 30, 10, 0.3), rgba(60, 30, 10, 0.3)) 0 calc(50% + 21px) / 100% 1px no-repeat,
-    radial-gradient(ellipse 62% 120% at 42% 50%, #FFF8E2, #F6E4B4 60%, #DDBD7C);
-  .reel__title { gap: 0.26em; font-family: 'Anton', Impact, sans-serif; font-size: clamp(33px, 2.55vw, 38px); font-weight: 400; text-transform: uppercase; }
-  .reel__own, .reel__slip { --ink: #1D1713; letter-spacing: 0.045em; }
-  .reel__title > .reel__own { --ink: #A8242A; }
-  .reel__slip { transform: rotate(7deg) translateY(2px); transform-origin: 20% 0; }
+// Screenings: a strip of film going by, lettered like an old picture's title card.
+// The film rolling is all that moves.
+.reel--film {
+  --reel-pad: var(--s-4); --edge: 14px; border-color: #0A0806;
+  background: radial-gradient(ellipse 60% 110% at 40% 50%, #4A3822, #2A2015 60%, #17120C);
+  .reel__own { --ink: #FBEFD3; top: -1px; margin: -0.2em 0; padding: 0.2em 0.12em 0.3em 0.02em; font-family: 'Yesteryear', var(--f-display); font-size: 1.12em; font-weight: 400; }
 }
-.reel__bulbs {
-  position: absolute; z-index: -1; inset: 0 0 auto; height: var(--edge); background: linear-gradient(#5E1519, #7E2127); box-shadow: 0 1px 6px rgba(70, 30, 10, 0.45);
-  &::before, &::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 25% 50%, #FFFBEA 0 2px, #FFD27A 3px, rgba(255, 178, 74, 0.42) 4.2px, transparent 7.5px) 0 0 / 30px 100% round; animation: bulbs 1.8s ease-in-out infinite alternate; }
-  &::after { background-image: radial-gradient(circle at 75% 50%, #FFFBEA 0 2px, #FFD27A 3px, rgba(255, 178, 74, 0.42) 4.2px, transparent 7.5px); animation-delay: -1.8s; }
+.reel__holes {
+  position: absolute; z-index: -1; inset: 0 0 auto; height: var(--edge); overflow: hidden; background: #0A0806; box-shadow: 0 1px 0 rgba(255, 214, 150, 0.22);
+  &::before { content: ''; position: absolute; inset: 0 -22px 0 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='14'%3E%3Crect x='6' y='3.5' width='10' height='7' rx='2' fill='%23E9C995' fill-opacity='.72'/%3E%3C/svg%3E") 0 0 / 22px 14px; animation: film-run 4s linear infinite; }
 }
-.reel__bulbs--foot { inset: auto 0 0; box-shadow: 0 -1px 6px rgba(70, 30, 10, 0.45); &::before { animation-delay: -1.8s; } &::after { animation-delay: 0s; } }
-@keyframes bulbs { 0%, 25% { opacity: 1; } 75%, 100% { opacity: 0.34; } }
+.reel__holes--foot { inset: auto 0 0; box-shadow: 0 -1px 0 rgba(255, 214, 150, 0.22); }
+@keyframes film-run { to { transform: translateX(-22px); } }
+
+// Film Spotlight: the opening of an old studio picture. Gold letters standing over
+// Austin at night (img/austin-skyline.svg), and the searchlights out.
+.reel--studio {
+  --reel-pad: var(--s-5); border-color: #060A1C;
+  background: radial-gradient(ellipse 70% 90% at 62% 118%, #C2603F, rgba(140, 58, 88, 0.75) 38%, transparent 78%), linear-gradient(#0A1238, #26296B 62%, #4C3576);
+  .reel__title { gap: 0.24em; top: -3px; font-family: 'Anton', Impact, sans-serif; font-size: clamp(34px, 2.8vw, 42px); font-weight: 400; text-transform: uppercase; }
+  .reel__own {
+    --ink: #FFF0C4; letter-spacing: 0.035em; -webkit-text-stroke-width: 1px; text-shadow: 1px 1px 0 #8C5218, 2px 2px 0 #74410F, 3px 3px 0 #58300B, 4px 4px 0 #3D2108, 5px 7px 9px rgba(4, 6, 24, 0.7);
+    &::before { color: transparent; background: linear-gradient(#FFF6D6 12%, #FFCF62 48%, #E2912C 88%); background-clip: text; text-shadow: none; }
+  }
+}
+.reel__sky {
+  position: absolute; z-index: -1; inset: 0; background: radial-gradient(circle at 22px 15px, #fff 0 0.8px, transparent 1.4px), radial-gradient(circle at 97px 9px, #cfd8ff 0 0.7px, transparent 1.3px), radial-gradient(circle at 61px 41px, #fff 0 0.5px, transparent 1.1px), radial-gradient(circle at 128px 27px, #ffe9c4 0 0.8px, transparent 1.4px); background-size: 151px 60px;
+  &::after { content: ''; position: absolute; inset: 0; background: url("/img/austin-skyline.svg") 100% 100% / auto 56px no-repeat; }
+  i {
+    position: absolute; left: 47%; bottom: -14px; width: 74px; height: 260px; margin-left: -37px; clip-path: polygon(46% 100%, 54% 100%, 100% 0, 0 0); transform-origin: 50% 100%;
+    background: linear-gradient(to top, #FFF3C9, rgba(255, 222, 140, 0.55) 22%, rgba(255, 210, 130, 0.26) 45%, transparent 85%); mix-blend-mode: screen; animation: sky-sweep 7s ease-in-out infinite alternate;
+    &:nth-child(2) { left: 72%; --from: 38deg; --to: -52deg; animation-duration: 9s; animation-delay: -3s; }
+    &:nth-child(3) { left: 90%; --from: -66deg; --to: 8deg; animation-duration: 11s; animation-delay: -6s; }
+  }
+}
+@keyframes sky-sweep { from { transform: rotate(var(--from, -58deg)); } to { transform: rotate(var(--to, 34deg)); } }
+@media (prefers-reduced-motion: reduce) { .reel__sky i { transform: rotate(-38deg); &:nth-child(2) { transform: rotate(24deg); } &:nth-child(3) { transform: rotate(-20deg); } } }
 
 // Director Spotlight: a clapperboard, the name written on the slate. The top stick
 // is hinged at the left and comes down now and then.
@@ -5071,6 +5044,94 @@ a.seg__btn { text-decoration: none; }
 }
 @keyframes clap { 0%, 82% { transform: none; } 90%, 94% { transform: rotate(-4.5deg); animation-timing-function: cubic-bezier(0.7, 0, 1, 0.6); } 95.4%, 100% { transform: none; } }
 
+// In the News: a newspaper's front page, its name between the day and the beat.
+.reel--paper {
+  --reel-pad: var(--s-5); display: grid; grid-template-columns: 1fr auto 1fr; border-color: #A79F8D; color: #1C1A17;
+  background: linear-gradient(#1C1A17, #1C1A17) 0 9px / 100% 1px no-repeat, linear-gradient(#1C1A17, #1C1A17) 0 calc(100% - 9px) / 100% 1px no-repeat, linear-gradient(#1C1A17, #1C1A17) 0 calc(100% - 6px) / 100% 2px no-repeat, grain(0.3, 0.26, 0.2, 0.8, 0.9, -0.36), #DEDACE;
+  .reel__title { grid-area: 1 / 2; gap: 0.24em; }
+  .reel__own { --ink: #1C1A17; padding: 0.04em 0.02em 0.12em; font-family: 'UnifrakturMaguntia', Georgia, serif; font-size: 1.12em; font-weight: 400; -webkit-text-stroke-width: 1px; }
+}
+.reel--paper .reel__own:last-child::after {   // a red pencil goes round it
+  --turn: 360deg;
+  content: ''; position: absolute; inset: -9px -12px -8px; -webkit-text-stroke: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 60' preserveAspectRatio='none'%3E%3Cpath d='M62 4C30 2 5 12 4 30s26 27 58 26 55-11 54-28S88 5 52 7' fill='none' stroke='%23B3282D' stroke-width='2.6' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+  mask: conic-gradient(#000 var(--turn), transparent 0); transform: scaleX(-1) rotate(2deg); animation: pencil 10s ease-in-out infinite;
+}
+@keyframes pencil { 0%, 12% { --turn: 0deg; opacity: 1; } 24% { --turn: 360deg; } 88% { --turn: 360deg; opacity: 1; } 95%, 100% { --turn: 360deg; opacity: 0; } }
+.reel__ear { grid-area: 1 / 1; font-family: Newsreader, Georgia, serif; font-size: 14px; font-style: italic; line-height: 1.25; text-wrap: balance; }
+.reel__ear--day { grid-column: 3; text-align: right; }
+@container (max-width: 620px) { .reel__ear { display: none; } }
+
+// Community: the corkboard by the door, its name cut out of flyers.
+.reel--board {
+  --reel-pad: var(--s-5); border-color: #3E2917;
+  background: linear-gradient(#5D3E24, #4A301B) 0 0 / 100% 6px no-repeat, linear-gradient(#5D3E24, #4A301B) 0 100% / 100% 6px no-repeat, grain(0.2, 0.11, 0.05, 0.42, 2.6, -1.25), grain(0.95, 0.76, 0.5, 0.6, 2, -1.05), #A9784A;
+  .reel__title { font-size: clamp(27px, 7.4cqi, 38px); }
+  .reel__title > span { display: flex; align-items: center; gap: 2px; }
+  .reel__own {
+    --ink: #1B1815; padding: 0.1em 0.14em 0.08em; background: #F3EDDD; box-shadow: 0 2px 4px rgba(30, 16, 6, 0.5); -webkit-text-stroke-width: 1px; font-weight: 800; transform: rotate(-3deg); transform-origin: 50% 0; animation: breeze 7s ease-in-out infinite;
+    @for $i from 2 through 9 { &:nth-child(#{$i}) { animation-delay: #{$i * 0.13 - 0.13}s; } }
+    &:nth-child(2) { --ink: #fff; background: #B5322F; font-family: 'Anton', Impact, sans-serif; font-weight: 400; text-transform: uppercase; transform: rotate(4deg) translateY(2px); }
+    &:nth-child(3) { background: #F0C64A; font-family: Newsreader, Georgia, serif; font-weight: 500; transform: rotate(-2deg) translateY(-1px); }
+    &:nth-child(4) { --ink: #F6F1E4; background: #1F1C1A; font-family: 'Limelight', serif; font-weight: 400; transform: rotate(3deg); }
+    &:nth-child(5) { background: #8FC1BE; font-family: 'Anton', Impact, sans-serif; font-weight: 400; transform: rotate(-5deg) translateY(2px); }
+    &:nth-child(6) { background: #F3EDDD; font-family: Newsreader, Georgia, serif; font-weight: 500; transform: rotate(2deg) translateY(-2px); }
+    &:nth-child(7) { --ink: #fff; background: #35588F; transform: rotate(-3deg) translateY(1px); }
+    &:nth-child(8) { background: #EE9A6B; font-family: 'Permanent Marker', cursive; font-weight: 400; transform: rotate(5deg) translateY(-1px); }
+    &:nth-child(9) { --ink: #B5322F; background: #F7F3E8; font-family: 'Anton', Impact, sans-serif; font-weight: 400; transform: rotate(-4deg) translateY(1px); }
+  }
+}
+.reel__pins {
+  position: absolute; z-index: -1; right: 26px; top: 0; bottom: 0; width: 210px;
+  i {   // a flyer: a heading, a picture, some lines, and a pin
+    position: absolute; left: 0; top: 11px; width: 52px; height: 66px; transform: rotate(-6deg); transform-origin: 50% 4px; box-shadow: 0 3px 6px rgba(30, 16, 6, 0.45); animation: breeze 7s ease-in-out 1.6s infinite; --gust: 7deg;
+    background: linear-gradient(#26221E, #26221E) 6px 13px / 40px 5px no-repeat, linear-gradient(#B5322F, #B5322F) 6px 22px / 40px 20px no-repeat, repeating-linear-gradient(rgba(38, 34, 30, 0.55) 0 1px, transparent 1px 4px) 6px 47px / 40px 14px no-repeat, #F1EAD8;
+    &::before { content: ''; position: absolute; left: 50%; top: 2px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FF9C8C, #C3302B 55%, #8C1E1B); box-shadow: 1px 3px 3px rgba(20, 10, 4, 0.5); }
+    &:nth-child(2) { animation-delay: 1.8s; left: 72px; top: 15px; width: 64px; height: 50px; transform: rotate(4deg); background: repeating-linear-gradient(rgba(60, 46, 10, 0.5) 0 1px, transparent 1px 7px) 8px 17px / 44px 24px no-repeat, #F2D35F; &::before { background: radial-gradient(circle at 35% 30%, #A9D2FF, #2F65B0 55%, #1D4078); } }
+    &:nth-child(3) { animation-delay: 2s; left: 156px; top: 12px; width: 50px; height: 60px; transform: rotate(-3deg); background: radial-gradient(circle at 60% 40%, #E9B26A, #B04A55 40%, #33365E) 5px 11px / 40px 34px no-repeat, #F8F5EC; &::before { background: radial-gradient(circle at 35% 30%, #FFF0A8, #D9A21F 55%, #94690C); } }
+  }
+}
+@keyframes breeze { 0%, 22%, 100% { rotate: 0deg; } 5% { rotate: var(--gust, 5deg); } 10% { rotate: calc(var(--gust, 5deg) * -0.6); } 16% { rotate: calc(var(--gust, 5deg) * 0.25); } }   // a gust, left to right, every few seconds
+@container (max-width: 560px) { .reel__pins { width: 52px; right: 14px; i:not(:first-child) { display: none; } } }
+@container (max-width: 290px) { .reel__pins { display: none; } }
+
+// Featured Member: their star on the sidewalk, in terrazzo and brass.
+.reel--star {
+  --reel-pad: var(--s-5); border-color: #0D0B0C;
+  background: grain(0.86, 0.82, 0.78, 0.55, 5, -3.1), grain(0.72, 0.4, 0.4, 0.34, 6, -3.95), radial-gradient(ellipse 80% 160% at 30% 0, #35302F, #211D1E);
+  .reel__title { gap: 0.26em; font-size: clamp(25px, 7cqi, 31px); text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6); }
+  .reel__own { --ink: #EBC375; font-family: 'Limelight', var(--f-display); font-weight: 400; -webkit-text-stroke-width: 1px; }
+}
+.reel__star {
+  --star: polygon(50% 0, 61.8% 35.3%, 98.6% 35.3%, 68.9% 57.3%, 80.2% 92.7%, 50% 71%, 19.8% 92.7%, 31.1% 57.3%, 1.4% 35.3%, 38.2% 35.3%);
+  position: absolute; z-index: -1; right: 14px; top: 50%; width: 88px; height: 88px; margin-top: -42px; clip-path: var(--star); background: linear-gradient(135deg, #F7DD9C, #B98736 45%, #F0CC7F 60%, #A87428);
+  i { position: absolute; inset: 5px; clip-path: var(--star); background: grain(1, 0.93, 0.9, 0.6, 4, -2.3), grain(0.5, 0.16, 0.2, 0.7, 4, -2.4), #D27A78; }
+  &::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, rgba(255, 250, 230, 0.75) 50%, transparent 60%) no-repeat; transform: translateX(-100%); animation: star-gleam 9s ease-in-out infinite; }
+}
+@keyframes star-gleam { 0%, 70% { transform: translateX(-100%); } 88%, 100% { transform: translateX(100%); } }
+@container (max-width: 380px) { .reel__star { right: -22px; } }
+
+// Resources: a road case, metal at the edges, stencilled and stickered.
+.reel--crate {
+  --reel-pad: var(--s-5); --edge: 12px; border-color: #55585A;
+  background: grain(0, 0.05, 0.06, 0.9, 1.6, -0.72), radial-gradient(ellipse 80% 150% at 30% 20%, #2F6E70, #1C4649);
+  .reel__own { --ink: #F1EBDA; font-family: 'Saira Stencil One', var(--f-display); font-size: 0.92em; font-weight: 400; letter-spacing: 0.02em; text-transform: none; }
+}
+.reel__edge {
+  position: absolute; z-index: -1; inset: 0 0 auto; height: var(--edge); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  background: radial-gradient(circle at 50% 50%, #F4F5F4 0 1px, #8A8F91 2.4px, #4E5355 3.2px, transparent 3.8px) 0 0 / 48px 100% round, linear-gradient(#EDEFEE, #A9AEAF 40%, #C9CDCD 60%, #7C8183);
+}
+.reel__edge--foot { inset: auto 0 0; box-shadow: 0 -1px 4px rgba(0, 0, 0, 0.5); }
+.reel__label {
+  position: absolute; z-index: -1; right: 24px; top: 50%; width: 92px; padding: 6px 0 5px; border: 1.5px solid #2A1710; border-radius: 3px; outline: 3px solid #E9742F; background: #E9742F; box-shadow: 0 2px 5px 3px rgba(0, 0, 0, 0.35); transform: translateY(-50%) rotate(-5deg); animation: slap 9s linear infinite;
+  font-family: var(--f-display); font-size: 12px; font-weight: 800; line-height: 1.1; text-align: center; text-transform: uppercase; color: #2A1710;
+  &::before { content: 'Handle\A with care' / ''; white-space: pre; }
+}
+@keyframes slap {   // peels off, and is stuck back down
+  0%, 78% { translate: 0; scale: 1; rotate: 0deg; opacity: 1; } 83% { translate: 10px -30px; scale: 1.25; rotate: 16deg; opacity: 0; } 90% { translate: 0; scale: 1.7; rotate: -7deg; opacity: 0; animation-timing-function: cubic-bezier(0.6, 0, 1, 0.6); }
+  92.5% { scale: 0.95; rotate: 1deg; opacity: 1; } 94.5% { scale: 1.03; rotate: 0deg; } 96%, 100% { translate: 0; scale: 1; rotate: 0deg; opacity: 1; }
+}
+@container (max-width: 270px) { .reel__label { display: none; } }
+
 // On Instagram: their colours, a shade deeper so the letters read, and flashbulbs
 // going off now and then. Violet on the left, where the title is; it's pale at the other end.
 .reel--flash {
@@ -5085,6 +5146,16 @@ a.seg__btn { text-decoration: none; }
   animation: reel-flash 11s linear infinite;
 }
 .reel__flash--b { background: radial-gradient(circle at 60% 20%, rgba(255, 240, 214, 0.6), rgba(230, 180, 120, 0.18) 20%, transparent 50%); animation-duration: 17s; animation-delay: -6s; }
+.reel__hearts {
+  position: absolute; z-index: -1; right: 34px; bottom: 0; width: 60px; height: 100%;
+  i {
+    position: absolute; left: 24px; bottom: -22px; width: 20px; height: 18px; opacity: 0; animation: heart 6s ease-out infinite;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 18'%3E%3Cpath d='M10 17.500 2 9.500A5 5 0 0 1 9 2.300l1 1 1-1a5 5 0 0 1 7 7.200z' fill='%23fff'/%3E%3C/svg%3E") 50% / contain no-repeat;
+    &:nth-child(2) { left: 2px; scale: 0.72; animation-delay: 0.7s; animation-duration: 6s; }
+    &:nth-child(3) { left: 42px; scale: 0.58; animation-delay: 1.3s; }
+  }
+}
+@keyframes heart { 0% { transform: none; opacity: 0; } 5% { opacity: 0.95; } 16% { transform: translate(-7px, -38px) rotate(-8deg); } 28% { transform: translate(5px, -72px) rotate(7deg); opacity: 0.8; } 38%, 100% { transform: translate(-2px, -104px); opacity: 0; } }
 @keyframes reel-flash { 0%, 60% { opacity: 0; } 61.5% { opacity: 0.8; } 63% { opacity: 0.55; } 78%, 100% { opacity: 0; } }
 
 .spot__more { display: inline-block; margin-top: var(--s-4); font-size: 14px; color: var(--text-3); text-decoration: none; &:hover { color: var(--red-hi); } }

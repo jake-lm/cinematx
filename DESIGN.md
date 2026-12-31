@@ -143,9 +143,12 @@ Settled across sessions. Do not relitigate without a reason.
   headlines" (the other recent stories) and "One night only" (films showing once in the next week and not again).
   They roll slowly and hold still under the pointer; up to 1180px they're two short lists underneath. On phones it's
   one large and two slim, stacked: swiping hid two of every three.
-- **Three section titles are objects** (`$reel` in `v7/index.php`): Film Spotlight is a marquee, Director Spotlight a
-  clapperboard, On Instagram has Instagram's colours and a script like theirs. A word in its own lettering keeps the
-  site's dots, inside a solid outline so thin strokes don't fray (`.reel__own`). The rest stay light on a dark strip.
+- **Every section title is an object** (`v7/_reel.php`), the same in both themes, with one small thing that moves:
+  Screenings a strip of film rolling by (keep it that simple), Film Spotlight an old studio's opening over the Austin skyline
+  (`img/austin-skyline.svg`), Director Spotlight a clapperboard, In the News a front page with the name circled in red
+  pencil, Community a corkboard in a breeze, On Instagram their colours and script with hearts going up, Featured
+  Member a star on the sidewalk, Resources a road case and its sticker. The lettering keeps the site's dots, inside a
+  solid outline so thin strokes don't fray (`.reel__own`).
 - **The name is Cinema Texas** (2026-12-30), never "TX". The hero alone keeps its red comma: "Cinema, Texas". The
   web address, email and Instagram handle are unchanged.
 - **Not a nonprofit yet, and About says so**, with what it takes and the offices that decide it. Don't write
