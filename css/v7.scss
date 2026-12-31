@@ -4568,7 +4568,6 @@ a.seg__btn { text-decoration: none; }
 
 // A card that opens by saying what it is, rather than with a labelled strip.
 .lister { padding: var(--s-5) var(--s-4) 0; border-bottom: 1px solid var(--line); }
-.lister--plain { padding-bottom: var(--s-5); }
 .lister__top { display: flex; align-items: baseline; gap: var(--s-3); }
 .lister__title {
   margin: 0;
@@ -4579,7 +4578,6 @@ a.seg__btn { text-decoration: none; }
   margin: var(--s-3) 0 0; max-width: 40em; text-wrap: pretty;
   font-family: var(--f-read); font-size: var(--t-md); line-height: 1.5; color: var(--text-2);
 }
-.lister--plain .lister__say { margin-top: var(--s-2); }
 .lister__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); margin-top: var(--s-4); }
 
 // Plain words, the chosen one underlined on the card's own rule.
@@ -4603,32 +4601,97 @@ a.seg__btn { text-decoration: none; }
 }
 
 // ── The theatres ───────────────────────────────────────────────────────────
+// Full width under both columns, one panel each: the place on the left, what
+// it's showing on the right.
 
-.house {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: var(--s-6);
-  padding: var(--s-5) var(--s-4);
-  & + & { border-top: 1px solid var(--line); }
+.houses { grid-column: 1 / -1; display: grid; gap: var(--s-6); min-width: 0; margin-top: var(--s-6); scroll-margin-top: calc(var(--bar) + var(--s-6)); }
+.houses__title {
+  margin: 0; font-family: var(--f-display); font-size: clamp(30px, 3.2vw, 52px); font-weight: 600;
+  line-height: 1; letter-spacing: -0.035em; color: var(--text);
 }
+.houses__say { margin: var(--s-3) 0 0; font-family: var(--f-read); font-size: var(--t-lg); line-height: 1.5; color: var(--text-2); }
+
+.house { display: grid; grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr); min-height: 480px; }
+.house--bare { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+
+// The picture fills its side and never sets the panel's height.
+.house__photo {
+  position: relative; margin: 0; overflow: hidden; background: #14120F;
+  img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+  figcaption {
+    position: absolute; inset: auto 0 0; padding: var(--s-6) var(--s-4) var(--s-3);
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.6)); font-size: 11px;
+  }
+  a { color: rgba(255, 255, 255, 0.78); text-decoration: none; &:hover { color: #fff; } }
+}
+
+.house__in { display: flex; flex-direction: column; min-width: 0; padding: clamp(20px, 2.4vw, 40px); }
 .house__name {
-  margin: 0; font-family: var(--f-display); font-size: var(--t-xl); font-weight: 600; line-height: 1.15; letter-spacing: -0.02em;
+  margin: 0; font-family: var(--f-display); font-size: clamp(26px, 2.6vw, 42px); font-weight: 600; line-height: 1.05; letter-spacing: -0.03em;
   a { color: var(--text); text-decoration: none; &:hover { color: var(--red-hi); } }
 }
-.house__where { margin: var(--s-1) 0 0; font-size: var(--t-sm); color: var(--text-3); }
-.house__say { margin: var(--s-3) 0 0; font-family: var(--f-read); font-size: var(--t-md); line-height: 1.5; color: var(--text-2); text-wrap: pretty; }
-.house__day { margin: 0 0 var(--s-3); font-size: var(--t-sm); font-weight: 600; color: var(--red-hi); }
-.house__film {
-  display: flex; align-items: center; gap: var(--s-3);
-  color: var(--text); text-decoration: none;
-  & + & { margin-top: var(--s-3); }
-  img, .house__blank { flex: none; display: block; width: 34px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 3px; background: var(--surface-3); }
-  &:hover .house__title, &:focus-visible .house__title { color: var(--red-hi); }
+.house__where { margin: var(--s-2) 0 0; font-size: 14px; color: var(--text-3); }
+.house__say { margin: var(--s-3) 0 0; max-width: 38em; font-family: var(--f-read); font-size: var(--t-lg); line-height: 1.5; color: var(--text-2); text-wrap: pretty; }
+
+.house__films { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s-4); margin-top: auto; padding-top: var(--s-6); }
+.house__more { align-self: flex-start; margin-top: var(--s-5); font-size: 14px; color: var(--text-3); text-decoration: none; &:hover { color: var(--red-hi); } }
+
+.bill { display: block; min-width: 0; color: var(--text); text-decoration: none; &:hover .bill__title, &:focus-visible .bill__title { color: var(--red-hi); } }
+.bill__art {
+  display: block; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 4px; background: var(--surface-3);
+  img { display: block; width: 100%; height: 100%; object-fit: cover; }
 }
-.house__title { display: block; font-size: 14px; font-weight: 600; line-height: 1.25; }
-.house__time  { display: block; margin-top: 2px; font-size: var(--t-sm); color: var(--text-3); }
-.house__more  { display: inline-block; margin-top: var(--s-3); font-size: var(--t-sm); color: var(--text-3); text-decoration: none; &:hover { color: var(--red-hi); } }
+// A title card: set like the front of a programme, on the theatre's own dark.
+.bill__art--title {
+  container-type: inline-size;
+  display: flex; align-items: flex-end; padding: 11%;
+  background: #1B1814; border: 1px solid var(--line); border-top: 3px solid var(--red-hi); color: #F2EEE5;
+  span {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; overflow: hidden;
+    font-family: var(--f-display); font-size: clamp(15px, 17cqi, 26px); font-weight: 600; line-height: 1.12; letter-spacing: -0.02em;
+    overflow-wrap: break-word;
+  }
+}
+.bill__txt   { display: block; min-width: 0; }
+.bill__day   { display: block; margin-top: var(--s-3); font-size: var(--t-sm); font-weight: 600; color: var(--red-hi); }
+.bill__title {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  margin-top: 2px; font-size: 14px; font-weight: 600; line-height: 1.25;
+}
+.bill__time  { display: block; margin-top: 3px; font-size: var(--t-sm); line-height: 1.35; color: var(--text-3); }
+
+// One or two films: the poster beside its story instead of over it.
+.house__films--few {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--s-6);
+  .bill { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: var(--s-5); align-items: start; }
+  .bill__day { margin-top: 0; }
+  .bill__title { font-size: var(--t-xl); letter-spacing: -0.02em; }
+  .bill__plot {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; max-width: 34em;
+    margin-top: var(--s-3); font-family: var(--f-read); font-size: var(--t-md); line-height: 1.5; color: var(--text-2);
+  }
+}
+
+@media (max-width: 1200px) {
+  .house { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .house__photo { aspect-ratio: 21 / 9; }
+}
 
 @media (max-width: 560px) {
-  .house { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
+  .houses { margin-top: var(--s-4); gap: var(--s-4); }
+  .house__photo { aspect-ratio: 16 / 10; }
+  // Swiped sideways, running off the panel's edge so it's plain there's more.
+  .house__films:not(.house__films--few) {
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 124px; gap: var(--s-3);
+    margin-inline: -20px; padding-inline: 20px; overflow-x: auto; scrollbar-width: none;
+    scroll-snap-type: x proximity; scroll-padding-left: 20px;
+    &::-webkit-scrollbar { display: none; }
+    .bill { scroll-snap-align: start; }
+  }
+  .house__films--few .bill { grid-template-columns: 104px minmax(0, 1fr); gap: var(--s-4); }
+}
+
+@media (max-width: 560px) {
   .tabs { gap: var(--s-4); }
 }
 

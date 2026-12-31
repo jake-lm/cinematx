@@ -137,8 +137,10 @@ Settled across sessions. Do not relitigate without a reason.
 
 **Content model**
 - **The front page explains itself** (2026-12-30). The list opens with a heading,
-  a sentence and one row of controls, not a labelled strip. Under it, a section on
-  each theatre and what it has next (words in `v7/_theatres.php`). **Film
+  a sentence and one row of controls, not a labelled strip. Below both columns,
+  **one full-width panel per theatre**: its photo, a line or two about it, and its
+  next five films (words and photos in `v7/_theatres.php`; a photo we don't yet have
+  the right to publish shows on localhost only). **Film
   Spotlight** chooses itself from today's listings; `ctx_film_spotlight()` holds
   the rules, and the reason it gives has to be true of that film.
 - **Director Spotlight holds the Journal's place on the front page**, for now

@@ -1,8 +1,8 @@
 <?php
 // ═══════════════════════════════════════════════════════════════════════════
 //  CINEMA, TX — front page
-//  The List, then the theatres under it; beside them Film Forecast, Film
-//  Spotlight and Director Spotlight.
+//  The List; beside it Film Forecast, Film Spotlight and Director Spotlight;
+//  under them all, a panel for each theatre.
 //  (The Journal is parked — see "03 · The Journal" below —
 //   The Theatre is parked — see "03 · The Theatre" below —
 //   and 4 The Directory is parked too — see "04 · The Directory")
@@ -38,9 +38,13 @@ if ($state === 'onboard' || $state === 'gated') {
 // the index page stays light, and most visits never ask for tomorrow at all.
 $today = ctx_day_films($conn, $now, 0);
 
-// Only used to leave out the tabs of theatres with nothing on today. From then
+// Except on a thin day, when today alone would stop well short of the column
+// beside it: then the list opens with tomorrow under it. A busy day doesn't.
+$tomorrow = count($today['films']) < 16 ? ctx_day_films($conn, $now, 1) : null;
+
+// Only used to leave out the tabs of theatres with nothing on the days shown. From then
 // on initList()'s apply() (v7.js) shows and hides them as days are loaded.
-$counts = ctx_venue_counts($today['raw']);
+$counts = ctx_venue_counts(array_merge($today['raw'], $tomorrow['raw'] ?? []));
 
 // The chip *list* itself can't wait for "See more," though — a venue with
 // nothing on today's page still needs its button there from the start, or
@@ -51,7 +55,7 @@ $counts = ctx_venue_counts($today['raw']);
 $upcoming = fetch_all_screenings($conn, $now, strtotime('+' . CTX_LOOKAHEAD_DAYS . ' days', $now));
 $venues   = ctx_venues($upcoming);
 
-$ctx_extra_sheets = ctx_day_sheets($today);
+$ctx_extra_sheets = ctx_day_sheets($today) . ($tomorrow ? ctx_day_sheets($tomorrow) : '');
 
 $theatre = ctx_theatre($conn, $now);
 $film    = $theatre['film'];
@@ -163,7 +167,7 @@ require __DIR__ . '/_chrome.php';
             <h2 class="lister__title">Tonight in Austin</h2>
             <a class="card__more" href="/list">The full list &rarr;</a>
           </div>
-          <p class="lister__say">Everything on today at the theatres we follow, straight from their own calendars. Pick a theatre to narrow it down, or a poster to go to its page.</p>
+          <p class="lister__say">Everything on at the theatres we follow, straight from their own calendars. Pick a theatre to narrow it down, or a poster to go to its page.</p>
 
           <div class="lister__bar">
             <div class="tabs" role="group" aria-label="Theatre">
@@ -183,7 +187,7 @@ require __DIR__ . '/_chrome.php';
         <div class="card__body">
           <div class="list-panel">
             <div class="day-stream" id="day-stream">
-              <?php echo ctx_day_section($today, $now); ?>
+              <?php echo ctx_day_section($today, $now), $tomorrow ? ctx_day_section($tomorrow, $now) : ''; ?>
             </div>
 
             <p class="empty" id="grid-empty" style="display:none;">Nothing at that venue</p>
@@ -194,47 +198,10 @@ require __DIR__ . '/_chrome.php';
                   // CTX_LOOKAHEAD_DAYS cap and initList()'s "Load another day"
                   // handler in v7.js, which swaps this for a plain closing line
                   // once list/day.php reports nothing further out. ?>
-            <button class="btn btn--quiet btn--block list-more" id="list-more" type="button" data-next-day="1">Load another day</button>
+            <button class="btn btn--quiet btn--block list-more" id="list-more" type="button" data-next-day="<?php echo $tomorrow ? 2 : 1; ?>">Load another day</button>
           </div>
         </div>
       </section>
-
-      <?php if ($theatres): ?>
-      <!-- ── THE THEATRES — the words live in v7/_theatres.php ───────── -->
-      <section class="card" id="theatres">
-        <header class="lister lister--plain">
-          <div class="lister__top">
-            <h2 class="lister__title">The theatres</h2>
-          </div>
-          <p class="lister__say">Who we follow, and what each one has coming up next.</p>
-        </header>
-
-        <?php foreach ($theatres as $name => $t): ?>
-        <article class="house">
-          <div class="house__about">
-            <h3 class="house__name"><a href="<?php echo $e($t['link']); ?>" target="_blank" rel="noopener"><?php echo $e($name); ?></a></h3>
-            <p class="house__where"><?php echo $e($t['where']); ?></p>
-            <p class="house__say"><?php echo $e($t['about']); ?></p>
-          </div>
-          <div class="house__next">
-            <p class="house__day"><?php echo $e($t['next']['label']); ?></p>
-            <?php foreach ($t['next']['films'] as $f): ?>
-            <a class="house__film" href="<?php echo $e($f['url'] ?: $t['link']); ?>" target="_blank" rel="noopener"<?php echo ctx_screening_hover($f); ?>>
-              <?php if (!empty($f['poster'])): ?><img src="<?php echo $e($f['poster']); ?>" alt="" loading="lazy" /><?php else: ?><span class="house__blank"></span><?php endif; ?>
-              <span>
-                <span class="house__title"><?php echo $e($f['display_title']); ?></span>
-                <span class="house__time"><?php echo $e(ctx_showing_line($f['showings'])); ?></span>
-              </span>
-            </a>
-            <?php endforeach; ?>
-            <?php if ($t['next']['more']): ?>
-            <a class="house__more" href="/list"><?php echo $t['next']['more'], $t['next']['label'] === 'Today' ? ' more today' : ' more that day'; ?> &rarr;</a>
-            <?php endif; ?>
-          </div>
-        </article>
-        <?php endforeach; ?>
-      </section>
-      <?php endif; ?>
 
       </div>
 
@@ -470,6 +437,60 @@ require __DIR__ . '/_chrome.php';
         <?php endif; ?>
 
       </div>
+
+      <?php if ($theatres): ?>
+      <!-- ── THE THEATRES — words and photos live in v7/_theatres.php ─── -->
+      <section class="houses" id="theatres">
+        <header class="houses__head">
+          <h2 class="houses__title">The theatres</h2>
+          <p class="houses__say">Who we follow, and what each one has coming up next.</p>
+        </header>
+
+        <?php foreach ($theatres as $name => $t):
+          $pic   = !empty($t['photo']) && ($t['photo']['ok'] || CTX_DEBUG) ? $t['photo'] : null;
+          $films = $t['next']['films'];
+          $few   = count($films) < 3;      // room to say something about each ?>
+        <article class="card house<?php echo $pic ? '' : ' house--bare'; ?>">
+          <?php if ($pic): ?>
+          <figure class="house__photo">
+            <img src="<?php echo $e($pic['src']); ?>" alt="<?php echo $e($name); ?>" loading="lazy" style="object-position:<?php echo $e($pic['at']); ?>" />
+            <figcaption><a href="<?php echo $e($pic['href']); ?>" target="_blank" rel="noopener">Photo: <?php echo $e($pic['by']); ?></a></figcaption>
+          </figure>
+          <?php endif; ?>
+
+          <div class="house__in">
+            <header class="house__head">
+              <h3 class="house__name"><a href="<?php echo $e($t['link']); ?>" target="_blank" rel="noopener"><?php echo $e($name); ?></a></h3>
+              <p class="house__where"><?php echo $e($t['where']); ?></p>
+              <p class="house__say"><?php echo $e($t['about']); ?></p>
+            </header>
+
+            <div class="house__films<?php echo $few ? ' house__films--few' : ''; ?>">
+              <?php foreach ($films as $f):
+                // No poster of its own (or only the venue's logo): the title is the poster.
+                $art = in_array($f['poster'] ?? '', ['', HYPERREAL_LOGO, WELUVVIDEO_LOGO], true) ? null : $f['poster']; ?>
+              <a class="bill" href="<?php echo $e($f['url'] ?: $t['link']); ?>" target="_blank" rel="noopener"<?php echo $few ? '' : ctx_screening_hover($f); ?>>
+                <span class="bill__art<?php echo $art ? '' : ' bill__art--title'; ?>">
+                  <?php if ($art): ?><img src="<?php echo $e($art); ?>" alt="" loading="lazy" /><?php else: ?><span><?php echo $e($f['display_title']); ?></span><?php endif; ?>
+                </span>
+                <span class="bill__txt">
+                  <span class="bill__day"><?php echo $e($f['day']); ?></span>
+                  <?php if ($art || $few): ?><span class="bill__title"><?php echo $e($f['display_title']); ?></span><?php endif; ?>
+                  <span class="bill__time"><?php echo $e(ctx_showing_line($f['showings'], $few ? 2 : 1)); ?></span>
+                  <?php if ($few && !empty($f['overview'])): ?><span class="bill__plot"><?php echo $e($f['overview']); ?></span><?php endif; ?>
+                </span>
+              </a>
+              <?php endforeach; ?>
+            </div>
+
+            <?php if ($t['next']['more']): ?>
+            <a class="house__more" href="/list/?at=<?php echo $e(ctx_slug($name)); ?>">Everything coming up here &rarr;</a>
+            <?php endif; ?>
+          </div>
+        </article>
+        <?php endforeach; ?>
+      </section>
+      <?php endif; ?>
     </div>
   </main>
 

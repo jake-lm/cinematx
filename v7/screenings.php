@@ -1182,27 +1182,43 @@ function ctx_showing_line(array $showings, $max = 2) {
         array_slice($showings, 0, $max)
     );
     $more = count($showings) - $max;
-    return implode(', ', $bits) . ($more > 0 ? ", and $more more" : '');
+    return implode(', ', $bits) . ($more > 0 ? (count($bits) > 1 ? ',' : '') . " and $more more" : '');
 }
 
 /**
- * What one theatre has next: the rest of today, or, once today has nothing
- * left, the next day that does. Null if the calendar is empty.
- * $upcoming is fetch_all_screenings() from now on, not yet enriched.
+ * What one theatre has coming up: its next $n films, each once, from the rest
+ * of today on through the days after until there are enough. Each film carries
+ * `day` and that day's showings. `more` says whether The List has others.
+ * Null if the calendar is empty.
+ * $upcoming is fetch_all_screenings() from now on, not yet enriched — only the
+ * days that get used are looked up.
  */
-function ctx_theatre_next($venue, array $today_raw, array $upcoming, $now, $n = 3) {
-    $here = fn($f) => $f['venue'] === $venue && ($f['source'] ?? '') !== 'user';
+function ctx_theatre_next($venue, array $today_raw, array $upcoming, $now, $n = 5) {
+    $here  = fn($f) => $f['venue'] === $venue && ($f['source'] ?? '') !== 'user' && $f['timestamp'] > $now;
+    $today = date('Ymd', $now);
+    $tmrw  = date('Ymd', strtotime('tomorrow', $now));
 
-    $films = ctx_still_to_come(array_filter($today_raw, $here), $now);
-    $label = 'Today';
-    if (!$films) {
-        $later = array_values(array_filter($upcoming, $here));
-        if (!$later) return null;
-        $day   = date('Ymd', $later[0]['timestamp']);
-        $films = ctx_still_to_come(ctx_enrich(array_filter($later, fn($f) => date('Ymd', $f['timestamp']) === $day)), $now);
-        $label = $day === date('Ymd', strtotime('tomorrow', $now)) ? 'Tomorrow' : date('l, F j', $later[0]['timestamp']);
+    $days = []; $all = [];
+    foreach (array_filter($upcoming, $here) as $f) {
+        $days[date('Ymd', $f['timestamp'])][] = $f;
+        $all[mb_strtolower(ctx_clean_title($f['title']))] = true;
     }
-    return ['label' => $label, 'films' => array_slice($films, 0, $n), 'more' => max(0, count($films) - $n)];
+    $days[$today] = array_filter($today_raw, $here);   // already looked up for the list
+    ksort($days);
+
+    $films = [];
+    foreach ($days as $key => $raw) {
+        $key = (string)$key;
+        if ($key !== $today) $raw = ctx_enrich($raw);
+        foreach (ctx_still_to_come($raw, $now) as $f) {
+            $k = mb_strtolower($f['display_title']);
+            if (isset($films[$k])) continue;
+            $f['day'] = $key === $today ? 'Today' : ($key === $tmrw ? 'Tomorrow' : date('D, M j', $f['timestamp']));
+            $films[$k] = $f;
+            if (count($films) === $n) break 2;
+        }
+    }
+    return $films ? ['films' => array_values($films), 'more' => count($all) > count($films)] : null;
 }
 
 /**

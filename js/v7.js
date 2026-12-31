@@ -707,6 +707,13 @@
       });
     }
 
+    // /list/?at=<venue> arrives already narrowed — the front page's theatre
+    // panels link here. An unknown venue just shows everything.
+    var at = new URLSearchParams(window.location.search).get('at');
+    if (at && $$('[data-narrow]').some(function (b) { return b.getAttribute('data-narrow') === 'venue:' + at; })) {
+      state.narrow = 'venue:' + at;
+    }
+
     applyView();
     apply();
 
