@@ -66,7 +66,7 @@ $news_wire = function ($head, array $items, $class) {
 ?>
       <div class="newsroom">
       <section class="card news" id="news" aria-label="In the News">
-        <?php $reel('In the News', 'paper'); ?>
+        <?php $reel('In the News', 'bulletin'); ?>
         <div class="news__in">
           <?php foreach (['austin' => 'Austin', 'texas' => 'Around Texas'] as $side => $head): if (empty($news[$side])) continue; ?>
           <h3 class="kit__head"><?php echo $head; ?></h3>

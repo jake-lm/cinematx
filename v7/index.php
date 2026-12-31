@@ -179,7 +179,7 @@ require __DIR__ . '/_chrome.php';
 
       <?php /* ── THE LIST — rank 1 ───────────────────────────────────────── */ ?>
       <section class="card">
-        <?php $reel('Screenings', 'film', ['The full list', '/list']); ?>
+        <?php $reel('Screenings', 'house', ['The full list', '/list']); ?>
         <header class="lister">
           <p class="lister__say">Everything on at the theatres we follow, straight from their own calendars. Pick a theatre to narrow it down, or a poster to go to its page.</p>
 
@@ -251,7 +251,7 @@ require __DIR__ . '/_chrome.php';
         <?php if ($pick): ?>
         <?php /* Film Spotlight — chosen by ctx_film_spotlight() */ ?>
         <section class="card">
-          <?php $reel('Film Spotlight', 'studio');
+          <?php $reel('Film Spotlight', 'marker');
                 $done  = ctx_spot_status($pick, $now);
                 $ahead = array_values(array_filter($pick['showings'], fn($s) => $s['t'] > $now)); ?>
           <?php if ($done): ?><p class="spot__done"><?php echo $e($done); ?></p><?php endif; ?>

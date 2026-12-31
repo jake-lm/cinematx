@@ -144,9 +144,9 @@ Settled across sessions. Do not relitigate without a reason.
   They roll slowly and hold still under the pointer; up to 1180px they're two short lists underneath. On phones it's
   one large and two slim, stacked: swiping hid two of every three.
 - **Every section title is an object** (`v7/_reel.php`), the same in both themes, with one small thing that moves:
-  Screenings a strip of film rolling by (keep it that simple), Film Spotlight an old studio's opening over the Austin skyline
-  (`img/austin-skyline.svg`), Director Spotlight a clapperboard, In the News a front page with the name circled in red
-  pencil, Community a corkboard in a breeze, On Instagram their colours and script with hearts going up, Featured
+  Screenings plain theatre red with the house lights coming up and down, Film Spotlight black on paper with a
+  highlighter over one word (those two are the top of the page: keep them simple and inviting), Director Spotlight a clapperboard, In the News a news
+  channel's bulletin with a light pulsing by the date (modern, not old newsprint), Community a corkboard in a breeze, On Instagram their colours and script with hearts going up, Featured
   Member a star on the sidewalk, Resources a road case and its sticker. The lettering keeps the site's dots, inside a
   solid outline so thin strokes don't fray (`.reel__own`).
 - **The name is Cinema Texas** (2026-12-30), never "TX". The hero alone keeps its red comma: "Cinema, Texas". The

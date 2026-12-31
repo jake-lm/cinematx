@@ -19,7 +19,7 @@
 @use "sass:math";
 @import url("https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..900&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&family=Anton&display=swap");
 // The section titles' lettering ("Section titles"), only the letters they use.
-@import url("https://fonts.googleapis.com/css2?family=Grand+Hotel&family=Limelight&family=Permanent+Marker&family=Saira+Stencil+One&family=UnifrakturMaguntia&family=Yesteryear&text=InstagramDirectorScreeningsIntheNewsCommunityFeaturedMemberResources&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Grand+Hotel&family=Limelight&family=Permanent+Marker&family=Saira+Stencil+One&text=InstagramDirectorCommunityFeaturedMemberResources&display=swap");
 
 :root {
   // ── Paper (default) ──────────────────────────────────────────────────────
@@ -4988,43 +4988,24 @@ a.seg__btn { text-decoration: none; }
   &::before { content: attr(data-word) / ''; position: absolute; inset: 0; padding: inherit; color: var(--ink); -webkit-text-stroke: 0; mask: halftone(3, 90, 0.45, 0.85) 0 0 / 24px 90px; }
 }
 
-// Screenings: a strip of film going by, lettered like an old picture's title card.
-// The film rolling is all that moves.
-.reel--film {
-  --reel-pad: var(--s-4); --edge: 14px; border-color: #0A0806;
-  background: radial-gradient(ellipse 60% 110% at 40% 50%, #4A3822, #2A2015 60%, #17120C);
-  .reel__own { --ink: #FBEFD3; top: -1px; margin: -0.2em 0; padding: 0.2em 0.12em 0.3em 0.02em; font-family: 'Yesteryear', var(--f-display); font-size: 1.12em; font-weight: 400; }
+// The first two are the plainest: they're the top of the page, and there to welcome
+// people in. Screenings: theatre red, and the house lights coming slowly up and down.
+.reel--house {
+  --reel-pad: var(--s-4); border-color: #5E1B1F; background: #86282D; color: #FFF3DC;
+  &::before { content: ''; position: absolute; z-index: -1; inset: 0; background: radial-gradient(ellipse 58% 150% at 26% 40%, rgba(255, 170, 100, 0.34), transparent); animation: house-lights 6s ease-in-out infinite alternate; }
 }
-.reel__holes {
-  position: absolute; z-index: -1; inset: 0 0 auto; height: var(--edge); overflow: hidden; background: #0A0806; box-shadow: 0 1px 0 rgba(255, 214, 150, 0.22);
-  &::before { content: ''; position: absolute; inset: 0 -22px 0 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='14'%3E%3Crect x='6' y='3.5' width='10' height='7' rx='2' fill='%23E9C995' fill-opacity='.72'/%3E%3C/svg%3E") 0 0 / 22px 14px; animation: film-run 4s linear infinite; }
-}
-.reel__holes--foot { inset: auto 0 0; box-shadow: 0 -1px 0 rgba(255, 214, 150, 0.22); }
-@keyframes film-run { to { transform: translateX(-22px); } }
+@keyframes house-lights { from { opacity: 0.35; } to { opacity: 1; } }
 
-// Film Spotlight: the opening of an old studio picture. Gold letters standing over
-// Austin at night (img/austin-skyline.svg), and the searchlights out.
-.reel--studio {
-  --reel-pad: var(--s-5); border-color: #060A1C;
-  background: radial-gradient(ellipse 70% 90% at 62% 118%, #C2603F, rgba(140, 58, 88, 0.75) 38%, transparent 78%), linear-gradient(#0A1238, #26296B 62%, #4C3576);
-  .reel__title { gap: 0.24em; top: -3px; font-family: 'Anton', Impact, sans-serif; font-size: clamp(34px, 2.8vw, 42px); font-weight: 400; text-transform: uppercase; }
-  .reel__own {
-    --ink: #FFF0C4; letter-spacing: 0.035em; -webkit-text-stroke-width: 1px; text-shadow: 1px 1px 0 #8C5218, 2px 2px 0 #74410F, 3px 3px 0 #58300B, 4px 4px 0 #3D2108, 5px 7px 9px rgba(4, 6, 24, 0.7);
-    &::before { color: transparent; background: linear-gradient(#FFF6D6 12%, #FFCF62 48%, #E2912C 88%); background-clip: text; text-shadow: none; }
+// Film Spotlight: black on paper, one word gone over with a highlighter.
+.reel--marker { --reel-pad: var(--s-5); background: #F5F0E3; color: #1B1815; .reel__title { gap: 0.3em; } }
+.reel__mark {
+  position: relative; isolation: isolate;
+  &::before {
+    content: ''; position: absolute; z-index: -1; inset: -2px -10px -2px; animation: marker 10s ease-in-out infinite;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 44' preserveAspectRatio='none'%3E%3Cpath d='M8 7C70 3 140 5 195 2.500q4 .5 3.500 6L196 37q-.5 4-4 4C130 40 60 43 5 42q-4 0-3.500-5L4 11q.5-4 4-4z' fill='%23FFE04A'/%3E%3Cpath d='M4 25c60-4 130-1 192-4l-1.500 13C130 34 60 38 3 37z' fill='%23FFD21F' opacity='.55'/%3E%3C/svg%3E") 0 0 / 100% 100%;
   }
 }
-.reel__sky {
-  position: absolute; z-index: -1; inset: 0; background: radial-gradient(circle at 22px 15px, #fff 0 0.8px, transparent 1.4px), radial-gradient(circle at 97px 9px, #cfd8ff 0 0.7px, transparent 1.3px), radial-gradient(circle at 61px 41px, #fff 0 0.5px, transparent 1.1px), radial-gradient(circle at 128px 27px, #ffe9c4 0 0.8px, transparent 1.4px); background-size: 151px 60px;
-  &::after { content: ''; position: absolute; inset: 0; background: url("/img/austin-skyline.svg") 100% 100% / auto 56px no-repeat; }
-  i {
-    position: absolute; left: 47%; bottom: -14px; width: 74px; height: 260px; margin-left: -37px; clip-path: polygon(46% 100%, 54% 100%, 100% 0, 0 0); transform-origin: 50% 100%;
-    background: linear-gradient(to top, #FFF3C9, rgba(255, 222, 140, 0.55) 22%, rgba(255, 210, 130, 0.26) 45%, transparent 85%); mix-blend-mode: screen; animation: sky-sweep 7s ease-in-out infinite alternate;
-    &:nth-child(2) { left: 72%; --from: 38deg; --to: -52deg; animation-duration: 9s; animation-delay: -3s; }
-    &:nth-child(3) { left: 90%; --from: -66deg; --to: 8deg; animation-duration: 11s; animation-delay: -6s; }
-  }
-}
-@keyframes sky-sweep { from { transform: rotate(var(--from, -58deg)); } to { transform: rotate(var(--to, 34deg)); } }
-@media (prefers-reduced-motion: reduce) { .reel__sky i { transform: rotate(-38deg); &:nth-child(2) { transform: rotate(24deg); } &:nth-child(3) { transform: rotate(-20deg); } } }
+@keyframes marker { 0%, 6% { clip-path: inset(0 100% 0 0); opacity: 1; } 16% { clip-path: inset(0); } 92% { clip-path: inset(0); opacity: 1; } 98%, 100% { clip-path: inset(0); opacity: 0; } }
 
 // Director Spotlight: a clapperboard, the name written on the slate. The top stick
 // is hinged at the left and comes down now and then.
@@ -5044,22 +5025,16 @@ a.seg__btn { text-decoration: none; }
 }
 @keyframes clap { 0%, 82% { transform: none; } 90%, 94% { transform: rotate(-4.5deg); animation-timing-function: cubic-bezier(0.7, 0, 1, 0.6); } 95.4%, 100% { transform: none; } }
 
-// In the News: a newspaper's front page, its name between the day and the beat.
-.reel--paper {
-  --reel-pad: var(--s-5); display: grid; grid-template-columns: 1fr auto 1fr; border-color: #A79F8D; color: #1C1A17;
-  background: linear-gradient(#1C1A17, #1C1A17) 0 9px / 100% 1px no-repeat, linear-gradient(#1C1A17, #1C1A17) 0 calc(100% - 9px) / 100% 1px no-repeat, linear-gradient(#1C1A17, #1C1A17) 0 calc(100% - 6px) / 100% 2px no-repeat, grain(0.3, 0.26, 0.2, 0.8, 0.9, -0.36), #DEDACE;
-  .reel__title { grid-area: 1 / 2; gap: 0.24em; }
-  .reel__own { --ink: #1C1A17; padding: 0.04em 0.02em 0.12em; font-family: 'UnifrakturMaguntia', Georgia, serif; font-size: 1.12em; font-weight: 400; -webkit-text-stroke-width: 1px; }
+// In the News: a news channel's bulletin. Navy, one word in a block, and the day with
+// a light on beside it.
+.reel--bulletin { --reel-pad: var(--s-5); border-color: #0C2144; background: #143363; color: #fff; .reel__title { align-items: center; gap: 0.26em; } }
+.reel__block { padding: 0.09em 0.2em 0.03em; background: #fff; color: #143363; }
+.reel__live {
+  order: 1; display: flex; align-items: center; gap: 9px; margin-left: auto; font-size: 14px; font-weight: 500; white-space: nowrap; color: rgba(255, 255, 255, 0.88);
+  &::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #FF4A48; animation: live 2.4s ease-in-out infinite; }
 }
-.reel--paper .reel__own:last-child::after {   // a red pencil goes round it
-  --turn: 360deg;
-  content: ''; position: absolute; inset: -9px -12px -8px; -webkit-text-stroke: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 60' preserveAspectRatio='none'%3E%3Cpath d='M62 4C30 2 5 12 4 30s26 27 58 26 55-11 54-28S88 5 52 7' fill='none' stroke='%23B3282D' stroke-width='2.6' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0 / 100% 100%;
-  mask: conic-gradient(#000 var(--turn), transparent 0); transform: scaleX(-1) rotate(2deg); animation: pencil 10s ease-in-out infinite;
-}
-@keyframes pencil { 0%, 12% { --turn: 0deg; opacity: 1; } 24% { --turn: 360deg; } 88% { --turn: 360deg; opacity: 1; } 95%, 100% { --turn: 360deg; opacity: 0; } }
-.reel__ear { grid-area: 1 / 1; font-family: Newsreader, Georgia, serif; font-size: 14px; font-style: italic; line-height: 1.25; text-wrap: balance; }
-.reel__ear--day { grid-column: 3; text-align: right; }
-@container (max-width: 620px) { .reel__ear { display: none; } }
+@keyframes live { 50% { opacity: 0.25; } }
+@container (max-width: 480px) { .reel__live span { display: none; } }
 
 // Community: the corkboard by the door, its name cut out of flyers.
 .reel--board {
