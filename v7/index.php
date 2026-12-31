@@ -178,6 +178,7 @@ require __DIR__ . '/_chrome.php';
         <a class="hero__poster" href="<?php echo $e($f['url'] ?: '#'); ?>" target="_blank" rel="noopener"
            aria-label="<?php echo $e($f['display_title'] . ', ' . date('g:ia', $f['timestamp']) . ', ' . ctx_venue_short($f['venue'])); ?>">
           <img src="<?php echo $e(str_replace('/t/p/w300/', '/t/p/w500/', $f['poster'])); ?>" alt="" />
+          <?php echo ctx_shot_logo($f, true); ?>
           <span class="shot__time"><span class="shot__t"><?php echo date('g:ia', $f['timestamp']); ?></span></span>
         </a>
         <?php endforeach; $next = $hero['films'][0]; ?>
@@ -273,7 +274,8 @@ require __DIR__ . '/_chrome.php';
           <article class="spot">
             <div class="spot__top">
               <a class="spot__poster" href="<?php echo $e($pick['url'] ?: '/list'); ?>" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
-                <img src="<?php echo $e(str_replace('/t/p/w300/', '/t/p/w500/', $pick['poster'])); ?>" alt="" /></a>
+                <img src="<?php echo $e(str_replace('/t/p/w300/', '/t/p/w500/', $pick['poster'])); ?>" alt="" />
+                <?php echo ctx_shot_logo($pick, false, array_filter(array_column($pick['showings'], 'venue'))); ?></a>
               <div>
                 <p class="spot__when<?php echo $done ? ' spot__when--past' : ''; ?>">Tonight, <?php echo $e(ctx_showing_line($ahead ?: $pick['showings'])); ?></p>
                 <h3 class="spot__name<?php echo mb_strlen($pick['display_title']) > 18 ? ' spot__name--long' : ''; ?>"><?php echo $e($pick['display_title']); ?></h3>

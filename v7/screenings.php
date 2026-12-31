@@ -1016,6 +1016,7 @@ function ctx_film_box(array $f, $h = 'h3') {
   <a class="film__art"<?php echo $link($f['url'] ?? ''); ?> tabindex="-1" aria-hidden="true">
     <?php if ($poster): ?><img src="<?php echo $e($size('w500')); ?>" alt="" loading="lazy" /><?php endif; ?>
   </a>
+  <?php echo ctx_shot_logo($f, true, $venues); ?>
 
   <div class="film__body">
     <div class="film__head">
@@ -1113,12 +1114,14 @@ function ctx_venue_logo($venue, $class) {
 }
 
 /**
- * The logo for a poster's corner: none if a festival's banner is there, or the poster
+ * The logo for a poster's corner, or one for each of $venues where a film is at several.
+ * $big for the large posters: the hero, the spotlight, By film. None if a festival's banner is there, or the poster
  * already carries one, being a logo itself or We Luv Video's own flyer.
  */
-function ctx_shot_logo(array $s) {
+function ctx_shot_logo(array $s, $big = false, array $venues = []) {
     if (!empty($s['festival']) || strpos($s['poster'] ?? '', '/uploads/flyers/') === 0 || in_array($s['poster'] ?? '', [HYPERREAL_LOGO, WELUVVIDEO_LOGO], true)) return '';
-    return ctx_venue_logo($s['venue'], 'shot__logo');
+    $logos = implode('', array_map(fn($v) => ctx_venue_logo($v, 'shot__logo'), array_unique($venues ?: [$s['venue']])));
+    return $logos === '' ? '' : '<span class="shot__logos' . ($big ? ' shot__logos--big' : '') . '">' . $logos . '</span>';
 }
 
 /**
