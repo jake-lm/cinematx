@@ -5021,14 +5021,17 @@ a.seg__btn { text-decoration: none; }
 
 .reel--press { --reel-pad: var(--s-5); --one: 236, 228, 208; --two: 150, 170, 196; --three: 196, 84, 78; }   // In the News: newsprint and a red pencil
 
-// On Instagram: flashbulbs, going off now and then.
+// On Instagram: their colours, a shade deeper so the letters read, and flashbulbs
+// going off now and then. Violet on the left, where the title is; it's pale at the other end.
 .reel--flash {
-  --reel-pad: var(--s-5);
+  --reel-pad: var(--s-5); color: #fff;
+  background: radial-gradient(ellipse 60% 150% at 104% 118%, #F8B550, rgba(240, 122, 58, 0.9) 34%, transparent 74%), linear-gradient(98deg, #4B3BB5, #8E2C9F 34%, #C92C6D 66%, #DD4A48);
   .reel__title { display: flex; align-items: baseline; gap: 0.24em; padding: 0; mask: none; }
   .reel__dots { padding: 0.1em 0.04em 0.16em 0; mask: halftone(4, 60, 0.5, 1.3) 0 0 / 32px 60px; }
 }
-// The nearest free script to Instagram's own lettering. Solid: its strokes are too thin for the dots.
-.reel__script { padding-right: 0.06em; font-family: 'Grand Hotel', var(--f-display); font-size: 1.3em; font-weight: 400; line-height: 1; letter-spacing: 0; transform: translateY(-2px); }
+// The nearest free script to Instagram's own lettering. Its strokes are thin, so they're
+// thickened a little and get a finer mesh.
+.reel__script { margin: -0.2em 0; padding: 0.2em 0.1em 0.3em 0.04em; font-family: 'Grand Hotel', var(--f-display); font-size: 1.3em; font-weight: 400; line-height: 1; letter-spacing: 0; -webkit-text-stroke: 0.8px currentColor; mask: halftone(3, 60, 0.3, 0.9) 0 0 / 24px 60px; transform: translateY(-2px); }
 .reel__flash {
   position: absolute; z-index: -1; inset: 0; opacity: 0;
   background: radial-gradient(circle at 82% 60%, rgba(226, 236, 255, 0.75), rgba(150, 178, 230, 0.22) 22%, transparent 58%);
@@ -5138,32 +5141,45 @@ a.seg__btn { text-decoration: none; }
   .clip::before { transition: background-color var(--t-mid) var(--ease); }
   .clip:hover::before, .clip:focus-visible::before { background-color: rgba(12, 10, 8, 0.4); }
 }
-// On a desk the whole section sits in another tenth each side, narrower than its
-// neighbours. The cards get a little taller as they get narrower, so the words fit.
-@media (min-width: 981px) { .newsroom { display: grid; grid-template-columns: 10% minmax(0, 1fr) 10%; .news { grid-column: 2; } } }
-
-// Beside it, out to the window's edge: newspaper pages rolling off the press, one up
-// and one down. Faint, and fading out at the top, the foot and the far side.
-.wire { display: none; }
-@media (min-width: 981px) {
-  .wire {
-    --out: to left;
-    display: block; position: relative; grid-row: 1; grid-column: 1; min-width: 0; overflow: hidden; margin: 0 clamp(12px, 1.2vw, 20px) 0 calc(var(--gut) * -0.9); color: var(--text); opacity: 0.42; pointer-events: none; user-select: none;
-    mask: linear-gradient(transparent, #000 14%, #000 86%, transparent), linear-gradient(var(--out), #000 45%, transparent); mask-composite: intersect;
-  }
-  .wire--b { --out: to right; grid-column: 3; margin: 0 calc(var(--gut) * -0.9) 0 clamp(12px, 1.2vw, 20px); .wire__roll { animation-direction: reverse; } }
-  .wire__roll { position: absolute; inset: 0 0 auto; animation: wire 150s linear infinite; .wire.is-off & { animation-play-state: paused; } }
-}
-.wire__page { columns: 104px; column-gap: 14px; column-rule: 1px solid color-mix(in srgb, currentColor 40%, transparent); }
-@keyframes wire { to { transform: translateY(-50%); } }
+// On a desk the whole section sits in further than its neighbours, and the space that
+// leaves either side holds a newspaper column: more headlines, and films showing once.
+// Each rolls slowly past and holds still under the pointer. Narrower windows have no
+// room for that, so there the columns are two short lists underneath.
+.wire { min-width: 0; }
+.wire__head { margin: 0; padding: 7px 0 6px; border-block: 1px solid var(--line-2); box-shadow: 0 -3px 0 var(--bg), 0 -4px 0 var(--line-2); font-size: 14px; font-weight: 600; line-height: 1.2; color: var(--red-hi); }
+.wire__page { margin: 0; padding: 0; list-style: none; li { border-bottom: 1px solid var(--line); } }
 .wire__item {
-  margin: 0; padding: 8px 0 14px; break-inside: avoid;
-  small { display: block; margin-bottom: 4px; font-family: var(--f-ui); font-size: 9px; font-weight: 600; line-height: 1.2; letter-spacing: 0.04em; text-transform: uppercase; }
-  b { display: block; font-family: Newsreader, Georgia, serif; font-size: clamp(13px, 1.05vw, 17px); font-weight: 500; line-height: 1.12; letter-spacing: -0.01em; overflow-wrap: break-word; hyphens: auto; }
-  i { display: block; height: calc(var(--n) * 12px); margin-top: 7px; background: repeating-linear-gradient(currentColor 0 1px, transparent 1px 4px); opacity: 0.32; }   // the story, too small to read
+  display: block; padding: 11px 0 12px; color: var(--text); text-decoration: none;
+  small { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 600; line-height: 1.25; color: var(--text-3); }
+  b { display: block; font-family: Newsreader, Georgia, serif; font-size: clamp(16px, 1.1vw, 19px); font-weight: 500; line-height: 1.16; letter-spacing: -0.01em; overflow-wrap: break-word; text-wrap: pretty; }
 }
-@media (prefers-reduced-motion: reduce) { .wire__roll { animation: none; } }
+a.wire__item:hover b, a.wire__item:focus-visible b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.wire__text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin-top: 5px; font-size: 13px; line-height: 1.36; color: var(--text-2); }
+.wire__foot { display: block; margin-top: 5px; font-size: 12px; line-height: 1.35; color: var(--text-3); }
+@keyframes wire { to { transform: translateY(-50%); } }
+@media (min-width: 1181px) {
+  .newsroom { display: grid; grid-template-columns: 12% minmax(0, 1fr) 12%; }
+  .news { grid-area: 1 / 2; }
+  .wire { grid-area: 1 / 1; display: flex; flex-direction: column; contain: size; margin: 4px clamp(14px, 1.3vw, 22px) 0 0; }   // as tall as the news, whatever is in it
+  .wire--b { grid-column: 3; margin: 4px 0 0 clamp(14px, 1.3vw, 22px); .wire__roll { animation-direction: reverse; animation-duration: calc(var(--n) * 12s); } }   // shorter entries
+  .wire__view { flex: 1; min-height: 0; overflow: hidden; mask: linear-gradient(transparent, #000 18px calc(100% - 48px), transparent); }
+  .wire__roll { animation: wire calc(var(--n) * 20s) linear infinite; }
+  .wire.is-off, .wire:hover, .wire:has(:focus-visible) { .wire__roll { animation-play-state: paused; } }
+}
+@media (max-width: 1180px) {
+  .newsroom { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5) var(--s-6); .news { grid-column: 1 / -1; } }
+  .wire__page + .wire__page, .wire__page li:nth-child(n + 5) { display: none; }
+  .wire__page li:nth-child(4) { border-bottom: 0; }
+}
+@media (min-width: 981px) and (max-width: 1180px) { .newsroom { padding-inline: 10%; } }
+@media (max-width: 760px) { .newsroom { grid-template-columns: minmax(0, 1fr); } .wire__text { display: none; } }
+@media (min-width: 1181px) and (prefers-reduced-motion: reduce) {   // still, and scrolled by hand
+  .wire__roll { animation: none; }
+  .wire__view { overflow-y: auto; scrollbar-width: thin; }
+  .wire__page + .wire__page { display: none; }
+}
 @media (max-width: 1440px) { .clip { aspect-ratio: 6 / 5; } }
+@media (min-width: 761px) { .news__row:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); .clip { aspect-ratio: 16 / 9; } } }   // a week with only two
 @media (min-width: 761px) and (max-width: 1300px) {
   .clip { aspect-ratio: 23 / 20; }
   .clip__body { padding: 12px; }

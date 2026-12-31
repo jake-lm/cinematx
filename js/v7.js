@@ -1090,6 +1090,8 @@
       es.forEach(function (e) { e.target.classList.toggle('is-off', !e.isIntersecting); });
     });
     $$('.reel, .wire').forEach(function (r) { io.observe(r); });
+    // Tabbing to a headline scrolls its column; put it back after, or the roll runs out early.
+    $$('.wire__view').forEach(function (v) { v.addEventListener('focusout', function () { v.scrollTop = 0; }); });
   }
 
   // ══ Overlays ═════════════════════════════════════════════════════════════

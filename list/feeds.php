@@ -78,20 +78,36 @@ function ctx_news_all($force = false) {
     return is_file($file) ? (json_decode((string)file_get_contents($file), true) ?: []) : [];
 }
 
-/** What the front page shows: $n a side, newest first, each from a different site where it can be. */
+/** Who publishes it: CultureMap's city editions are one publication. */
+function ctx_news_paper($by) { return strpos($by, 'CultureMap') === 0 ? 'CultureMap' : $by; }
+
+/**
+ * What the front page shows: $n a side, newest first, and never two from the same
+ * publication, on either side. The side with fewer publications to choose from picks
+ * first, so one that covers both goes where it's needed. Shows fewer before it repeats one.
+ */
 function ctx_news($now, $n = 3) {
-    $out = [];
+    $sides = [];
     foreach (ctx_news_all() as $side => $stories) {
         $lead = array_column(array_filter(NEWS_FEEDS[$side] ?? [], fn($f) => !empty($f['first'])), 0);
-        $first = $second = $by = [];
+        $first = [];
         foreach ($stories as $s) {
             if (empty($s['img']) || $s['at'] > $now || $s['at'] < $now - (NEWS_DAYS[$side] ?? 30) * 86400) continue;
-            $by[$s['by']] = ($by[$s['by']] ?? 0) + 1;
-            if ($by[$s['by']] === 1) $first[] = $s;
-            elseif ($by[$s['by']] === 2) $second[] = $s;
+            $first += [ctx_news_paper($s['by']) => $s];
         }
-        usort($first, fn($a, $b) => in_array($b['by'], $lead, true) <=> in_array($a['by'], $lead, true));     // otherwise left as they were
-        $pick = array_slice(array_merge($first, $second), 0, $n);
+        uasort($first, fn($a, $b) => in_array($b['by'], $lead, true) <=> in_array($a['by'], $lead, true));     // otherwise left as they were
+        $sides[$side] = $first;
+    }
+    $picks = $used = [];
+    $turns = $sides;
+    uasort($turns, fn($a, $b) => count($a) <=> count($b));
+    foreach ($turns as $side => $first) {
+        $picks[$side] = array_slice(array_diff_key($first, $used), 0, $n);
+        $used += $picks[$side];
+    }
+    $out = [];
+    foreach ($sides as $side => $_) {
+        $pick = array_values($picks[$side]);
         usort($pick, fn($a, $b) => $b['at'] <=> $a['at']);
         if ($pick) $out[$side] = $pick;
     }

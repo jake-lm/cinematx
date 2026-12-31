@@ -137,9 +137,11 @@ Settled across sessions. Do not relitigate without a reason.
 - **In the News is Austin and Texas only** (`list/feeds.php`, `v7/_news.php`): three stories from Austin, three from
   around Texas. National film coverage is dropped even when a Texas site runs it; Hyperreal always gets a place.
   Each is one picture with the site's own logo top left (`img/news/`), the headline and writer over the foot, and
-  two lines of summary on hover. No picture, no story. On desktop the whole
-  section is inset a further 10% each side, narrower than its neighbours on purpose, and faint newspaper columns
-  (`.wire`: the other recent headlines) roll past in the space either side. On phones it's
+  two lines of summary on hover. No picture, no story, and never two of the six from one publication
+  (CultureMap's city editions count as one). On desktop the whole section is inset a further 12% each side, narrower
+  than its neighbours on purpose, and that space only holds two newspaper columns (`.wire`), all links: "More
+  headlines" (the other recent stories) and "One night only" (films showing once in the next week and not again).
+  They roll slowly and hold still under the pointer; up to 1180px they're two short lists underneath. On phones it's
   one large and two slim, stacked: swiping hid two of every three.
 - **The name is Cinema Texas** (2026-12-30), never "TX". The hero alone keeps its red comma: "Cinema, Texas". The
   web address, email and Instagram handle are unchanged.
