@@ -152,9 +152,6 @@ require __DIR__ . '/_chrome.php';
           </div>
           <div class="hero__set">
           <button class="btn btn--quiet" type="button" data-open="submit"><i class="fa-solid fa-plus" aria-hidden="true"></i> Submit a screening</button>
-          <?php if (!$signed): ?>
-          <button class="btn btn--quiet" type="button" data-open="account" data-account="up"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Sign up</button>
-          <?php endif; ?>
           </div>
         </div>
       </div>
@@ -174,6 +171,18 @@ require __DIR__ . '/_chrome.php';
       </div>
       <?php endif; ?>
     </section>
+
+    <?php if (!$signed): ?>
+    <?php // Blue, over a red card and a white one: that's the flag. ?>
+    <section class="join" aria-labelledby="join-us">
+      <svg class="join__star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8h8.4l-6.8 4.9 2.6 8.1-6.8-5-6.8 5 2.6-8.1L1 9h8.4z"/></svg>
+      <div class="join__txt">
+        <h2 class="join__name" id="join-us">Join the Texas cinematic revolution!</h2>
+        <p class="join__say">Save films, show the ones you&rsquo;ve made, write for the site, and find other film people. It&rsquo;s free.</p>
+      </div>
+      <button class="btn join__go" type="button" data-open="account" data-account="up">Sign up</button>
+    </section>
+    <?php endif; ?>
     </div>
 
     <div class="canvas__in canvas__in--index" id="tonight">

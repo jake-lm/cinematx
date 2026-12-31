@@ -6782,7 +6782,7 @@ a.seg__btn {
 .hero {
   max-width: var(--canvas);
   margin: 0 auto;
-  padding: var(--s-3) 0 var(--s-7);
+  padding: var(--s-2) 0 var(--s-6);
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   gap: var(--s-7);
@@ -6806,9 +6806,9 @@ a.seg__btn {
 }
 
 .hero__mark {
-  margin: 0 0 var(--s-5) -0.04em;
+  margin: 0 0 var(--s-4) -0.04em;
   font-family: var(--f-name);
-  font-size: clamp(50px, 8.8vw, 148px);
+  font-size: clamp(48px, 7.2vw, 122px);
   font-weight: 500;
   line-height: 0.88;
   letter-spacing: -0.045em;
@@ -6824,11 +6824,11 @@ a.seg__btn {
 }
 
 .hero__line {
-  margin: 0 0 var(--s-5);
+  margin: 0 0 var(--s-4);
   max-width: 30em;
   text-wrap: balance;
   font-family: var(--f-read);
-  font-size: clamp(17px, 1.5vw, 22px);
+  font-size: clamp(17px, 1.35vw, 20px);
   line-height: 1.4;
   color: var(--text-2);
 }
@@ -6856,6 +6856,66 @@ a.seg__btn {
     white-space: nowrap;
   }
 }
+.join {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--s-5);
+  margin: 0 auto var(--s-6);
+  padding: var(--s-4) var(--s-5);
+  border: 1px solid #1B3563;
+  border-radius: var(--radius);
+  background: #17305C;
+  color: #F6F1E6;
+}
+
+@media (min-width: 981px) {
+  .join {
+    max-width: min(var(--canvas), 100vw - 2 * clamp(var(--s-6), (100vw - 900px) * 0.5, 10vw));
+  }
+}
+.join__star {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  fill: #F6F1E6;
+}
+
+.join__txt {
+  flex: 1;
+  min-width: 0;
+}
+
+.join__name {
+  margin: 0;
+  font-family: var(--f-name);
+  font-size: clamp(22px, 2vw, 29px);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.join__say {
+  margin: 5px 0 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: rgba(246, 241, 230, 0.8);
+}
+
+.join__go {
+  flex: none;
+  padding-inline: var(--s-6);
+  background: #F6F1E6;
+  border-color: #F6F1E6;
+  color: #17305C;
+}
+.join__go:hover {
+  background: #fff;
+  color: #17305C;
+}
+
 .landing {
   position: relative;
 }
@@ -7107,7 +7167,7 @@ a.seg__btn {
 .hero__fan {
   position: relative;
   justify-self: center;
-  width: min(40%, 236px);
+  width: min(34%, 200px);
 }
 
 .hero__poster {
@@ -7160,7 +7220,7 @@ a.seg__btn {
   }
 }
 .hero__next {
-  margin: var(--s-5) -45% 0;
+  margin: var(--s-5) -55% 0;
   text-align: center;
   text-wrap: balance;
   font-family: var(--f-display);
@@ -11764,10 +11824,22 @@ html.glides {
     padding: var(--s-3) 0 var(--s-6);
   }
   .hero__mark {
-    font-size: clamp(56px, 21.5vw, 130px);
+    font-size: clamp(52px, 18.5vw, 116px);
   }
   .hero__fan {
-    width: 46%;
+    width: 42%;
+  }
+  .join {
+    flex-wrap: wrap;
+    gap: var(--s-3) var(--s-4);
+    margin-bottom: var(--s-4);
+    padding: var(--s-4);
+  }
+  .join .join__txt {
+    flex: 1 1 0;
+  }
+  .join .join__go {
+    width: 100%;
   }
   .finder__key {
     display: none;
