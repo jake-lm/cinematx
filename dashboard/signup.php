@@ -52,21 +52,6 @@ function auth_clear($conn) {
 }
 
 /**
- * Start an authenticated session.
- *
- * session_regenerate_id() is the point of this function. Without it the id the
- * browser arrived with stays valid after login, so anyone able to plant a
- * cookie first — and sibling subdomains on cinematx.net can — could fixate a
- * session, wait for the member to sign in, and then use that same id as them.
- */
-function auth_login($email) {
-    session_regenerate_id(true);
-    session_unset();
-    $_SESSION['logged']   = 'yes';
-    $_SESSION['username'] = $email;
-}
-
-/**
  * Letterboxd stores a bare username: it is interpolated into
  * letterboxd.com/<lb>/ on the profile and directory, and handed to
  * fetch_letterboxd_profile(). People paste the whole profile URL, which
@@ -169,7 +154,13 @@ else if($action==='login') {
   }
   if ($redirect !== null) $redirect = strtok($redirect, '?');
 
-  if (auth_throttled($conn)) { header('Location: ' . ($redirect ?? '/dashboard/') . '?error=109'); exit; }
+  // The popup asks for JSON, so a wrong password can be put right where it was typed.
+  $say = function ($error) use ($redirect) {
+    if (!empty($_POST['ajax'])) { header('Content-Type: application/json'); echo json_encode($error ? ['success' => false, 'error' => $error] : ['success' => true]); exit; }
+    header('Location: ' . ($error ? ($redirect ?? '/dashboard/') . "?error=$error" : ($redirect ?? '/')));
+    exit;
+  };
+  if (auth_throttled($conn)) $say('109');
 
   $sql1 = $conn->prepare("SELECT * FROM `users` WHERE `email` = :email LIMIT 1");
   $sql1->execute([':email' => $user]);
@@ -180,26 +171,40 @@ else if($action==='login') {
 
 	if($user === "" || $pass === "" || $pwv === false) {
     auth_fail($conn);
-    header('Location: ' . ($redirect ?? '/dashboard/') . '?error=100');
-    exit;
+    $say('100');
 	}
 	else {
     auth_clear($conn);
-    auth_login($user);
-
     // If PHP's default algorithm has moved on since this hash was written,
     // now is the only moment the plaintext is available to upgrade it.
-    if (password_needs_rehash($qUser['password'], PASSWORD_DEFAULT)) {
+    $hash = $qUser['password'];
+    if (password_needs_rehash($hash, PASSWORD_DEFAULT)) {
+      $hash = password_hash($pass, PASSWORD_DEFAULT);
       $conn->prepare("UPDATE `users` SET `password` = :p WHERE `id` = :id")
-           ->execute([':p' => password_hash($pass, PASSWORD_DEFAULT), ':id' => $qUser['id']]);
+           ->execute([':p' => $hash, ':id' => $qUser['id']]);
     }
+    ctx_session_login($qUser['email'], $hash);
 
     $stmt = $conn->prepare("UPDATE `users` SET `last_date` = :last_date WHERE `email` = :email");
     $stmt->execute([':last_date' => time(), ':email' => $user]);
 
-    header('Location: ' . ($redirect ?? '/'));
-    exit;
+    $say(null);
 	}
+}
+else if ($action === 'forgot') {
+  // Says the same thing whether or not there's an account. The link is followed at /reset/.
+  header('Content-Type: application/json');
+  $no    = function ($say) { echo json_encode(['ok' => false, 'say' => $say]); exit; };
+  $email = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
+  if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !filter_var($email, FILTER_VALIDATE_EMAIL)) $no('That email doesn’t look right.');
+  if (!ctx_mail_ready() && !CTX_DEBUG) $no('We can’t send email just now. Try again later.');
+  if (!auth_allow($conn, 'forgot:' . ($_SERVER['REMOTE_ADDR'] ?? ''), 10) || !auth_allow($conn, 'forgot:' . mb_substr(mb_strtolower($email), 0, 150), 4)) $no('We’ve sent a few already. Check your spam folder, or try again in an hour.');
+  $q = $conn->prepare("SELECT `id`, `email` FROM `users` WHERE `email` = ? LIMIT 1");
+  $q->execute([$email]);
+  $who = $q->fetch(PDO::FETCH_ASSOC);
+  if ($who) ctx_send_reset($conn, $who);
+  echo json_encode(['ok' => true, 'peek' => $who ? ctx_mail_peek($who['email']) : null]);
+  exit;
 }
 else if($action==='signup') {
   // Anyone can. The account works straight away for looking around and saving films;
@@ -210,21 +215,22 @@ else if($action==='signup') {
   $email = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
   $pass  = is_string($_POST['pw'] ?? null) ? $_POST['pw'] : '';
   if (($_POST['homepage'] ?? '') !== '') { echo json_encode(['success' => true]); exit; }      // a bot; let it think so
-  if ($email === '' || $pass === '' || $pass !== ($_POST['pw2'] ?? '')) $no('102');
+  if ($email === '' || $pass === '') $no('102');
   if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 255) $no('103');
   if (strlen($pass) < PW_MIN || strlen($pass) > PW_MAX) $no('110');
   if (email_holder($conn, $email, true)) $no('104');
   if (!auth_allow($conn, 'join:' . ($_SERVER['REMOTE_ADDR'] ?? ''), 10)) $no('109');
 
+  $hash = password_hash($pass, PASSWORD_DEFAULT);
   try {
     $conn->prepare("INSERT INTO `users` (email, password, active, sign_date, last_date) VALUES (?, ?, 0, ?, ?)")
-         ->execute([$email, password_hash($pass, PASSWORD_DEFAULT), time(), time()]);
+         ->execute([$email, $hash, time(), time()]);
   } catch (PDOException $x) {
     if ($x->getCode() === '23000') $no('104');      // someone took it a moment ago
     throw $x;
   }
   $who = ['id' => (int)$conn->lastInsertId(), 'email' => $email];
-  auth_login($email);
+  ctx_session_login($email, $hash);
   $_SESSION['mailed'] = ctx_send_confirm($conn, $who);      // false: the page offers to try again
   echo json_encode(['success' => true]);
   exit;

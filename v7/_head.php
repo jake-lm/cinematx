@@ -24,6 +24,7 @@ $root       = dirname(__DIR__);
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#0E0E10" />
 <title><?php echo ctx_e($ctx_title); ?></title>
 <?php if (!empty($ctx_meta)) echo $ctx_meta; ?>
 <?php // The theme, set before first paint. Notes stay in PHP so visitors don't see them.
@@ -46,6 +47,7 @@ $root       = dirname(__DIR__);
   var theme = fam === 'marquee' ? (mode === 'light' ? 'marquee' : 'marquee-dark')
                                  : (mode === 'light' ? 'light' : 'dark');
   document.documentElement.setAttribute('data-theme', theme);
+  if (theme === 'light') document.querySelector('meta[name=theme-color]').content = '#F4F1EB';
 }catch(e){}</script>
 <link rel="stylesheet" href="/css/v7.css?v=<?php echo filemtime($root . '/css/v7.css'); ?>" />
 <?php if ($ctx_video): ?>

@@ -11,7 +11,7 @@
 require dirname(__DIR__) . '/v7/_lib.php';
 
 $me = ctx_me($conn);
-if (ctx_state($conn) !== 'member') { header('Location: /' . ($me ? '?welcome=1' : '')); exit; }
+if (ctx_state($conn) !== 'member') { header('Location: /' . ($me ? '?welcome=1' : '?error=113&next=' . rawurlencode($_SERVER['REQUEST_URI'] ?? ''))); exit; }
 
 $members = $conn->query(
     "SELECT u.id, u.name, u.photo, u.banner, u.bio, u.lb, u.faves, GROUP_CONCAT(r.role SEPARATOR '|') AS roles,

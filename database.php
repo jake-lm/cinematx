@@ -27,3 +27,5 @@ try {
   http_response_code(503);
   exit(CTX_DEBUG ? 'Connection failed: ' . $e->getMessage() : 'Service temporarily unavailable.');
 }
+
+if (function_exists('ctx_session_check')) ctx_session_check($conn);      // session_boot.php

@@ -274,6 +274,9 @@
     function paint() {
       btn.innerHTML = '<i class="fa-solid fa-' + (isDark() ? 'sun' : 'moon') + '"></i>';
       btn.title = isDark() ? 'Light' : 'Dark';
+      $$('[data-theme-flip] span').forEach(function (s) { s.textContent = isDark() ? 'Light mode' : 'Dark mode'; });
+      var top = $('meta[name=theme-color]');               // the phone's own bar, above the page
+      if (top) top.content = isDark() ? '#0E0E10' : '#F4F1EB';
     }
     paint();
     btn.addEventListener('click', function () {
@@ -289,6 +292,7 @@
       store.set('ctx-theme', next);
       paint();
     });
+    $$('[data-theme-flip]').forEach(function (b) { b.addEventListener('click', function () { btn.click(); }); });
   }
 
   // ══ Theme switcher ═══════════════════════════════════════════════════════
@@ -484,7 +488,7 @@
   // passed a third of the way up the window is lit; at the very end, the last.
 
   function initSpy() {
-    var links = $$('[data-spy]'), was = null;
+    var links = $$('[data-spy]'), was = null, more = $('[data-more]');
     var spots = links.map(function (a) { return document.getElementById(a.getAttribute('data-spy')); })
       .filter(function (el, i, all) { return el && all.indexOf(el) === i; });
     // A section with nothing in it isn't on the page (On Film, some weeks), so neither is its link.
@@ -510,6 +514,7 @@
         var row = a.parentNode;      // where the links don't all fit, keep the lit one in sight
         if (on && row.scrollWidth > row.clientWidth) row.scrollTo({ left: a.offsetLeft - row.offsetLeft - (row.clientWidth - a.offsetWidth) / 2, behavior: 'smooth' });
       });
+      if (more) more.classList.toggle('is-on', !!now && !$('.is-on[data-spy]', more.parentNode));      // a place that's in the menu
     }
     window.addEventListener('scroll', look, { passive: true });
     window.addEventListener('resize', look);
@@ -1884,91 +1889,152 @@
     });
   }
 
+  // The popup's four parts (sign up, sign in, forgotten password, "check your email")
+  // share one ticket. data-account="up" and so on, anywhere on the page, turns to that part.
   function initJoin() {
-    var form = $('#join-form');
-    if (!form) return;
-
-    // Sign up and Sign in share the popup. Whatever opens it says which.
     var sheet = $('#sheet-account');
-    function first() { var i = $('[data-pane]:not([hidden]) .field__input', sheet); if (i) i.focus(); }
+    if (!sheet) return;
+    var panes = $$('[data-pane]', sheet), tix = $('[data-tix]', sheet), typed = '';
+
+    function pane() { return $('[data-pane]:not([hidden])', sheet); }
+    function first() {
+      var p = pane(), boxes = $$('.field__input', p);
+      (boxes.filter(function (i) { return !i.value; })[0] || boxes[0] || p).focus();
+    }
+    function turn(which) {
+      panes.forEach(function (p) { p.hidden = p.getAttribute('data-pane') !== which; });
+      $('[data-tix-title]', tix).textContent = pane().getAttribute('data-title');
+      $$('.account__err', sheet).forEach(function (e) { e.hidden = true; });
+      var email = $('input[type=email]', pane());
+      if (email && typed) { email.value = typed; email.dispatchEvent(new Event('input')); }
+    }
     document.addEventListener('click', function (e) {
       var b = e.target.closest('[data-account]');
       if (!b) return;
-      var which = b.getAttribute('data-account');
-      $$('[data-pane]', sheet).forEach(function (p) { p.hidden = p.getAttribute('data-pane') !== which; });
-      $$('.tab', sheet).forEach(function (t) {
-        var on = t.getAttribute('data-account') === which;
-        t.classList.toggle('is-on', on); t.setAttribute('aria-pressed', on);
-      });
-      var said = $('[data-said]', sheet);
-      if (said) said.hidden = true;                // it was about the last try
+      turn(b.getAttribute('data-account'));
       if (!b.hasAttribute('data-open')) first();
     });
     sheet.addEventListener('ctx:open', function () { setTimeout(first, 60); });
 
-    // Live email availability — debounced so typing doesn't hit the server on
-    // every keystroke, only once it pauses on something that looks complete.
-    // The border is the whole signal, no text underneath.
-    var emailInput = $('#j-email', form);
-    var emailTimer = null;
-    if (emailInput) {
-      emailInput.addEventListener('input', function () {
-        clearTimeout(emailTimer);
-        var value = emailInput.value.trim();
-        emailInput.classList.remove('field__input--ok', 'field__input--bad');
-        if (!value) return;
-        emailTimer = setTimeout(function () {
-          post('/dashboard/signup.php?action=check_email', { email: value })
-            .then(function (res) {
-              var ok = !!(res && res.valid && res.available);
-              emailInput.classList.toggle('field__input--ok', ok);
-              emailInput.classList.toggle('field__input--bad', !ok);
-            })
-            .catch(function () {});
-        }, 400);
+    // One email between them, printed on the ticket as it's typed.
+    $$('input[type=email]', sheet).forEach(function (i) {
+      i.addEventListener('input', function () { typed = i.value.trim(); print(tix, 'for', typed); });
+    });
+
+    // Says so as soon as an address turns out to be taken, with the way in beside it.
+    var email = $('#j-email'), taken = $('#j-taken'), timer = null;
+    email.addEventListener('input', function () {
+      clearTimeout(timer);
+      taken.hidden = true;
+      email.classList.remove('field__input--ok', 'field__input--bad');
+      var value = email.value.trim();
+      if (value) timer = setTimeout(function () {
+        post('/dashboard/signup.php?action=check_email', { email: value }).then(function (res) {
+          if (email.value.trim() !== value || !res.valid) return;
+          email.classList.add(res.available ? 'field__input--ok' : 'field__input--bad');
+          taken.hidden = res.available;
+        }).catch(function () {});
+      }, 400);
+    });
+
+    var msgs = { '100': 'That email and password don\u2019t match.',
+                 '102': 'Fill in both boxes.',
+                 '103': 'That email doesn\u2019t look right.',
+                 '104': 'That email has an account already.',
+                 '109': 'Too many tries. Wait a while and try again.',
+                 '110': 'Passwords need 8 to 72 characters.' };
+    function send(form, url, wait, done) {
+      var btn = $('[type=submit]', form), err = $('.account__err', form), label = btn.textContent;
+      function no(text) {
+        err.textContent = text; err.hidden = false; err.classList.remove('account__err--soft');
+        btn.textContent = label; btn.disabled = false;
+      }
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (btn.disabled) return;
+        err.hidden = true; btn.textContent = wait; btn.disabled = true;
+        var d = new FormData(form); d.set('ajax', '1');
+        post(url, d).then(function (res) {
+          if (res.success || res.ok) { done(res); return; }
+          no(res.say || msgs[res.error] || 'Something went wrong. Try again.');
+        }).catch(function () { no('That didn\u2019t go through. Try again.'); });
       });
+      return function () { btn.textContent = label; btn.disabled = false; };
     }
+    function go(to) { tear(tix, function () { if (to) location.href = to; else location.reload(); }); }
 
-    // Live password match — no round trip needed, so every keystroke checks.
-    var pw = $('#j-pw', form), pw2 = $('#j-pw2', form);
-    if (pw && pw2) {
-      var checkMatch = function () {
-        pw2.classList.remove('field__input--ok', 'field__input--bad');
-        if (!pw2.value) return;
-        var ok = pw.value === pw2.value;
-        pw2.classList.toggle('field__input--ok', ok);
-        pw2.classList.toggle('field__input--bad', !ok);
-      };
-      pw.addEventListener('input', checkMatch);
-      pw2.addEventListener('input', checkMatch);
-    }
+    // A new account has no name yet, so / asks for it (_gate.php).
+    send($('#join-form'), '/dashboard/signup.php?action=signup', 'Signing you up\u2026', function () { go('/'); });
+    send($('#signin-form'), '/dashboard/signup.php?action=login', 'Signing you in\u2026', function () { go(sheet.getAttribute('data-next')); });
+    var again = send($('#forgot-form'), '/dashboard/signup.php?action=forgot', 'Sending\u2026', function (res) {
+      again();
+      turn('sent');
+      $('[data-sent-to]', sheet).textContent = typed;
+      var peek = $('.gate__dev', sheet);
+      peek.hidden = !res.peek;
+      if (res.peek) $('a', peek).href = res.peek;
+      pane().focus();
+    });
+  }
 
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var btn = form.querySelector('[type=submit]'), err = $('#join-error'), label = btn.value;
-      btn.value = '…'; btn.disabled = true;
+  // ══ The ticket ═══════════════════════════════════════════════════════════
+  // _ticket.php. Prints what's typed; the stub comes off when you're let in.
 
-      post('/dashboard/signup.php?action=signup', new FormData(form))
-        .then(function (res) {
-          if (res && res.success) {
-            // Signed in now, but with no name or role yet — ctx_state() calls
-            // that 'onboard' and / shows the dedicated gate for it, the same
-            // form this used to duplicate inline.
-            location.href = '/';
-            return;
-          }
-          var msgs = { '102': 'Fill every field and make sure the passwords match.',
-                       '104': 'That email is already registered.',
-                       '103': 'That email doesn\u2019t look right.',
-                       '109': 'Too many sign-ups from here. Try again in an hour.',
-                       '110': 'Passwords must be at least 8 characters.' };
-          if (err) { err.textContent = msgs[res && res.error] || 'Something went wrong.'; err.hidden = false; }
-          btn.value = label; btn.disabled = false;
-        })
-        .catch(function () {
-          if (err) { err.textContent = 'Server error. Try again.'; err.hidden = false; }
-          btn.value = label; btn.disabled = false;
-        });
+  function print(tix, line, text) {
+    var el = $('[data-tix-' + line + ']', tix);
+    el.textContent = text || el.getAttribute('data-blank') || '';
+  }
+  function tear(tix, then) {
+    var still = !tix || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (tix) tix.classList.add('is-torn');
+    setTimeout(then, still ? 0 : 620);
+  }
+  function initTicket() {
+    document.addEventListener('click', function (e) {      // see the password
+      var b = e.target.closest('[data-eye]');
+      if (!b) return;
+      var i = $('input', b.parentNode), show = i.type === 'password';
+      i.type = show ? 'text' : 'password';
+      b.textContent = show ? 'Hide' : 'Show';
+      b.setAttribute('aria-pressed', show);
+      b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    });
+    var tix = $('.gate [data-tix]'), form = $('.gate form[data-prints]');
+    if (form) form.addEventListener('input', function () {
+      print(tix, 'for', $('#g-name', form).value.trim() || $('[data-tix-for]', tix).getAttribute('data-was'));
+      print(tix, 'also', $$('input[type=checkbox]:checked', form).map(function (c) { return c.value; }).join(', '));
+    });
+    if (tix) $('[data-tix-for]', tix).setAttribute('data-was', $('[data-tix-for]', tix).textContent);
+    $$('form[data-tear]').forEach(function (f) {
+      var pw = $('input[type=password]', f);
+      f.addEventListener('submit', function (e) {
+        if (pw && pw.value.length < 8) return;             // the page will say why
+        e.preventDefault();
+        tear(tix, function () { f.submit(); });            // submit() doesn't come back through here
+      });
+    });
+  }
+
+  // ══ Folded lists, on phones ══════════════════════════════════════════════
+  // [data-fold] shows its first screenful there, and the rest when asked.
+
+  function initFolds() {
+    if (!window.matchMedia('(max-width: 760px)').matches) return;
+    $$('[data-fold]').forEach(function (box) {
+      if (box.scrollHeight < 640) return;
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'fold__go'; b.textContent = box.getAttribute('data-fold');
+      box.classList.add('is-folded');
+      box.appendChild(b);
+      function open() {
+        if (!box.classList.contains('is-folded')) return;
+        box.style.maxHeight = box.scrollHeight + 'px';
+        box.classList.remove('is-folded');
+        b.remove();
+        setTimeout(function () { box.style.maxHeight = 'none'; }, 500);
+      }
+      b.addEventListener('click', open);
+      box.addEventListener('focusin', function (e) { if (e.target !== b && e.target.matches(':focus-visible')) open(); });
     });
   }
 
@@ -3536,7 +3602,7 @@
 
   function boot() {
     initWelcome(); initTheme(); initThemeSwitcher(); initStackMenu(); initForecastCard(); initRail(); initList(); initFinder(); initProjector(); initReels(); initMap(); initGram(); initPanels(); initSpy(); initSubmit(); initClassForm(); initTell(); initFeatured(); initNews(); initSaved();
-    initOverlays(); initComposer(); initNotes(); initJoin();
+    initOverlays(); initComposer(); initNotes(); initTicket(); initJoin(); initFolds();
     initCopyLink(); initDirectory(); initTheatre(); initScreening();
     initHovercard(); initImageCycle(); initCustomSelect();
     initEdit(); initFaves(); initCopy(); initFilms(); initJobs(); initResend(); initLetterboxdConnect(); initYouMenu();

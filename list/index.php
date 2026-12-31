@@ -174,12 +174,12 @@ require dirname(__DIR__) . '/v7/_chrome.php';
         </div>
 
         <div class="listing__controls">
-          <div class="seg" role="group" aria-label="Arrange the list">
+          <div class="seg seg--by" role="group" aria-label="Arrange the list">
             <button class="seg__btn is-on" data-by="time">By time</button>
             <button class="seg__btn" data-by="film">By film</button>
           </div>
 
-          <div class="seg">
+          <div class="seg seg--when">
             <button class="seg__btn is-on" data-when="week">Week</button>
             <button class="seg__btn" data-when="today">Today</button>
             <button class="seg__btn" data-when="tmrw">Tomorrow</button>

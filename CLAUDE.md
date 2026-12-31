@@ -31,6 +31,8 @@ conversion is complete. Don't edit it.
 | `list/calendar.php` `list/showings.php` `list/saved.php` | Add to calendar (one showing, by `ctx_show_id()`), every film with its showings, and a member's saved films. Films are recognised by `ctx_film_key()`; `initSaved()` applies the same rules |
 | `list/wide.php` `list/classes.php` | Alamo's new releases for Now Playing, and classes around town. Both fetched by the cache warmer |
 | `mail.php` `confirm/` | Sending email over SMTP, and the link that confirms a new member. No mail settings on a `CTX_DEBUG` machine: messages go to `data/outbox/` |
+| `v7/_ticket.php` `reset/` | The ticket on every sign-in and sign-up step, and setting a new password from an emailed link (`ctx_send_reset()` in `mail.php`). A changed password signs out every other device (`ctx_session_check()`) |
+| `v7/_menu.php` | The phone menu, the last of the five tabs along the bottom. `$ctx_tabs` in `_chrome.php` picks the other four; everything else goes in here |
 | `users/profile.php` `v7/_edit.php` | A member's profile, and the popup that edits it (saved by `updateprof` in `dashboard/signup.php`) |
 | `v7/member_films.php` `dashboard/films.php` | Films members made; an admin picks one for the front page at `/_admin/member_films.php` |
 | `jobs/index.php` `v7/jobs.php` `dashboard/jobs.php` | The job board: anyone reads, members post and see how to reply. `jobs.active` as in `events`, 4 taken down by its poster; approved at `/_admin/events.php` |

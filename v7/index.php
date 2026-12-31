@@ -484,6 +484,8 @@ require __DIR__ . '/_chrome.php';
           <p class="houses__say">The theatres and film clubs we follow, and what each one has coming up next.</p>
         </header>
 
+        <?php // On phones these go sideways, one swipe to a theatre. ?>
+        <div class="houses__run">
         <?php foreach ($theatres as $name => $t):
           $pic   = !empty($t['photo']) && ($t['photo']['ok'] || CTX_DEBUG) ? $t['photo'] : null;
           $films = $t['next']['films'];
@@ -527,6 +529,7 @@ require __DIR__ . '/_chrome.php';
           </div>
         </article>
         <?php endforeach; ?>
+        </div>
         <?php require __DIR__ . '/_classes.php'; ?>
         </div>
         <div class="houses__side">

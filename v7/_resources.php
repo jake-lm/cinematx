@@ -34,7 +34,7 @@ $resources = [
         <div class="kit-run" id="resources">
         <aside class="card kit" aria-label="Resources for filmmakers">
           <?php $reel('Resources', 'crate'); ?>
-          <div class="kit__in">
+          <div class="kit__in" data-fold="All resources">
             <p class="kit__say">Making something? Start here.</p>
             <?php foreach ($resources as $head => $list): ?>
             <h3 class="kit__head"><?php echo ctx_e($head); ?></h3>

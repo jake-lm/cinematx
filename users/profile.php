@@ -14,7 +14,7 @@ require_once dirname(__DIR__) . '/v7/member_films.php';
 
 $now = $CTX_NOW;
 $me  = ctx_me($conn);
-if (ctx_state($conn) !== 'member') { header('Location: /' . ($me ? '?welcome=1' : '')); exit; }
+if (ctx_state($conn) !== 'member') { header('Location: /' . ($me ? '?welcome=1' : '?error=113&next=' . rawurlencode($_SERVER['REQUEST_URI'] ?? ''))); exit; }
 
 $q = $conn->prepare("SELECT * FROM `users` WHERE `id` = :id AND `active` = 1 LIMIT 1");
 $q->execute([':id' => (int)($_GET['id'] ?? $me['id'])]);

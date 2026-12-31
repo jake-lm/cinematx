@@ -52,3 +52,35 @@ function ctx_session_start() {
 
     setcookie(session_name(), session_id(), time() + CTX_SESSION_LIFETIME, '/', '', $https, true);
 }
+
+/**
+ * Start an authenticated session.
+ *
+ * session_regenerate_id() is the point of this function. Without it the id the
+ * browser arrived with stays valid after login, so anyone able to plant a
+ * cookie first — and sibling subdomains on cinematx.net can — could fixate a
+ * session, wait for the member to sign in, and then use that same id as them.
+ */
+function ctx_session_login($email, $hash) {
+    session_regenerate_id(true);
+    session_unset();
+    $_SESSION['logged']        = 'yes';
+    $_SESSION['username']      = $email;
+    $_SESSION['last_activity'] = time();
+    $_SESSION['key']           = ctx_session_key($hash);
+}
+
+/** Changes whenever their password does. */
+function ctx_session_key($hash) { return substr(hash('sha256', (string)$hash), 0, 24); }
+
+/**
+ * Signs out a session begun with a password that has since been changed, so a reset
+ * shuts out whoever else was in. Run by database.php, which every page loads after
+ * starting the session. Ones from before this existed have no key and are left to expire.
+ */
+function ctx_session_check($conn) {
+    if (session_status() !== PHP_SESSION_ACTIVE || !isset($_SESSION['username'], $_SESSION['key'])) return;
+    $q = $conn->prepare("SELECT `password` FROM `users` WHERE `email` = ? LIMIT 1");
+    $q->execute([$_SESSION['username']]);
+    if (!hash_equals($_SESSION['key'], ctx_session_key($q->fetchColumn()))) $_SESSION = ['last_activity' => time()];
+}

@@ -78,13 +78,23 @@ function ctx_mail_peek($to) {
 
 const CTX_CONFIRM_FOR = 172800;      // two days
 
+/** A new link's secret part, kept only as a hash. It replaces any they had. */
+function ctx_mail_link($conn, $uid, callable $hash, $for) {
+    $token = rtrim(strtr(base64_encode(random_bytes(24)), '+/', '-_'), '=');
+    $conn->prepare("DELETE FROM `email_links` WHERE uid = ? OR expires < ?")->execute([$uid, time()]);
+    $conn->prepare("INSERT INTO `email_links` (hash, uid, expires) VALUES (?, ?, ?)")->execute([$hash($token), $uid, time() + $for]);
+    return $token;
+}
+
+/** Never from the request's Host, which a stranger can set, except on a CTX_DEBUG machine with no mail. */
+function ctx_mail_site() {
+    return !ctx_mail_ready() && defined('CTX_DEBUG') && CTX_DEBUG ? 'http://' . ($_SERVER['HTTP_HOST'] ?? 'localhost:8080') : rtrim(CTX_SITE_URL, '/');
+}
+
 /** Emails a member their link. Any sent before it stop working. */
 function ctx_send_confirm($conn, array $who) {
-    $token = rtrim(strtr(base64_encode(random_bytes(24)), '+/', '-_'), '=');
-    $conn->prepare("DELETE FROM `email_links` WHERE uid = ? OR expires < ?")->execute([$who['id'], time()]);
-    $conn->prepare("INSERT INTO `email_links` (hash, uid, expires) VALUES (?, ?, ?)")->execute([hash('sha256', $token), $who['id'], time() + CTX_CONFIRM_FOR]);
-    // Never from the request's Host, which a stranger can set.
-    $site = !ctx_mail_ready() && defined('CTX_DEBUG') && CTX_DEBUG ? 'http://' . ($_SERVER['HTTP_HOST'] ?? 'localhost:8080') : rtrim(CTX_SITE_URL, '/');
+    $token = ctx_mail_link($conn, $who['id'], fn($t) => hash('sha256', $t), CTX_CONFIRM_FOR);
+    $site  = ctx_mail_site();
     return ctx_mail($who['email'], 'Confirm your email for Cinema Texas',
         "Welcome to Cinema Texas.\n\nFollow this link to confirm it's you and finish signing up:\n\n$site/confirm/?t=$token\n\n"
       . "It works for two days. If you didn't sign up, ignore this and nothing will happen.\n\nCinema Texas\nFilm culture in Austin\n");
@@ -101,4 +111,27 @@ function ctx_confirm_for($conn, $token) {
 function ctx_confirm($conn, $uid) {
     $conn->prepare("UPDATE `users` SET confirmed = ?, active = 1 WHERE id = ? AND confirmed IS NULL")->execute([time(), $uid]);
     $conn->prepare("DELETE FROM `email_links` WHERE uid = ?")->execute([$uid]);
+}
+
+// ── A forgotten password ───────────────────────────────────────────────────
+// Kept in the same table, but hashed differently, so neither kind of link does the other's job.
+
+const CTX_RESET_FOR = 3600;      // an hour
+
+function ctx_reset_hash($token) { return hash_hmac('sha256', $token, 'reset'); }
+
+/** Emails a member a link to /reset/. Any sent before it stop working. */
+function ctx_send_reset($conn, array $who) {
+    $token = ctx_mail_link($conn, $who['id'], 'ctx_reset_hash', CTX_RESET_FOR);
+    return ctx_mail($who['email'], 'Set a new password for Cinema Texas',
+        "Follow this link to pick a new password:\n\n" . ctx_mail_site() . "/reset/?t=$token\n\n"
+      . "It works once, for an hour. If you didn't ask for it, ignore this and your password stays as it is.\n\nCinema Texas\nFilm culture in Austin\n");
+}
+
+/** Whose link this is, or null if it's no good any more. */
+function ctx_reset_for($conn, $token) {
+    if (!is_string($token) || $token === '' || strlen($token) > 100) return null;
+    $q = $conn->prepare("SELECT u.* FROM `email_links` l JOIN `users` u ON u.id = l.uid WHERE l.hash = ? AND l.expires > ?");
+    $q->execute([ctx_reset_hash($token), time()]);
+    return $q->fetch(PDO::FETCH_ASSOC) ?: null;
 }

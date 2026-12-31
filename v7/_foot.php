@@ -28,57 +28,62 @@ $signed    = ctx_me($conn) !== null;
 if (!empty($ctx_extra_sheets)) echo $ctx_extra_sheets;
 ?>
 
-<?php if (empty($ctx_admin_nav)) require __DIR__ . '/_saved.php'; ?>
+<?php if (empty($ctx_admin_nav)) { require __DIR__ . '/_saved.php'; require __DIR__ . '/_menu.php'; } ?>
 
-<?php if (!$signed): ?>
-<?php
+<?php if (!$signed):
+require_once __DIR__ . '/_ticket.php';
 $err = $_GET['error'] ?? null;
 $msg = ['100' => 'That email and password don’t match.',
-        '102' => 'Fill every field and make sure the passwords match.',
-        '104' => 'That email is already registered.',
         '109' => 'Too many failed attempts. Wait fifteen minutes and try again.',
-        '110' => 'Passwords must be at least 8 characters.',
-        '106' => 'Add your name and pick a role.'][$err] ?? null;
-$in  = in_array($err, ['100', '109'], true);   // these two come from signing in
-?>
-<section class="sheet sheet--account" id="sheet-account" role="dialog" aria-modal="true" aria-label="Your account">
-  <div class="sheet__head">
-    <div class="tabs">
-      <button class="tab<?php echo $in ? '' : ' is-on'; ?>" type="button" data-account="up" aria-pressed="<?php echo $in ? 'false' : 'true'; ?>">Sign up</button>
-      <button class="tab<?php echo $in ? ' is-on' : ''; ?>" type="button" data-account="in" aria-pressed="<?php echo $in ? 'true' : 'false'; ?>">Sign in</button>
-    </div>
-    <button class="ibtn sheet__x" type="button" data-close title="Close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
-  </div>
-  <div class="sheet__body">
-    <?php if ($msg): ?><p class="account__err" data-said role="alert"><?php echo ctx_e($msg); ?></p><?php endif; ?>
+        '113' => 'That page is for members. Sign in and we’ll take you there.'][$err] ?? null;
+// Where to go once they're in: the members' page they were after, or $ctx_next. Otherwise they stay put.
+$next = $ctx_next ?? $_GET['next'] ?? '';
+if (!is_string($next) || !preg_match('#^/(?![/\\\\])[^\s\\\\]*$#', $next)) $next = $msg ? '/' : '';
+// Whatever opens it says which part: data-account. ?>
+<section class="sheet sheet--account" id="sheet-account" role="dialog" aria-modal="true" aria-label="Your account" data-next="<?php echo ctx_e($next); ?>">
+  <button class="ibtn sheet__x account__x" type="button" data-close title="Close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+  <div class="account">
+    <?php ctx_ticket($msg ? 'Welcome back' : 'Become a member', '', '', 'h2'); ?>
 
-    <?php // Email and password only. A new member's name and role are asked for by
+    <?php // Email and password only. A new member's name and roles are asked for by
           // _gate.php, where initJoin() sends them once this goes through. ?>
-    <form id="join-form" data-pane="up"<?php echo $in ? ' hidden' : ''; ?>>
-      <h2 class="account__title">Become a member</h2>
-      <p class="account__say">Save films to your profile, find other members, and write for the site. It’s free. We’ll email you a link to confirm it’s you.</p>
-      <p class="account__err" id="join-error" role="alert" hidden></p>
+    <form id="join-form" data-pane="up" data-title="Become a member" novalidate<?php echo $msg ? ' hidden' : ''; ?>>
+      <p class="account__say">It&rsquo;s free. Keep the films you want to see, post and answer jobs, and be found in the directory.</p>
+      <p class="account__err" role="alert" hidden></p>
       <input type="hidden" name="ajax" value="1" />
       <div class="field"><label class="field__label" for="j-email">Email</label>
-        <input class="field__input" id="j-email" type="email" name="email" autocomplete="email" /></div>
-      <div class="account__pair">
-        <div class="field"><label class="field__label" for="j-pw">Password</label>
-          <input class="field__input" id="j-pw" type="password" name="pw" placeholder="8+ characters" autocomplete="new-password" /></div>
-        <div class="field"><label class="field__label" for="j-pw2">Confirm password</label>
-          <input class="field__input" id="j-pw2" type="password" name="pw2" autocomplete="new-password" /></div>
-      </div>
+        <input class="field__input" id="j-email" type="email" name="email" autocomplete="email" autocapitalize="none" spellcheck="false" />
+        <p class="field__hint field__hint--bad" id="j-taken" role="status" hidden>That email has an account already. <button type="button" data-account="in">Sign in</button></p></div>
+      <?php ctx_pw_field('j-pw', 'Password', 'new-password', '8 or more characters'); ?>
       <div class="submit-form__trap" aria-hidden="true"><label>Leave this empty <input name="homepage" type="text" tabindex="-1" autocomplete="off" /></label></div>
-      <input class="btn btn--block account__go" type="submit" value="Sign up" />
+      <button class="btn btn--block account__go" type="submit">Sign up</button>
+      <p class="account__swap">Already a member? <button type="button" data-account="in">Sign in</button></p>
     </form>
 
-    <form action="/dashboard/signup.php?action=login" method="post" data-pane="in"<?php echo $in ? '' : ' hidden'; ?>>
-      <h2 class="account__title">Welcome back</h2>
+    <form id="signin-form" action="/dashboard/signup.php?action=login" method="post" data-pane="in" data-title="Welcome back" novalidate<?php echo $msg ? '' : ' hidden'; ?>>
+      <p class="account__err<?php echo $err === '113' ? ' account__err--soft' : ''; ?>"<?php echo $msg ? ' data-said' : ' hidden'; ?> role="alert"><?php echo ctx_e($msg); ?></p>
       <div class="field"><label class="field__label" for="s-email">Email</label>
-        <input class="field__input" id="s-email" type="email" name="email" autocomplete="username" /></div>
-      <div class="field"><label class="field__label" for="s-pw">Password</label>
-        <input class="field__input" id="s-pw" type="password" name="pw" autocomplete="current-password" /></div>
+        <input class="field__input" id="s-email" type="email" name="email" autocomplete="username" autocapitalize="none" spellcheck="false" /></div>
+      <?php ctx_pw_field('s-pw', 'Password', 'current-password'); ?>
       <button class="btn btn--block account__go" type="submit">Sign in</button>
+      <p class="account__swap"><button type="button" data-account="forgot">Forgot your password?</button></p>
+      <p class="account__swap">New here? <button type="button" data-account="up">Become a member</button></p>
     </form>
+
+    <form id="forgot-form" data-pane="forgot" data-title="Lost your ticket?" novalidate hidden>
+      <p class="account__say">Tell us your email and we&rsquo;ll send you a link to pick a new password.</p>
+      <p class="account__err" role="alert" hidden></p>
+      <div class="field"><label class="field__label" for="f-email">Email</label>
+        <input class="field__input" id="f-email" type="email" name="email" autocomplete="username" autocapitalize="none" spellcheck="false" /></div>
+      <button class="btn btn--block account__go" type="submit">Email me a link</button>
+      <p class="account__swap"><button type="button" data-account="in">Back to signing in</button></p>
+    </form>
+
+    <div data-pane="sent" data-title="Check your email" tabindex="-1" hidden>
+      <p class="account__say">If <b data-sent-to></b> has an account, a link is on its way. It works once, for an hour.</p>
+      <p class="gate__dev" hidden>No mail is set up on this computer, so here&rsquo;s the link: <a href="#">pick a new password</a>.</p>
+      <p class="account__swap">Nothing there? Check your spam folder, or <button type="button" data-account="forgot">try again</button>.</p>
+    </div>
   </div>
 </section>
 <?php endif; ?>

@@ -22,7 +22,7 @@ $cls_row = function (array $c) { ?>
 <?php }; ?>
         <section class="card lessons" id="classes" aria-label="Classes">
           <?php $reel('Classes', 'chalk'); ?>
-          <div class="lessons__in">
+          <div class="lessons__in" data-fold="All classes">
             <?php if ($cls_film): ?>
             <h3 class="kit__head">Film and video</h3>
             <ul class="lessons__list"><?php foreach (array_slice($cls_film, 0, 6) as $c) $cls_row($c); ?></ul>

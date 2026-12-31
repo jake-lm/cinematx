@@ -12,8 +12,8 @@
 //                            set: dashboard films showtimes instagram)
 //    $ctx_admin_nav  bool    admin pages: a side rail with _admin/_nav.php's links
 //
-//  Everywhere else the links are along the bar, and in a strip along the foot
-//  of the screen on phones. Most of them are places on the front page: there
+//  Everywhere else the links are along the bar. On phones four of them are tabs
+//  along the foot of the screen, with the rest behind a fifth (_menu.php). Most of them are places on the front page: there
 //  they scroll, and initSpy() in v7.js lights the one you're at; from any
 //  other page they lead back to it.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -40,9 +40,10 @@ $ctx_links  = [
     ['The List',    'calendar-days',   '/list',              'list'],
 ];
 $ctx_pages  = ['list', 'jobs', 'directory'];   // pages of their own, not places on the front one
-$ctx_link = function ($l, $class, $inner) use ($on, $ctx_pages) {
+$ctx_tabs  = ['tonight', 'list', 'news', 'community'];   // the four on phones
+$ctx_link = function ($l, $class, $inner, $more = '') use ($on, $ctx_pages) {
     [, , $href, $key] = $l;
-    return '<a class="' . $class . $on($key) . '" href="' . $href . '"' . (in_array($key, $ctx_pages, true) ? '' : ' data-spy="' . $key . '"') . '>' . $inner . '</a>';
+    return '<a class="' . $class . $on($key) . '" href="' . $href . '"' . (in_array($key, $ctx_pages, true) ? '' : ' data-spy="' . $key . '"') . $more . '>' . $inner . '</a>';
 };
 ?>
 <?php if (!empty($ctx_admin_nav)): ?>
@@ -61,15 +62,11 @@ $ctx_link = function ($l, $class, $inner) use ($on, $ctx_pages) {
 <?php else: ?>
 <aside class="rail">
   <nav class="rail__nav" aria-label="Site">
-    <?php // Phones only. It swipes sideways, so The List comes up beside Tonight, where
-          // it's always in sight. Members get "You" for their own pages, held at the
-          // right-hand end, and About moves in there. ?>
-    <?php foreach (array_merge([$ctx_links[0], end($ctx_links)], array_slice($ctx_links, 1, -1)) as $l) echo $ctx_link($l, 'rail__link' . ($full && $l[3] === 'about' ? ' rail__link--full' : ''),
-        '<span class="ico"><i class="fa-solid fa-' . $l[1] . '"></i></span><span class="txt">' . $l[0] . '</span>'), "\n    "; ?>
-    <?php if ($full): ?>
-    <button class="rail__link" type="button" data-you aria-haspopup="true" aria-expanded="false">
-      <span class="ico"><i class="fa-solid fa-ellipsis"></i></span><span class="txt">You</span></button>
-    <?php endif; ?>
+    <?php // Phones only. ?>
+    <?php $ctx_by = array_column($ctx_links, null, 3);
+    foreach ($ctx_tabs as $t) echo $ctx_link($ctx_by[$t], 'rail__link', '<span class="ico"><i class="fa-solid fa-' . $ctx_by[$t][1] . '"></i></span><span class="txt">' . $ctx_by[$t][0] . '</span>'), "\n    "; ?>
+    <button class="rail__link<?php echo $ctx_active && !in_array($ctx_active, ['index', ...$ctx_tabs], true) ? ' is-on' : ''; ?>" type="button" data-open="menu" data-more aria-haspopup="dialog">
+      <span class="ico"><i class="fa-solid fa-bars"></i></span><span class="txt">Menu</span></button>
   </nav>
 </aside>
 <?php endif; ?>
@@ -100,7 +97,7 @@ $ctx_link = function ($l, $class, $inner) use ($on, $ctx_pages) {
     // the swatch popover below on public pages.
     $ctx_theme_switcher_enabled = false;
     if (!$ctx_theme_switcher_enabled || !empty($ctx_admin_nav)): ?>
-    <button class="ibtn" id="theme" title="Light"><i class="fa-solid fa-sun"></i></button>
+    <button class="ibtn bar__wide" id="theme" title="Light"><i class="fa-solid fa-sun"></i></button>
     <?php else: ?>
     <?php // Paper/Marquee family plus light/dark mode — admin keeps the plain
           // button above untouched; initTheme() and initThemeSwitcher() in
@@ -135,17 +132,13 @@ $ctx_link = function ($l, $class, $inner) use ($on, $ctx_pages) {
       <button type="button" class="theme-mode" id="theme-mode"><i class="fa-solid fa-moon"></i><span>Dark</span></button>
     </div>
     <?php endif; ?>
-    <?php if ($full && empty($ctx_admin_nav)): // Their own pages. The phone strip's "You" opens the same menu. ?>
+    <?php if ($full && empty($ctx_admin_nav)): // Their own pages. On phones they're in _menu.php. ?>
     <button class="you" type="button" data-you aria-haspopup="true" aria-expanded="false"><?php echo ctx_e($first ?: 'You'); ?> <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
     <div class="you-menu" id="you-menu">
       <a class="you-menu__link<?php echo $on('profile'); ?>" href="/users/profile.php?id=<?php echo (int)$me['id']; ?>">
         <i class="fa-solid fa-user"></i><span>Profile</span></a>
-      <a class="you-menu__link you-menu__link--phone<?php echo $on('directory'); ?>" href="/directory">
-        <i class="fa-solid fa-users"></i><span>Directory</span></a>
       <a class="you-menu__link" href="/users/profile.php?id=<?php echo (int)$me['id']; ?>&amp;edit=1">
         <i class="fa-solid fa-gear"></i><span>Edit profile</span></a>
-      <a class="you-menu__link you-menu__link--phone" href="<?php echo $at; ?>#about">
-        <i class="fa-solid fa-circle-info"></i><span>About</span></a>
     </div>
     <?php endif; ?>
     <?php if (empty($ctx_admin_nav)): ?>
@@ -153,9 +146,9 @@ $ctx_link = function ($l, $class, $inner) use ($on, $ctx_pages) {
     <?php endif; ?>
     <?php if ($signed): ?>
       <?php if ($full && (int)($me['admin'] ?? 0) === 1): ?>
-      <a class="ibtn" href="/_admin/" title="Admin"><i class="fa-solid fa-toolbox"></i></a>
+      <a class="ibtn bar__wide" href="/_admin/" title="Admin"><i class="fa-solid fa-toolbox"></i></a>
       <?php endif; ?>
-      <form action="/dashboard/signup.php?action=logout" method="post" style="display:flex;">
+      <form action="/dashboard/signup.php?action=logout" method="post" class="bar__out">
         <button class="ibtn" type="submit" title="Sign out"><i class="fa-solid fa-arrow-right-from-bracket"></i></button>
       </form>
     <?php else: ?>
