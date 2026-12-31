@@ -34,7 +34,7 @@ $shares  = $is_me || $who['show_saved'];
 $saved   = $shares ? (ctx_saved_films($conn, $who['id']) ?? []) : [];
 [$soon, $library] = $saved ? ctx_saved_now($saved, ctx_listed($conn, $now), $now) : [[], []];
 
-$lb = !empty($who['lb']) ? fetch_letterboxd_profile($who['lb']) : [];
+$lb = lb_with_faves($who, !empty($who['lb']) ? fetch_letterboxd_profile($who['lb']) : []);
 
 $links = array_filter([
     $who['lb'] ? ['Letterboxd', 'https://letterboxd.com/' . rawurlencode($who['lb']) . '/'] : null,
@@ -159,7 +159,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
           <?php /* ── Writing ─────────────────────────────────────────────── */ ?>
           <?php if ($writing): ?>
           <section class="card">
-            <?php $reel('Writing', 'typed', $is_me ? ['Write', '/dashboard#write'] : null); ?>
+            <?php $reel('Writing', 'typed'); ?>
             <ul class="works">
               <?php foreach ($writing as $p): ?>
               <li><a href="<?php echo $e(ctx_post_url($p['id'], $p['title'])); ?>">
@@ -179,22 +179,27 @@ require dirname(__DIR__) . '/v7/_chrome.php';
 
         <?php /* ── Letterboxd ──────────────────────────────────────────── */ ?>
         <div class="houses__side">
-          <?php if (!empty($lb['favorites']) || !empty($lb['recent'])): ?>
+          <?php $faves = !empty($lb['favorites']); $lately = !empty($lb['recent']); ?>
+          <?php if ($faves || $lately || $is_me): ?>
           <section class="card">
-            <?php $reel('Letterboxd', 'dots', ['Profile', 'https://letterboxd.com/' . rawurlencode($who['lb']) . '/']); ?>
-            <div class="spot star"><?php echo ctx_star_films($lb, 10); ?></div>
-          </section>
-          <?php elseif ($is_me): ?>
-          <section class="card">
-            <?php $reel('Letterboxd', 'dots'); ?>
-            <div class="spot">
-              <?php if ($who['lb']): ?>
-              <p class="prof__say">Nothing came back for <?php echo $e($who['lb']); ?>. <button type="button" data-open="edit">Check the username</button>, or try again later.</p>
-              <?php else: ?>
-              <p class="prof__say">Add your username to show your favorites and what you&rsquo;ve watched lately.</p>
-              <div class="lb-connect">
-                <input type="text" id="lb-input" class="field__input" placeholder="Username" aria-label="Letterboxd username" autocapitalize="none" autocomplete="off" />
-                <button class="btn" id="lb-save" type="button">Add</button>
+            <?php $who['lb'] ? $reel('Letterboxd', 'dots', ['Profile', 'https://letterboxd.com/' . rawurlencode($who['lb']) . '/']) : $reel('Favorites', 'dots'); ?>
+            <div class="spot star<?php echo $who['lb'] ? '' : ' star--faves'; ?>">
+              <?php if ($is_me && !$faves): ?>
+              <p class="prof__say">Which four films would you show someone first?</p>
+              <button class="btn star__pick" type="button" data-open="edit" data-to="#faves">Pick your favorites</button>
+              <?php endif; ?>
+              <?php echo ctx_star_films($lb, 10, (bool)$who['lb']); ?>
+              <?php if ($is_me && !$lately): ?>
+              <div class="star__lb">
+                <?php if ($who['lb']): ?>
+                <p class="prof__say">Letterboxd has nothing watched lately for <?php echo $e($who['lb']); ?>. <button type="button" data-open="edit">Check the username</button> if that seems wrong.</p>
+                <?php else: ?>
+                <p class="prof__say">On Letterboxd? Add your username to show what you&rsquo;ve watched lately.</p>
+                <div class="lb-connect">
+                  <input type="text" id="lb-input" class="field__input" placeholder="Username" aria-label="Letterboxd username" autocapitalize="none" autocomplete="off" />
+                  <button class="btn" id="lb-save" type="button">Add</button>
+                </div>
+                <?php endif; ?>
               </div>
               <?php endif; ?>
             </div>

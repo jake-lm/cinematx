@@ -76,6 +76,31 @@ function lb_fetch_favorites($username) {
     return $favorites;
 }
 
+// Letterboxd stopped letting us read profile pages in late 2026, so members pick their
+// four favorites with us (users.faves, from v7/_edit.php). Until they do, any we
+// saved from Letterboxd stand in. Same shape either way.
+function lb_with_faves($who, array $lb) {
+    if (($who['faves'] ?? null) !== null) $lb['favorites'] = json_decode($who['faves'], true) ?: [];
+    return $lb;
+}
+
+// What the popup sent, as films: each is the link of one already showing, or the
+// TMDB id of a new one. Returns [films, whether any couldn't be looked up].
+function lb_take_faves(array $sent, array $showing) {
+    $have = array_column($showing, null, 'link');
+    $out = []; $missed = false;
+    foreach (array_slice(array_filter($sent, 'is_string'), 0, 4) as $x) {
+        $film = $have[$x] ?? null;
+        if (!$film && ctype_digit($x) && $x > 0) {
+            $link = 'https://letterboxd.com/tmdb/' . (int)$x . '/';   // Letterboxd's own way to a film by its TMDB id
+            $film = $have[$link] ?? null;
+            if (!$film && ($d = tmdb_movie_by_id($x))) $film = ['title' => $d['title'], 'year' => $d['year'], 'link' => $link, 'poster' => $d['poster']];
+        }
+        if ($film) $out[$film['link']] = $film; else $missed = true;
+    }
+    return [array_values($out), $missed];
+}
+
 // RSS is Letterboxd's own sanctioned feed for external consumption — no bot
 // wall, and it includes the watched date, which the profile page's HTML does not.
 function lb_fetch_recent_from_rss($username, $limit = 3) {

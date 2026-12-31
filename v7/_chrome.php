@@ -38,9 +38,10 @@ $ctx_links  = [
     ['About',       'circle-info',     $at . '#about',       'about'],
     ['The List',    'calendar-days',   '/list',              'list'],
 ];
-$ctx_link = function ($l, $class, $inner) use ($on) {
+$ctx_pages  = ['list', 'directory'];   // pages of their own, not places on the front one
+$ctx_link = function ($l, $class, $inner) use ($on, $ctx_pages) {
     [, , $href, $key] = $l;
-    return '<a class="' . $class . $on($key) . '" href="' . $href . '"' . ($key === 'list' ? '' : ' data-spy="' . $key . '"') . '>' . $inner . '</a>';
+    return '<a class="' . $class . $on($key) . '" href="' . $href . '"' . (in_array($key, $ctx_pages, true) ? '' : ' data-spy="' . $key . '"') . '>' . $inner . '</a>';
 };
 ?>
 <?php if (!empty($ctx_admin_nav)): ?>
@@ -84,7 +85,8 @@ $ctx_link = function ($l, $class, $inner) use ($on) {
   <?php else: ?>
   <a class="bar__mark" href="<?php echo CTX_HOME; ?>"><img src="/img/iconimg.png" alt="" width="26" height="26" /><span>Cinema Texas</span></a>
   <nav class="bar__nav" aria-label="Site">
-    <?php foreach ($ctx_links as $l) echo $ctx_link($l, 'bar__link' . ($l[3] === 'list' ? ' bar__link--page' : ''), $l[0]), "\n    "; ?>
+    <?php foreach ($ctx_links as $l) echo $ctx_link($l, 'bar__link' . ($l[3] === 'list' ? ' bar__link--page' : ''), $l[0]), "\n    ";
+          if ($full) echo $ctx_link(['Directory', 'users', '/directory', 'directory'], 'bar__link', 'Directory'), "\n"; ?>
   </nav>
   <?php endif; ?>
 
@@ -137,9 +139,7 @@ $ctx_link = function ($l, $class, $inner) use ($on) {
     <div class="you-menu" id="you-menu">
       <a class="you-menu__link<?php echo $on('profile'); ?>" href="/users/profile.php?id=<?php echo (int)$me['id']; ?>">
         <i class="fa-solid fa-user"></i><span>Profile</span></a>
-      <a class="you-menu__link<?php echo $on('dashboard'); ?>" href="/dashboard">
-        <i class="fa-solid fa-gauge"></i><span>Dashboard</span></a>
-      <a class="you-menu__link<?php echo $on('directory'); ?>" href="/directory">
+      <a class="you-menu__link you-menu__link--phone<?php echo $on('directory'); ?>" href="/directory">
         <i class="fa-solid fa-users"></i><span>Directory</span></a>
       <a class="you-menu__link" href="/users/profile.php?id=<?php echo (int)$me['id']; ?>&amp;edit=1">
         <i class="fa-solid fa-gear"></i><span>Edit profile</span></a>
@@ -151,7 +151,6 @@ $ctx_link = function ($l, $class, $inner) use ($on) {
     <button class="ibtn savedb" type="button" data-open="saved" title="Saved films" aria-label="Saved films"><svg viewBox="0 0 12 16" aria-hidden="true"><path d="M1.5 1.5h9v12.4L6 10.6l-4.5 3.3z"/></svg><span class="savedb__n" id="saved-n" hidden></span></button>
     <?php endif; ?>
     <?php if ($signed): ?>
-      <?php if ($full): ?><a class="ibtn" href="/dashboard" title="Write"><i class="fa-solid fa-pen"></i></a><?php endif; ?>
       <?php if ($full && (int)($me['admin'] ?? 0) === 1): ?>
       <a class="ibtn" href="/_admin/" title="Admin"><i class="fa-solid fa-toolbox"></i></a>
       <?php endif; ?>

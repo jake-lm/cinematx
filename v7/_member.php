@@ -25,7 +25,7 @@ $star_page  = $state === 'member' ? '/users/profile.php?id=' . (int)$star['id'] 
                 <p class="spot__deck"><?php echo ctx_e(implode(', ', $star_roles)); ?><?php if ($star['sign_date']) echo $star_roles ? '. Member since ' : 'Member since ', date('F Y', (int)$star['sign_date']); ?></p>
               </div>
             </div>
-            <div id="star-lb"<?php echo $star_fresh ? '' : ' data-src="/list/featured.php"'; ?>><?php echo ctx_star_films($star_lb); ?></div>
+            <div id="star-lb"<?php echo $star_fresh ? '' : ' data-src="/list/featured.php"'; ?>><?php echo ctx_star_films(lb_with_faves($star, $star_lb)); ?></div>
             <p class="star__links">
               <a href="https://letterboxd.com/<?php echo ctx_e($star['lb']); ?>/" target="_blank" rel="noopener">On Letterboxd &rarr;</a>
               <?php if ($star_site): ?><a href="<?php echo ctx_e($star_site); ?>" target="_blank" rel="noopener">Website &rarr;</a><?php endif; ?>

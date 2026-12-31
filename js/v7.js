@@ -2218,6 +2218,74 @@
     }
   }
 
+  // Their four favorites, in the same form. Nothing is kept until Save.
+  function initFaves() {
+    var set = $('[data-faves]');
+    if (!set) return;
+    var row = $('.faves__in', set), find = $('.faves__find', set), input = $('input', find), hits = $('.faves__hits', set), say = $('.faves__say', set);
+    var films = JSON.parse(set.getAttribute('data-faves')).map(function (f) { return { v: f.link, title: f.title, year: f.year, poster: f.poster }; });
+    var found = [], wait = null, asked = 0;
+
+    function draw() {
+      row.innerHTML = '<input type="hidden" name="faves_sent" value="1" />' + [0, 1, 2, 3].map(function (i) {
+        var f = films[i];
+        if (!f) return '<button class="faves__slot" type="button" data-add aria-label="Add a favorite"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>';
+        return '<div class="faves__film" title="' + attr(f.title) + '"><input type="hidden" name="faves[]" value="' + attr(f.v) + '" />'
+          + (f.poster ? '<img src="' + attr(f.poster) + '" alt="' + attr(f.title) + '" />' : '<span>' + esc(f.title) + '</span>')
+          + '<button type="button" data-off="' + i + '" aria-label="Remove ' + attr(f.title) + '"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>';
+      }).join('');
+      find.hidden = films.length > 3;
+    }
+    function attr(s) { return esc(s).replace(/"/g, '&quot;'); }
+    function shut() { clearTimeout(wait); asked++; found = []; hits.hidden = true; hits.innerHTML = ''; say.textContent = ''; }
+    function look() {
+      var q = input.value.trim(), me = ++asked;
+      if (q.length < 2) { shut(); return; }
+      fetch('/list/film_search.php?q=' + encodeURIComponent(q), { credentials: 'same-origin' })
+        .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+        .then(function (r) {
+          if (me !== asked) return;   // they've typed on since
+          found = r.films;
+          hits.innerHTML = found.map(function (f, i) {
+            return '<li><button type="button" data-hit="' + i + '">' + (f.poster ? '<img src="' + attr(f.poster) + '" alt="" />' : '<i></i>')
+              + '<span>' + esc(f.title) + (f.year ? ' <small>' + f.year + '</small>' : '') + '</span></button></li>';
+          }).join('');
+          hits.hidden = !found.length;
+          say.textContent = found.length ? '' : 'Nothing by that name.';
+        }).catch(function () { if (me === asked) { shut(); say.textContent = 'The search didn\u2019t work. Try again.'; } });
+    }
+    function add(f) {
+      var v = String(f.id);
+      if (films.some(function (x) { return x.v === v || x.v === 'https://letterboxd.com/tmdb/' + v + '/' || (x.title === f.title && String(x.year) === String(f.year)); })) { shut(); say.textContent = 'That one\u2019s already there.'; return; }
+      films.push({ v: v, title: f.title, year: f.year, poster: f.poster && f.poster.replace('/w92/', '/w300/') });
+      input.value = ''; shut(); draw();
+      if (films.length < 4) input.focus(); else $('[data-off="3"]', row).focus();
+    }
+    input.addEventListener('input', function () { clearTimeout(wait); wait = setTimeout(look, 250); });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); if (found[0]) add(found[0]); }   // not Save
+      else if (e.key === 'Escape' && !hits.hidden) { e.stopPropagation(); shut(); }
+      else if (e.key === 'ArrowDown' && found[0]) { e.preventDefault(); $('button', hits).focus(); }
+    });
+    hits.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.stopPropagation(); shut(); input.focus(); return; }
+      var way = e.key === 'ArrowDown' ? 'nextElementSibling' : e.key === 'ArrowUp' ? 'previousElementSibling' : null;
+      if (!way) return;
+      e.preventDefault();
+      var li = e.target.closest('li')[way];
+      (li ? $('button', li) : way === 'previousElementSibling' ? input : e.target).focus();
+    });
+    set.addEventListener('click', function (e) {
+      var hit = e.target.closest('[data-hit]'), off = e.target.closest('[data-off]');
+      if (hit) add(found[+hit.getAttribute('data-hit')]);
+      else if (off) { films.splice(+off.getAttribute('data-off'), 1); draw(); input.focus(); }
+      else if (e.target.closest('[data-add]')) input.focus();
+    });
+    var pick = $('[data-to="#faves"]');   // the profile's own button: open the popup there
+    if (pick) pick.addEventListener('click', function () { setTimeout(function () { set.scrollIntoView({ block: 'center' }); input.focus({ preventScroll: true }); }, 60); });
+    draw();
+  }
+
   // ══ Films members made (v7/member_films.php) ═════════════════════════════
 
   function initFilms() {
@@ -3431,7 +3499,7 @@
     initOverlays(); initComposer(); initNotes(); initJoin();
     initCopyLink(); initDirectory(); initTheatre(); initScreening();
     initHovercard(); initImageCycle(); initCustomSelect();
-    initEdit(); initCopy(); initFilms(); initResend(); initLetterboxdConnect(); initYouMenu();
+    initEdit(); initFaves(); initCopy(); initFilms(); initResend(); initLetterboxdConnect(); initYouMenu();
     initRoles(); initPosterCrop(); initForecastVideoUpload(); initForecastProgress(); initForecastTimeline();
   }
 

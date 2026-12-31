@@ -164,8 +164,8 @@ Settled across sessions. Do not relitigate without a reason.
   One taller than the window scrolls inside itself, only with the pointer over it and only once its header is up there;
   past its end the page moves again. The header never leaves view. Not on phones or tablets, which have one column.
 - **A profile** (`users/profile.php`) is their banner with their name set large on it, then films they've made, films
-  they've saved and what they've written, with Letterboxd beside. Everything is edited in one popup there; the
-  dashboard is only for writing and screenings. Saved films are private until they say otherwise.
+  they've saved and what they've written, with their four favorites and Letterboxd beside. Everything is edited in one popup there; the
+  dashboard (writing and screenings) is put away for now: no links, and only admins can open it. Saved films are private until they say otherwise.
 - **Member Film** (`v7/member_films.php`): members add films they made, with a link and a still (YouTube's or Vimeo's
   own if they don't send one). They show on the profile at once; an admin puts one at a time on the front page, from
   `/_admin/member_films.php`. Changing the film takes it down until it's looked at again. It plays in place, and

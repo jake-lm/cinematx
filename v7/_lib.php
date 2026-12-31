@@ -211,7 +211,7 @@ function ctx_site($url) { return preg_match('#^https?://#i', (string)$url) ? $ur
  * their first week: anyone can sign up, and this is public.
  */
 function ctx_featured_member($conn, $now) {
-    $all = $conn->query("SELECT id, name, photo, lb, website, sign_date FROM `users`
+    $all = $conn->query("SELECT id, name, photo, lb, faves, website, sign_date FROM `users`
                          WHERE active = 1 AND TRIM(name) <> '' AND lb <> '' AND COALESCE(sign_date, 0) < " . ((int)$now - 7 * 86400) . " ORDER BY id")->fetchAll(PDO::FETCH_ASSOC);
     if (!$all) return null;
     $day   = intdiv(strtotime(date('Y-m-d', $now) . ' UTC'), 86400);
@@ -227,10 +227,10 @@ function ctx_featured_member($conn, $now) {
 }
 
 /** Their favourites and latest films, as HTML. Empty if there's neither. */
-function ctx_star_films(array $lb, $latest = 3) {
+function ctx_star_films(array $lb, $latest = 3, $say = true) {
     $e = 'ctx_e'; $out = '';
     if ($fav = array_slice($lb['favorites'] ?? [], 0, 4)) {
-        $out .= '<p class="star__k">Favorites</p><div class="lb__faves">';
+        $out .= ($say ? '<p class="star__k">Favorites</p>' : '') . '<div class="lb__faves">';
         foreach ($fav as $f) {
             $out .= '<a class="lb__fave" href="' . $e($f['link']) . '" target="_blank" rel="noopener" title="' . $e($f['title']) . '">'
                   . (!empty($f['poster']) ? '<img src="' . $e($f['poster']) . '" alt="' . $e($f['title']) . '" loading="lazy" />' : '<span class="lb__blank">' . $e($f['title']) . '</span>') . '</a>';

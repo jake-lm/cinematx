@@ -6,6 +6,7 @@ date_default_timezone_set('America/Chicago');
 require '../database.php';
 require '../roles.php';
 require '../mail.php';
+require '../list/scraper_letterboxd.php';
 
 // ── Password policy ────────────────────────────────────────────────────────
 // bcrypt silently ignores everything past 72 bytes, so a longer passphrase is
@@ -244,7 +245,7 @@ else if ($action === 'updateprof' || $action === 'firstcontact') {
   // v7/_gate.php, which asks for less. Whose row it is always comes from the session.
   // The email isn't changed here; a new one would need confirming first.
   $first = $action === 'firstcontact';
-  $q = $conn->prepare("SELECT `id`, `active` FROM `users` WHERE `email` = ?");
+  $q = $conn->prepare("SELECT `id`, `active`, `lb`, `faves` FROM `users` WHERE `email` = ?");
   $q->execute([$_SESSION['username'] ?? '']);
   $who = $q->fetch(PDO::FETCH_ASSOC);
   if (!$who) { header('Location: /?error=100'); exit; }
@@ -260,9 +261,16 @@ else if ($action === 'updateprof' || $action === 'firstcontact') {
 
   $set = ['name' => $name, 'phone' => $text('phone', 50) ?: null, 'website' => $site, 'lb' => normalize_lb($_POST['lb'] ?? '')];
   if (!$first) $set += ['bio' => $text('bio', 300) ?: null, 'show_contact' => empty($_POST['show_contact']) ? 0 : 1, 'show_saved' => empty($_POST['show_saved']) ? 0 : 1];
+  $missed = false;
+  if (!$first && isset($_POST['faves_sent'])) {
+    $showing = lb_with_faves($who, lb_saved($who['lb'])[0])['favorites'];
+    [$faves, $missed] = lb_take_faves((array)($_POST['faves'] ?? []), $showing);
+    if ($faves !== $showing) $set['faves'] = json_encode($faves, JSON_UNESCAPED_UNICODE);
+  }
   $conn->prepare('UPDATE `users` SET ' . implode(', ', array_map(fn($c) => "`$c` = ?", array_keys($set))) . ' WHERE `id` = ?')->execute([...array_values($set), $uid]);
   ctx_save_user_roles($conn, $uid, $picks);
 
+  if ($missed) { header("Location: {$back}error=112"); exit; }
   header('Location: ' . ($first ? ($who['active'] ? '/' : '/?welcome=1') : '/users/profile.php?id=' . $uid));
   exit;
 }

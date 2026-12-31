@@ -90,7 +90,7 @@ requests instead of `206 Partial Content`, which blocks seeking.
 - `events` — submitted screenings, by members or anyone (`uid` 0 = not signed in): `title`, `poster`, `screentime`, `location`, `address`, `active` (0 draft, 1 live, 2 waiting for approval, 3 not approved; everyone's go live only through `_admin/event_review.php`, except admins' own).
 - `saved_films` — `uid`, `k` (IMDb id or `t:` title), `title`, `ends`, `back`. Private to the member. Visitors' stay in localStorage (`ctx-films`) and move here when they sign in
 - `classes` — sent-in classes; `active` as in `events`. `messages` — the form in About, read at `/_admin/messages.php`; `done` 1 once dealt with
-- `users` — `admin` gates `/_admin/`; `active` is 1 for members everyone can see. `confirmed` is when they followed our link: null and inactive means they haven't yet, set and inactive means an admin turned them off. `show_contact`, `show_saved` are their own choices, off to start
+- `users` — `admin` gates `/_admin/`; `active` is 1 for members everyone can see. `confirmed` is when they followed our link: null and inactive means they haven't yet, set and inactive means an admin turned them off. `show_contact`, `show_saved` are their own choices, off to start. `faves` is the four favorite films they picked, as JSON; null means never picked, and any saved from Letterboxd stand in (it blocks reading profile pages now; its feed still works)
 - `email_links` — confirming links, hashed. `member_films` — `picked` is when it went on the front page, `active` 0 hidden by an admin
 - `posts` — `active` as in `events`: a member's writing waits at 2
 

@@ -2,10 +2,10 @@
 // ═══════════════════════════════════════════════════════════════════════════
 //  Edit your profile: a popup, on your own profile only (users/profile.php). The
 //  one place any of this is changed; saved by updateprof in dashboard/signup.php.
-//  Needs $me, $roles.
+//  Needs $me, $roles, $lb.
 // ═══════════════════════════════════════════════════════════════════════════
 $edit_roles = ctx_user_roles($conn, $me['id']);
-$edit_err   = ['106' => 'Add your name and tick at least one box.', '111' => 'That website doesn’t look right.'][$_GET['error'] ?? ''] ?? null;
+$edit_err   = ['106' => 'Add your name and tick at least one box.', '111' => 'That website doesn’t look right.', '112' => 'Everything is saved except a favorite we couldn’t look up. Try adding it again.'][$_GET['error'] ?? ''] ?? null;
 ?>
 <section class="sheet sheet--edit" id="sheet-edit" role="dialog" aria-modal="true" aria-labelledby="edit-title"<?php echo isset($_GET['edit']) ? ' data-now' : ''; ?>>
   <div class="sheet__head">
@@ -32,6 +32,15 @@ $edit_err   = ['106' => 'Add your name and tick at least one box.', '111' => 'Th
         <div class="field"><label class="field__label" for="d-bio">About you</label>
           <textarea class="field__input" id="d-bio" name="bio" rows="3" maxlength="300" placeholder="A sentence or two"><?php echo ctx_e($me['bio']); ?></textarea></div>
         <?php echo ctx_role_boxes($edit_roles); ?>
+        <fieldset class="faves" id="faves" data-faves="<?php echo ctx_e(json_encode($lb['favorites'] ?? [])); ?>">
+          <legend class="field__label">Favorite films <span class="roles__hint">Up to four</span></legend>
+          <div class="faves__in"></div>
+          <div class="faves__find">
+            <input class="field__input" type="text" placeholder="Search for a film" aria-label="Search for a favorite film" autocomplete="off" />
+            <ul class="faves__hits" hidden></ul>
+            <p class="faves__say" role="status"></p>
+          </div>
+        </fieldset>
         <div class="gate__row">
           <div class="field"><label class="field__label" for="d-lb">Letterboxd username</label>
             <input class="field__input" id="d-lb" type="text" name="lb" maxlength="255" value="<?php echo ctx_e($me['lb']); ?>" autocapitalize="none" autocomplete="off" /></div>

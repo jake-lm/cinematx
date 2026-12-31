@@ -15,6 +15,7 @@ foreach ([
     'bio'          => "varchar(400) DEFAULT NULL",
     'show_contact' => "tinyint NOT NULL DEFAULT 0 COMMENT '1 lets other members see their email and phone'",
     'show_saved'   => "tinyint NOT NULL DEFAULT 0 COMMENT '1 lets other members see their saved films'",
+    'faves'        => "text DEFAULT NULL COMMENT 'the favorite films they picked, as JSON; null until they do'",
 ] as $col => $type) if (!in_array($col, $has, true)) $conn->exec("ALTER TABLE `users` ADD `$col` $type");
 
 // Two sign-ups at the same moment could otherwise both take one address.

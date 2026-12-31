@@ -15,6 +15,10 @@ $me       = ctx_me($conn);
 if (!$me || ctx_state($conn) !== 'member') {
     header('Location: /' . (isset($_GET['error']) ? '?error=' . (int)$_GET['error'] : ($me ? '?welcome=1' : ''))); exit;
 }
+// Put away for now (2026-12-31): nothing links here, and only an admin can open it,
+// so what's already been written can still be edited. To bring it back, take this line
+// out and put its links back in v7/_chrome.php and users/profile.php.
+if (!(int)$me['admin']) { header('Location: /users/profile.php'); exit; }
 
 $q = $conn->prepare("SELECT id, title, subtitle, type, stamp, edited, active, featured
                      FROM `posts` WHERE uid = :uid ORDER BY COALESCE(edited, stamp) DESC");

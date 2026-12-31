@@ -2985,6 +2985,137 @@ button, input, select, textarea {
     grid-template-columns: 1fr;
   }
 }
+.faves {
+  min-width: 0;
+  margin: 0 0 var(--s-5);
+  padding: 0;
+  border: 0;
+}
+.faves legend {
+  padding: 0;
+}
+
+.faves__in {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--s-2);
+}
+
+.faves__slot, .faves__film {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  aspect-ratio: 2/3;
+  padding: 0;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.faves__slot {
+  border: 1px dashed var(--line-2);
+  background: none;
+  font-size: 18px;
+  color: var(--text-3);
+  cursor: pointer;
+}
+.faves__slot:hover {
+  border-color: var(--red-hi);
+  color: var(--red-hi);
+}
+
+.faves__film {
+  background: var(--surface-3);
+}
+.faves__film img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.faves__film span {
+  padding: var(--s-2);
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+  color: var(--text-2);
+}
+.faves__film button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(20, 18, 15, 0.78);
+  font-size: 13px;
+  color: #fff;
+  cursor: pointer;
+}
+.faves__film button:hover, .faves__film button:focus-visible {
+  background: var(--red);
+}
+
+.faves__find {
+  margin-top: var(--s-3);
+}
+
+.faves__hits {
+  max-height: 300px;
+  margin: var(--s-1) 0 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+.faves__hits button {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  padding: 6px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--text);
+  cursor: pointer;
+}
+.faves__hits button:hover, .faves__hits button:focus-visible {
+  background: var(--surface-3);
+}
+.faves__hits img, .faves__hits i {
+  flex: none;
+  width: 32px;
+  height: 48px;
+  border-radius: 3px;
+  object-fit: cover;
+  background: var(--surface-3);
+}
+.faves__hits small {
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.faves__say {
+  margin: var(--s-2) 0 0;
+  font-size: 13px;
+  color: var(--text-3);
+}
+.faves__say:empty {
+  display: none;
+}
+
 .role-check {
   display: flex;
   align-items: center;
@@ -8495,6 +8626,20 @@ a.seg__btn {
   font-size: var(--t-sm);
   font-weight: 600;
   color: var(--red-hi);
+}
+
+.star__pick {
+  margin-top: var(--s-4);
+}
+
+.star--faves > .lb__faves:first-child {
+  margin-top: 0;
+}
+
+.star__lb:not(:first-child) {
+  margin-top: var(--s-5);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--line);
 }
 
 .star .lb__blank {
