@@ -10,7 +10,7 @@ $about_first = $signed && ($about_me = ctx_me($conn)) && !empty($about_me['name'
 $about_people = [
     ['Editor in Chief', 'Jake Martinez', 'Jake has been a filmmaker and web developer for most of his life, and has been thinking about this project for a while. It started as a virtual theatre, inspired by the summer of 2020, and gathered years of ideas on the way to becoming this site. His hope is to connect the Austin film scene like never before.', 'jake-martinez.jpg', 'jake_lm'],
 ];
-$about_board = ['Richard Linklater', 'Courtney Thomas', 'Wil Kelly', 'Jake Binstock', 'Fernando Andres', 'Parker Rouse', 'Guillaume Kosmala'];
+$about_board = ['Richard Linklater', 'Courtney Thomas', 'Chale Nafus', 'Fernando Andres', 'Wil Kelly', 'Parker Rouse', 'Jake Binstock'];
 
 // What it takes to become a nonprofit, each with the office that handles it: [what, who, link]
 $about_goal = [
