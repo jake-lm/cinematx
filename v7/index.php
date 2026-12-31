@@ -128,6 +128,14 @@ require __DIR__ . '/_chrome.php';
     <div class="landing">
     <?php // Projector light from the bottom-right corner; see initProjector(). ?>
     <div class="beam" aria-hidden="true"><div class="beam__cone"></div><div class="beam__cone beam__cone--b"></div><canvas class="beam__dust" data-dust></canvas></div>
+    <?php if (!$signed): ?>
+    <?php // Hangs from the bar like a flag, top right. On phones it's across the top. ?>
+    <section class="join" aria-labelledby="join-us">
+      <svg class="join__star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8h8.4l-6.8 4.9 2.6 8.1-6.8-5-6.8 5 2.6-8.1L1 9h8.4z"/></svg>
+      <h2 class="join__name" id="join-us">Join the Texas cinematic revolution!</h2>
+      <button class="btn join__go" type="button" data-open="account" data-account="up">Sign up</button>
+    </section>
+    <?php endif; ?>
     <section class="hero">
       <div class="hero__txt">
         <?php $updated = ctx_last_updated(); ?>
@@ -171,18 +179,6 @@ require __DIR__ . '/_chrome.php';
       </div>
       <?php endif; ?>
     </section>
-
-    <?php if (!$signed): ?>
-    <?php // Blue, over a red card and a white one: that's the flag. ?>
-    <section class="join" aria-labelledby="join-us">
-      <svg class="join__star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8h8.4l-6.8 4.9 2.6 8.1-6.8-5-6.8 5 2.6-8.1L1 9h8.4z"/></svg>
-      <div class="join__txt">
-        <h2 class="join__name" id="join-us">Join the Texas cinematic revolution!</h2>
-        <p class="join__say">Save films, show the ones you&rsquo;ve made, write for the site, and find other film people. It&rsquo;s free.</p>
-      </div>
-      <button class="btn join__go" type="button" data-open="account" data-account="up">Sign up</button>
-    </section>
-    <?php endif; ?>
     </div>
 
     <div class="canvas__in canvas__in--index" id="tonight">

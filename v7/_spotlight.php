@@ -3,23 +3,25 @@
 //  Director Spotlight — who the front page's third card is about.
 //  To change director, change this file; v7/index.php only lays it out.
 //
-//  Photo, posters and film ids are TMDB's. The facts below come from
-//  cheesynuggets.com (the director's own site) and TMDB, checked 2026-12-30.
+//  Posters and film ids are TMDB's. The photo is on Wikimedia Commons, CC0 (taken at
+//  the Berlinale, 2024). The facts come from Sundance's interview with them,
+//  Wikipedia, Cinapse's Fantastic Fest review and TMDB, checked 2026-12-31.
 //  These are real people: check anything new against a source before adding it.
+//  Before them: Emily Hagins, in git (8677ea7).
 // ═══════════════════════════════════════════════════════════════════════════
 return [
-    'name'  => 'Emily Hagins',
-    'photo' => 'https://image.tmdb.org/t/p/w500/ogkbtKPDBfErzZt57xclFCEIt3.jpg',
-    'crop'  => ['145% auto', '44% 16%'],   // zoom, position: this one hides a sponsor's logo
-    'deck'  => 'She made a zombie feature in Austin when she was 12.',
-    'link'  => ['Her site', 'https://cheesynuggets.com/'],
-    'body'  => 'Hagins grew up here, and a documentary, <a href="https://www.themoviedb.org/movie/83587" target="_blank" rel="noopener"><em>Zombie Girl: The Movie</em></a>, followed her through that first shoot. At 17 she wrote and directed her third feature, which premiered at SXSW. She&rsquo;s based in Los Angeles now.',
+    'name'  => 'David and Nathan Zellner',
+    'photo' => 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5d/Sasquatch_Sunset_%28Berlinale_2024%29_Titania-Palast%2C_David_und_Nathan_Zellner_2.jpg/960px-Sasquatch_Sunset_%28Berlinale_2024%29_Titania-Palast%2C_David_und_Nathan_Zellner_2.jpg',
+    'crop'  => ['178% auto', '43% 4%'],   // zoom, position
+    'deck'  => 'Brothers who’ve been making films together since they were kids.',
+    'link'  => ['An interview with them', 'https://www.sundance.org/blogs/give-me-the-backstory-get-to-know-david-and-nathan-zellner-the-filmmakers-behind-sasquatch-sunset/'],
+    'body'  => 'David studied film at UT, and the two have been based in Austin for more than 20 years. They write, direct and turn up in their own films, going back to <a href="https://www.themoviedb.org/movie/394244" target="_blank" rel="noopener"><em>Plastic Utopia</em></a> in 1997. Their latest, <em>Alpha Gang</em>, had its Texas premiere at Fantastic Fest in 2026.',
     // [TMDB id, title, year, line, poster]
     'films' => [
-        [95099,  'Pathogen',                2006, 'Zombies take over Austin. A middle schooler fights back.', 'bdAp35kFvn7U9mLkw6SLUvZyhhi'],
-        [84391,  'My Sucky Teen Romance',   2011, 'Vampires turn up at the local sci-fi convention.',          'cJahTWDItCpP8VgrfadQOmBoX9C'],
-        [172566, 'Grow Up, Tony Phillips',  2013, 'A high school senior won’t outgrow Halloween.',             'i1sVQapCN8Vs591u8a7GpHujRcT'],
-        [429238, 'Coin Heist',              2017, 'Four teens plan to break into the U.S. Mint.',              '6xnUDsQT2PoIdmdmh8jngh5Wacj'],
-        [862970, 'Sorry About the Demon',   2022, 'A heartbroken man moves in with a houseful of spirits.',    '9NooPiMm8xK8NNIgQQQS89y1MlG'],
+        [717041,  'Alpha Gang',                  2026, 'Aliens pose as a biker gang, then catch human feelings.',     'lCMMf7RgnPX0TVOXvCZuR3r92Ek'],
+        [1015634, 'Sasquatch Sunset',            2024, 'A year in the life of a Sasquatch family.',                   '9zdqkbwVGrUl0biGCqCOgvbgaM5'],
+        [414018,  'Damsel',                      2018, 'A pioneer sets out to save his bride from a kidnapping. Maybe.', 'dNZxjsJwmKorpPvd0kquJffYROr'],
+        [244563,  'Kumiko, the Treasure Hunter', 2014, 'A Tokyo office worker hunts for the money buried in a movie.', 'wZU05LeIZE6azWUCnjYhEHeCDHB'],
+        [84291,   'Kid-Thing',                   2012, 'A 10-year-old runs wild on the outskirts of Austin.',         '6wlaHLefGCmcjCgcCiCLxiICwl1'],
     ],
 ];
