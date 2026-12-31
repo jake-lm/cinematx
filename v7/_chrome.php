@@ -40,7 +40,7 @@ $ctx_links  = [
     ['The List',    'calendar-days',   '/list',              'list'],
 ];
 $ctx_pages  = ['list', 'jobs', 'directory'];   // pages of their own, not places on the front one
-$ctx_tabs  = ['tonight', 'list', 'news', 'community'];   // the four on phones
+$ctx_tabs  = ['tonight', 'on-film', 'news', 'community'];   // the four on phones
 $ctx_link = function ($l, $class, $inner, $more = '') use ($on, $ctx_pages) {
     [, , $href, $key] = $l;
     return '<a class="' . $class . $on($key) . '" href="' . $href . '"' . (in_array($key, $ctx_pages, true) ? '' : ' data-spy="' . $key . '"') . $more . '>' . $inner . '</a>';
