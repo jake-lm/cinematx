@@ -39,9 +39,8 @@ $lb = !empty($who['lb']) ? fetch_letterboxd_profile($who['lb']) : [];
 $links = array_filter([
     $who['lb'] ? ['Letterboxd', 'https://letterboxd.com/' . rawurlencode($who['lb']) . '/'] : null,
     ($site = ctx_site($who['website'])) ? ['Website', $site] : null,
-    $who['show_contact'] ? ['Email', 'mailto:' . $who['email']] : null,
-    $who['show_contact'] && $who['phone'] ? ['Phone', 'tel:' . preg_replace('/[^\d+]/', '', $who['phone'])] : null,
 ]);
+$reach = $who['show_contact'] ? array_filter(['email' => $who['email'], 'phone' => $who['phone']]) : [];
 
 $e = 'ctx_e';
 require dirname(__DIR__) . '/v7/_reel.php';
@@ -78,6 +77,9 @@ require dirname(__DIR__) . '/v7/_chrome.php';
             <?php if ($who['sign_date']): ?><span>Member since <?php echo date('F Y', (int)$who['sign_date']); ?></span><?php endif; ?>
           </p>
           <?php if ($who['bio']): ?><p class="me__bio"><?php echo $e($who['bio']); ?></p><?php endif; ?>
+          <?php if ($reach): ?>
+          <p class="me__reach"><?php foreach ($reach as $what => $v): ?><button type="button" data-copy="<?php echo $e($v); ?>" title="Copy"><span><?php echo $e($v); ?></span><i class="fa-regular fa-copy" aria-hidden="true"></i><b role="status"></b></button><?php endforeach; ?></p>
+          <?php endif; ?>
           <?php if ($links): ?>
           <p class="me__links"><?php foreach ($links as [$word, $href]): ?><a href="<?php echo $e($href); ?>"<?php echo strpos($href, 'http') === 0 ? ' target="_blank" rel="noopener nofollow"' : ''; ?>><?php echo $word; ?></a><?php endforeach; ?></p>
           <?php endif; ?>

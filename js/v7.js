@@ -2146,32 +2146,49 @@
   // Replaces the old Instagram share button, which pointed at "#" — Instagram
   // has no web share endpoint, and copy-link is what people actually use.
 
+  function copyText(text, done) {
+    function old() {   // where the clipboard isn't offered (a plain http address)
+      var t = document.createElement('textarea'), ok = false;
+      t.value = text;
+      t.style.cssText = 'position:fixed;opacity:0;';
+      document.body.appendChild(t);
+      t.select();
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      t.remove();
+      done(ok);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, old);
+    else old();
+  }
+
+  // An email or phone on a profile: pressing it copies it.
+  function initCopy() {
+    $$('[data-copy]').forEach(function (b) {
+      var said = $('[role="status"]', b), back;
+      b.addEventListener('click', function () {
+        copyText(b.getAttribute('data-copy'), function (ok) {
+          said.textContent = ok ? 'Copied' : 'Couldn’t copy';
+          clearTimeout(back);
+          back = setTimeout(function () { said.textContent = ''; }, 2000);
+          b.focus();
+        });
+      });
+    });
+  }
+
   function initCopyLink() {
     var btn = $('#copy-link');
     if (!btn) return;
 
     btn.addEventListener('click', function () {
       var url  = btn.getAttribute('data-url') || location.href;
-      var mark = function () {
+      copyText(url, function (ok) {
+        if (!ok) return;
         var was = btn.innerHTML;
         btn.classList.add('is-done');
         btn.innerHTML = '<i class="fa-solid fa-check"></i>';
         setTimeout(function () { btn.classList.remove('is-done'); btn.innerHTML = was; }, 1600);
-      };
-
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url).then(mark).catch(fallback);
-      } else { fallback(); }
-
-      function fallback() {
-        var t = document.createElement('textarea');
-        t.value = url;
-        t.style.cssText = 'position:fixed;opacity:0;';
-        document.body.appendChild(t);
-        t.select();
-        try { document.execCommand('copy'); mark(); } catch (e) {}
-        t.remove();
-      }
+      });
     });
   }
 
@@ -3414,7 +3431,7 @@
     initOverlays(); initComposer(); initNotes(); initJoin();
     initCopyLink(); initDirectory(); initTheatre(); initScreening();
     initHovercard(); initImageCycle(); initCustomSelect();
-    initEdit(); initFilms(); initResend(); initLetterboxdConnect(); initYouMenu();
+    initEdit(); initCopy(); initFilms(); initResend(); initLetterboxdConnect(); initYouMenu();
     initRoles(); initPosterCrop(); initForecastVideoUpload(); initForecastProgress(); initForecastTimeline();
   }
 

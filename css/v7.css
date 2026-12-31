@@ -10653,6 +10653,61 @@ a.wire__item:hover b, a.wire__item:focus-visible b {
   overflow-wrap: anywhere;
 }
 
+.me__reach {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-5);
+  margin: var(--s-3) 0 0;
+}
+.me__reach button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  max-width: 100%;
+  min-height: 30px;
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  color: #F6F1E6;
+  cursor: pointer;
+}
+.me__reach span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.me__reach i, .me__reach svg {
+  flex: none;
+  font-size: 13px;
+  color: rgba(246, 241, 230, 0.6);
+}
+.me__reach b {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% - 4px);
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #F6D77A;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: #241C08;
+}
+.me__reach b:empty {
+  display: none;
+}
+.me__reach button:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.me__reach button:hover i, .me__reach button:hover svg {
+  color: #F6F1E6;
+}
+
 .me__links {
   display: flex;
   flex-wrap: wrap;

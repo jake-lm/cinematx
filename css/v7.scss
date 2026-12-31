@@ -5278,6 +5278,14 @@ a.wire__item:hover b, a.wire__item:focus-visible b { text-decoration: underline;
 .me__name--long { font-size: clamp(32px, 4vw, 62px); }
 .me__roles { margin: var(--s-3) 0 0; font-size: 15px; line-height: 1.5; color: rgba(246, 241, 230, 0.86); a { color: inherit; text-decoration: none; &:hover { text-decoration: underline; text-underline-offset: 3px; } } span { display: block; color: rgba(246, 241, 230, 0.66); } }
 .me__bio { max-width: 40em; margin: var(--s-3) 0 0; font-family: var(--f-read); font-size: var(--t-lg); line-height: 1.5; color: #F6F1E6; overflow-wrap: anywhere; }
+.me__reach {   // email and phone, there to be read; pressing one copies it
+  display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-5); margin: var(--s-3) 0 0;
+  button { position: relative; display: inline-flex; align-items: center; gap: var(--s-2); max-width: 100%; min-height: 30px; padding: 0; background: none; border: 0; font: inherit; font-size: 16px; text-align: left; color: #F6F1E6; cursor: pointer; }
+  span { min-width: 0; overflow-wrap: anywhere; }
+  i, svg { flex: none; font-size: 13px; color: rgba(246, 241, 230, 0.6); }
+  b { position: absolute; right: 0; bottom: calc(100% - 4px); padding: 2px 8px; border-radius: 6px; background: #F6D77A; font-size: 13px; font-weight: 600; line-height: 1.4; white-space: nowrap; color: #241C08; &:empty { display: none; } }
+  button:hover { span { text-decoration: underline; text-underline-offset: 3px; } i, svg { color: #F6F1E6; } }
+}
 .me__links { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-4) 0 0; a { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border: 1px solid rgba(246, 241, 230, 0.32); border-radius: 999px; background: rgba(15, 13, 11, 0.35); font-size: 14px; font-weight: 500; color: #F6F1E6; text-decoration: none; &:hover { background: #F6F1E6; color: #14120F; } } }
 
 .prof__body { padding: 0 var(--s-5) var(--s-5); }
