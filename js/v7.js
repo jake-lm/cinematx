@@ -861,13 +861,18 @@
   }
 
   // ══ Projector light ══════════════════════════════════════════════════════
-  // The beam itself is CSS. This is only the dust in it: a couple of dozen
+  // The beams themselves are CSS. This is only the dust in them, on every
+  // [data-dust] canvas (the landing's and the Screenings strip's): a scatter of
   // specks drifting, brightening as they turn. Runs at ~30fps, and only while
-  // the landing is on screen in a visible tab.
+  // that canvas is on screen in a visible tab.
 
   function initProjector() {
-    var cv = $('#beam-dust');
-    if (!cv || !cv.getContext || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    $$('[data-dust]').forEach(dustIn);
+  }
+
+  function dustIn(cv) {
+    if (!cv.getContext) return;
     var g = cv.getContext('2d'), w = 0, h = 0, on = false, raf = 0, last = 0, specks = [];
 
     function size() {
@@ -903,27 +908,22 @@
     }
 
     size();
-    for (var i = 0; i < (w < 760 ? 34 : 68); i++) specks.push(speck());
+    for (var i = 0, n = h < 300 ? 40 : (w < 760 ? 34 : 68); i < n; i++) specks.push(speck());
     window.addEventListener('resize', size);
     var seen = true;
     new IntersectionObserver(function (e) { seen = e[0].isIntersecting; run(seen && !document.hidden); }).observe(cv);
     document.addEventListener('visibilitychange', function () { run(seen && !document.hidden); });
   }
 
-  // ══ Projected titles ═════════════════════════════════════════════════════
-  // CSS does the projecting. Each strip is held on its first frame until it's
-  // properly on screen, plays once, and stops flickering whenever it's off it.
+  // ══ Section titles ═══════════════════════════════════════════════════════
+  // CSS runs each one's scene. This only stops it while it's off screen.
 
   function initReels() {
-    var reels = $$('.reel');
-    if (!reels.length || !window.IntersectionObserver || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!window.IntersectionObserver) return;
     var io = new IntersectionObserver(function (es) {
-      es.forEach(function (e) {
-        if (e.intersectionRatio >= 0.6) e.target.classList.remove('reel--wait');
-        e.target.classList.toggle('is-off', !e.isIntersecting);
-      });
-    }, { threshold: [0, 0.6] });
-    reels.forEach(function (r) { r.classList.add('reel--wait'); io.observe(r); });
+      es.forEach(function (e) { e.target.classList.toggle('is-off', !e.isIntersecting); });
+    });
+    $$('.reel').forEach(function (r) { io.observe(r); });
   }
 
   // ══ Overlays ═════════════════════════════════════════════════════════════
