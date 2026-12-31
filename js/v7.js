@@ -1094,19 +1094,83 @@
 
   // ══ Overlays ═════════════════════════════════════════════════════════════
 
-  // "Submit a screening" while signed out opens the account panel. What they came
-  // to do is kept for this tab, and picked up when they're back here signed in.
-  function later(what) {
-    var why = $('#account-why');
-    if (why) why.hidden = !what;
-    try { if (what) sessionStorage.setItem('ctx-then', what); else sessionStorage.removeItem('ctx-then'); } catch (e) {}
-  }
+  // ══ Submit a screening ═══════════════════════════════════════════════════
+  // v7/_submit.php. The poster is shrunk here first: phone photos run past what
+  // the server takes, and nothing shows one wider than this.
 
   function initSubmit() {
-    var link = $('#submit-screening'), then = null;
-    if (!link) return;
-    try { then = sessionStorage.getItem('ctx-then'); sessionStorage.removeItem('ctx-then'); } catch (e) {}
-    if (then === 'submit') location.href = link.href;
+    var form = $('#submit-form');
+    if (!form) return;
+    var err = $('#submit-err'), go = $('.submit-form__go', form), done = $('#submit-done');
+    var file = $('.drop__file', form), pic = $('.drop__img', form), drop = $('#submit-drop'), off = $('#submit-unposter');
+    var poster = null, ready = Promise.resolve();
+
+    function oops(text) { err.textContent = text; err.hidden = !text; }
+    function show(blob) {
+      if (pic.src) URL.revokeObjectURL(pic.src);
+      poster = blob;
+      if (blob) pic.src = URL.createObjectURL(blob); else { pic.removeAttribute('src'); file.value = ''; }
+      pic.hidden = off.hidden = !blob;
+    }
+    function shrink(f) {
+      return createImageBitmap(f, { imageOrientation: 'from-image' }).then(function (b) {
+        var k = Math.min(1, 1000 / b.width, 1500 / b.height), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(b.width * k)); c.height = Math.max(1, Math.round(b.height * k));
+        var g = c.getContext('2d');
+        g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(b, 0, 0, c.width, c.height);
+        return new Promise(function (ok, no) { c.toBlob(function (x) { if (x) ok(x); else no(); }, 'image/jpeg', 0.88); });
+      });
+    }
+    function take(f) {
+      if (!f) return;
+      oops('');
+      ready = shrink(f).then(show, function () { show(null); oops('That poster didn\u2019t work. Try a JPG or PNG.'); });
+    }
+    file.addEventListener('change', function () { take(file.files[0]); });
+    off.addEventListener('click', function () { show(null); file.focus(); });
+    ['dragover', 'dragleave', 'drop'].forEach(function (k) {
+      drop.addEventListener(k, function (e) {
+        e.preventDefault();
+        drop.classList.toggle('is-over', k === 'dragover');
+        if (k === 'drop') take(e.dataTransfer.files[0]);
+      });
+    });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var gap = $$('[required]', form).filter(function (i) { return !i.value.trim(); })[0];
+      if (gap) { oops('It needs a title, a place, and a date and time.'); gap.focus(); return; }
+      var label = go.textContent;
+      oops(''); go.disabled = true; go.textContent = 'Sending\u2026';
+      ready.then(function () {
+        var data = new FormData(form);
+        data.delete('poster');
+        if (poster) data.append('poster', poster, 'poster.jpg');
+        return fetch(form.action, { method: 'POST', body: data });
+      }).then(function (r) { return r.json(); }).then(function (r) {
+        if (!r.ok) { oops(r.say); return; }
+        $('.submit-done__say', done).textContent = r.live ? 'It\u2019s on The List.' : 'Got it. Thank you.';
+        $('.submit-done__next', done).textContent = r.live ? 'You can change it from your dashboard.'
+          : 'We\u2019ll look it over, and once it\u2019s approved it goes on The List.' + (r.member ? ' You can change it from your dashboard.' : '');
+        form.reset(); show(null);
+        form.hidden = true; done.hidden = false; done.focus();
+      }).catch(function () { oops('That didn\u2019t send. Check your connection and try again.'); })
+        .then(function () { go.disabled = false; go.textContent = label; });
+    });
+    $('#submit-again').addEventListener('click', function () { done.hidden = true; form.hidden = false; $('#sub-title').focus(); });
+    $('#sheet-submit').addEventListener('ctx:open', function () {
+      if (matchMedia('(hover: hover)').matches) setTimeout(function () { if (!form.hidden) $('#sub-title').focus(); }, 60);
+    });
+  }
+
+  // ══ Featured Member ══════════════════════════════════════════════════════
+  // Only when what was drawn is out of date; see v7/_member.php.
+
+  function initFeatured() {
+    var box = $('#star-lb[data-src]');
+    if (!box) return;
+    fetch(box.getAttribute('data-src')).then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (html) { if (html.trim()) box.innerHTML = html; }).catch(function () {});
   }
 
   function initOverlays() {
@@ -1116,7 +1180,6 @@
     function close() {
       if (open) open.classList.remove('is-on');
       if (scrim) scrim.classList.remove('is-on');
-      if (open && open.id === 'sheet-account') later('');     // changed their mind
       open = null;
     }
     function show(name) {
@@ -1135,21 +1198,14 @@
     // per-element binding would never see either one.
     document.addEventListener('click', function (e) {
       var opener = e.target.closest('[data-open]');
-      if (opener) {
-        e.preventDefault();
-        if (opener.getAttribute('data-open') === 'account') later(opener.getAttribute('data-then') || '');
-        show(opener.getAttribute('data-open'));
-        return;
-      }
+      if (opener) { e.preventDefault(); show(opener.getAttribute('data-open')); return; }
       if (e.target.closest('[data-close]')) close();
     });
     if (scrim) scrim.addEventListener('click', close);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && open) close(); });
     if (location.hash === '#join') show('account');
-    if ($('#sheet-account .alert[data-said]')) {      // a sign-in that didn't take: say so, don't just reload
-      try { later(sessionStorage.getItem('ctx-then') || ''); } catch (e) {}
-      show('account');
-    }
+    if (location.hash === '#submit') show('submit');
+    if ($('#sheet-account .alert[data-said]')) show('account');      // a sign-in that didn't take: say so, don't just reload
   }
 
   // ══ On Instagram ═════════════════════════════════════════════════════════
@@ -3062,7 +3118,7 @@
   }
 
   function boot() {
-    initWelcome(); initTheme(); initThemeSwitcher(); initStackMenu(); initForecastCard(); initRail(); initList(); initFinder(); initProjector(); initReels(); initMap(); initGram(); initKit(); initSpy(); initSubmit();
+    initWelcome(); initTheme(); initThemeSwitcher(); initStackMenu(); initForecastCard(); initRail(); initList(); initFinder(); initProjector(); initReels(); initMap(); initGram(); initKit(); initSpy(); initSubmit(); initFeatured();
     initOverlays(); initComposer(); initNotes(); initJoin();
     initCopyLink(); initDirectory(); initTheatre(); initScreening();
     initHovercard(); initImageCycle(); initCustomSelect();

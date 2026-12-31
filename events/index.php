@@ -55,7 +55,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
 
       <?php if ($member || $past): ?>
       <div class="reading__kicker">
-        <?php if ($member): ?><span>Submitted by a member</span><?php endif; ?>
+        <?php if ($member): ?><span>Submitted by a <?php echo $event['author_name'] ? 'member' : 'visitor'; ?></span><?php endif; ?>
         <?php if ($past): ?><span class="reading__past">Already screened</span><?php endif; ?>
       </div>
       <?php endif; ?>
@@ -128,7 +128,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
       <?php endif; ?>
 
       <div class="reading__fineprint">
-        <?php if ($member): ?>Member-submitted. <?php endif; ?><a class="reading__link" href="/list">The List</a> has everything else playing this week.
+        <?php if ($member && $event['author_name']): ?>Member-submitted. <?php endif; ?><a class="reading__link" href="/list">The List</a> has everything else playing this week.
       </div>
 
     </article>

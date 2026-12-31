@@ -1,9 +1,9 @@
 <?php
 // ═══════════════════════════════════════════════════════════════════════════
-//  Admin — say yes or no to a member's screening
+//  Admin — say yes or no to a screening someone sent in
 //
-//  events.active: 2 waits here, 1 is public, 3 is not approved (its member
-//  can change it and send it again). Never deletes: it isn't the admin's row.
+//  events.active: 2 waits here, 1 is public, 3 is not approved (a member
+//  can change theirs and send it again). Never deletes: it isn't the admin's row.
 //  `seen` is when it last changed as of the page being looked at, so nobody
 //  approves words they haven't read.
 // ═══════════════════════════════════════════════════════════════════════════

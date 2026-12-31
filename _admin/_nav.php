@@ -21,7 +21,7 @@
   <span class="ico"><i class="fa-brands fa-instagram"></i></span><span class="txt">Instagram</span></a>
 <a class="rail__link<?php echo $on('tiktok'); ?>" href="/_admin/tiktok.php">
   <span class="ico"><i class="fa-brands fa-tiktok"></i></span><span class="txt">TikTok</span></a>
-<?php $nav_waiting = $conn->prepare("SELECT COUNT(*) FROM `events` e JOIN `users` u ON u.id = e.uid WHERE e.active = 2 AND u.admin = 0 AND e.screentime > ?");
+<?php $nav_waiting = $conn->prepare("SELECT COUNT(*) FROM `events` e LEFT JOIN `users` u ON u.id = e.uid WHERE e.active = 2 AND COALESCE(u.admin, 0) = 0 AND e.screentime > ?");
 $nav_waiting->execute([$CTX_NOW]); $nav_waiting = (int)$nav_waiting->fetchColumn(); ?>
 <a class="rail__link<?php echo $on('events'), $nav_waiting ? ' has-news' : ''; ?>" href="/_admin/events.php"<?php if ($nav_waiting) echo ' title="' . $nav_waiting . ' waiting for approval"'; ?>>
   <span class="ico"><i class="fa-solid fa-map-location-dot"></i></span><span class="txt">Screenings<?php if ($nav_waiting) echo ' <b class="rail__n">' . $nav_waiting . '</b>'; ?></span></a>

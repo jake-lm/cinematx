@@ -35,7 +35,6 @@ if (!empty($ctx_extra_sheets)) echo $ctx_extra_sheets;
     <button class="ibtn sheet__x" data-close title="Close"><i class="fa-solid fa-xmark"></i></button>
   </div>
   <div class="sheet__body">
-    <p class="sheet__why" id="account-why" hidden>Members send in the screenings. Sign up or sign in, and we&rsquo;ll take you to the form.</p>
     <?php
     $err = $_GET['error'] ?? null;
     $msg = ['100' => 'Retry your email or password.',

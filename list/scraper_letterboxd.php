@@ -1,6 +1,13 @@
 <?php
 require_once __DIR__ . '/tmdb.php';
 
+// What's saved, without asking Letterboxd: [profile, whether it's under a day old].
+function lb_saved($username) {
+    $f = __DIR__ . '/cache_lb_' . preg_replace('/[^a-zA-Z0-9_-]/', '', (string)$username) . '.json';
+    if (!file_exists($f)) return [['favorites' => [], 'recent' => []], false];
+    return [json_decode(file_get_contents($f), true) ?: ['favorites' => [], 'recent' => []], time() - filemtime($f) < 24 * 3600];
+}
+
 function fetch_letterboxd_profile($username) {
     $username = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)$username);
     $empty    = ['favorites' => [], 'recent' => []];
@@ -13,12 +20,22 @@ function fetch_letterboxd_profile($username) {
         return json_decode(file_get_contents($cache_file), true) ?: $empty;
     }
 
+    // One visitor refreshes it; anyone else meanwhile gets what's saved.
+    $lock = @fopen($cache_file . '.lock', 'c');
+    if ($lock && !flock($lock, LOCK_EX | LOCK_NB)) return lb_saved($username)[0];
+
     $result = [
         'favorites' => lb_fetch_favorites($username),
         'recent'    => lb_fetch_recent_from_rss($username),
     ];
 
+    // Letterboxd turning us away isn't the same as someone with no films: keep
+    // whichever half we had, and look again in an hour rather than a day.
+    $old = lb_saved($username)[0];
+    $bad = !$result['favorites'] && !$result['recent'];
+    foreach ($result as $k => $v) if (!$v) $result[$k] = $old[$k] ?? [];
     file_put_contents($cache_file, json_encode($result));
+    if ($bad) @touch($cache_file, time() - $cache_ttl + 3600);
     return $result;
 }
 

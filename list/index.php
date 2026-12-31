@@ -207,7 +207,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
             </button>
             <?php endforeach; ?>
             <?php if ($by_member): ?>
-            <button class="chip chip--member" data-narrow="source:user">By members<span class="chip__n"><?php echo $by_member; ?></span></button>
+            <button class="chip chip--member" data-narrow="source:user">Sent in<span class="chip__n"><?php echo $by_member; ?></span></button>
             <?php endif; ?>
           </div>
         </div>

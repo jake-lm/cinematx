@@ -91,10 +91,10 @@ $pick = ctx_film_spotlight($today['raw'], $now);
 
 /**
  * A section's title, on a dark strip with a scene of its own ("Section titles"
- * in v7.scss). $kind is glow, spot, spot-left, mix, set or flash; $link [text, href].
+ * in v7.scss). $kind is glow, spot, spot-left, spot-member, mix, set or flash; $link [text, href].
  */
 $reel = function ($title, $kind, $link = null) use (&$e) { ?>
-          <div class="reel reel--<?php echo str_replace(['spot-left', 'set'], ['spot reel--left', 'mix reel--set'], $kind); ?>">
+          <div class="reel reel--<?php echo str_replace(['spot-left', 'spot-member', 'set'], ['spot reel--left', 'spot reel--member', 'mix reel--set'], $kind); ?>">
             <?php if ($kind === 'glow'): ?>
             <span class="reel__light" aria-hidden="true"></span><canvas class="reel__dust" data-dust aria-hidden="true"></canvas>
             <?php elseif ($kind === 'mix' || $kind === 'set'): ?>
@@ -119,6 +119,7 @@ foreach (require __DIR__ . '/_theatres.php' as $name => $t) {
 
 ob_start();
 require __DIR__ . '/_map.php';
+require __DIR__ . '/_submit.php';
 $ctx_extra_sheets .= ob_get_clean();
 
 // Shell configuration
@@ -163,10 +164,8 @@ require __DIR__ . '/_chrome.php';
           <a class="btn btn--quiet" href="/list">The full list</a>
           </div>
           <div class="hero__set">
-          <?php if ($signed): ?>
-          <a class="btn btn--quiet" id="submit-screening" href="/dashboard#events"><i class="fa-solid fa-plus" aria-hidden="true"></i> Submit a screening</a>
-          <?php else: // Members only, so it asks first, then carries on to the form: initSubmit() in v7.js ?>
-          <button class="btn btn--quiet" type="button" data-open="account" data-then="submit"><i class="fa-solid fa-plus" aria-hidden="true"></i> Submit a screening</button>
+          <button class="btn btn--quiet" type="button" data-open="submit"><i class="fa-solid fa-plus" aria-hidden="true"></i> Submit a screening</button>
+          <?php if (!$signed): ?>
           <button class="btn btn--quiet" type="button" data-open="account"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Sign up</button>
           <?php endif; ?>
           </div>
@@ -521,7 +520,7 @@ require __DIR__ . '/_chrome.php';
         <?php endforeach; ?>
         </div>
         <div class="houses__side">
-        <?php require __DIR__ . '/_gram.php'; require __DIR__ . '/_resources.php'; ?>
+        <?php require __DIR__ . '/_gram.php'; require __DIR__ . '/_member.php'; require __DIR__ . '/_resources.php'; ?>
         </div>
       </section>
       <?php endif; ?>

@@ -17,6 +17,7 @@ ctx_session_start();
 require_once dirname(__DIR__) . '/database.php';
 require_once dirname(__DIR__) . '/roles.php';
 require_once dirname(__DIR__) . '/list/fetch_screenings.php';
+require_once dirname(__DIR__) . '/list/scraper_letterboxd.php';
 require_once __DIR__ . '/screenings.php';
 require_once __DIR__ . '/visits.php';
 
@@ -105,8 +106,51 @@ function ctx_me($conn) {
 }
 
 /**
+ * The front page's member of the day. Random, but fair: everyone is shuffled
+ * into an order, each gets a day, and then it's shuffled again. Only members
+ * who've linked Letterboxd are in it, since that's what the card shows.
+ */
+function ctx_featured_member($conn, $now) {
+    $all = $conn->query("SELECT id, name, photo, lb, website, sign_date FROM `users`
+                         WHERE active = 1 AND TRIM(name) <> '' AND lb <> '' ORDER BY id")->fetchAll(PDO::FETCH_ASSOC);
+    if (!$all) return null;
+    $day   = intdiv(strtotime(date('Y-m-d', $now) . ' UTC'), 86400);
+    $round = intdiv($day, count($all));
+    if (count($all) < 3) return $all[$day % count($all)];
+    $deal = function ($round) use ($all) {
+        usort($all, fn($a, $b) => strcmp(md5($round . '-' . $a['id']), md5($round . '-' . $b['id'])));
+        return $all;
+    };
+    $order = $deal($round);
+    if ($order[0] === $deal($round - 1)[count($all) - 1]) [$order[0], $order[1]] = [$order[1], $order[0]];   // never two days running
+    return $order[$day % count($all)];
+}
+
+/** Their favourites and latest films, as HTML. Empty if there's neither. */
+function ctx_star_films(array $lb) {
+    $e = 'ctx_e'; $out = '';
+    if ($fav = array_slice($lb['favorites'] ?? [], 0, 4)) {
+        $out .= '<p class="star__k">Favorites</p><div class="lb__faves">';
+        foreach ($fav as $f) {
+            $out .= '<a class="lb__fave" href="' . $e($f['link']) . '" target="_blank" rel="noopener" title="' . $e($f['title']) . '">'
+                  . (!empty($f['poster']) ? '<img src="' . $e($f['poster']) . '" alt="' . $e($f['title']) . '" loading="lazy" />' : '<span class="lb__blank">' . $e($f['title']) . '</span>') . '</a>';
+        }
+        $out .= '</div>';
+    }
+    if ($seen = array_slice($lb['recent'] ?? [], 0, 3)) {
+        $out .= '<p class="star__k">Lately</p>';
+        foreach ($seen as $f) {
+            $out .= '<a class="lb__row" href="' . $e($f['link']) . '" target="_blank" rel="noopener"><span class="lb__title">' . $e($f['title'])
+                  . (!empty($f['year']) ? ' <span class="lb__year">' . $e($f['year']) . '</span>' : '') . '</span>'
+                  . (!empty($f['watched_date']) ? '<span class="star__day">' . date('M j', strtotime($f['watched_date'])) . '</span>' : '') . '</a>';
+        }
+    }
+    return $out;
+}
+
+/**
  * Where a submitted screening stands: events.active, as [words, badge class].
- * Members' go 0 → 2 → 1 (or 3); an admin's go straight to 1. Only 1 is public.
+ * Members' and visitors' go to 2, then 1 (or 3); an admin's go straight to 1. Only 1 is public.
  * dashboard.js has the same words, for rows it redraws.
  */
 function ctx_event_status($active) {

@@ -23,7 +23,8 @@ $about_board = ['Richard Linklater', 'Wil Kelly', 'Jake Binstock', 'Fernando And
         <div class="colophon__say">
           <p>The home base for film culture in Austin, Texas.</p>
           <p>We follow the calendars of the city&rsquo;s theatres and film clubs, from the Alamo Drafthouse to one run by teenagers, and put everything they&rsquo;re showing in one place. We don&rsquo;t sell tickets. The posters lead to the people who do.</p>
-          <p>Members can submit screenings of their own. <strong>Registration is limited</strong>, and it takes an access code. Ask around.</p>
+          <p>Showing something yourself? <a href="/#submit" data-open="submit">Submit a screening</a>. Anyone can, and we look over each one before it goes on The List.</p>
+          <p><strong>Registration is limited</strong>, and it takes an access code. Ask around.</p>
           <p>Did we miss a screening, a film club, somewhere that rents lights? Tell us: <a href="mailto:contact.cinematx@gmail.com">contact.cinematx@gmail.com</a></p>
         </div>
 
