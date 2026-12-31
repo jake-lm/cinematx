@@ -542,7 +542,7 @@ function ctx_showings_label(array $showings) {
 
 /**
  * The panel a folded card opens. Markup only — the sheet, scrim, Escape and
- * click-outside behaviour already exist for the account panel, and
+ * click-outside behaviour already exist for the account popup, and
  * initOverlays() resolves data-open="x" to #sheet-x, so this needs no
  * JavaScript of its own.
  */

@@ -292,7 +292,7 @@ now; cutover happens **per page** as each is finished.
     v7/_lib.php      bootstrap, escaping, one function per content pillar
     v7/_head.php     <head> + shell open;  $ctx_scroll picks the shell variant
     v7/_chrome.php   bar (and admin's rail);  $ctx_active drives the nav highlight
-    v7/_foot.php     shell close, scrim, universal account panel, theatre
+    v7/_foot.php     shell close, scrim, universal account popup (sign up and sign in), theatre
 
 `ctx_state()` returns **guest / onboard / gated / member** — the front page
 has to branch four ways, not two. Every reference build so far handled only

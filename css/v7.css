@@ -7999,6 +7999,97 @@ a.seg__btn {
     margin-left: 0;
   }
 }
+@media (min-width: 761px) {
+  .sheet--account {
+    --top: max(var(--s-5), calc(50dvh - 270px));
+    top: var(--top);
+    width: 460px;
+    max-height: calc(100dvh - var(--top) - var(--s-4));
+    transform: translate(-50%, 12px);
+  }
+  .sheet--account.is-on {
+    transform: translate(-50%, 0);
+  }
+}
+.sheet--account .sheet__head {
+  padding: 0 var(--s-5) 0 var(--s-6);
+}
+.sheet--account .sheet__body {
+  padding: var(--s-6);
+}
+.sheet--account .tab {
+  padding: var(--s-4) 0;
+  font-size: 14px;
+}
+.sheet--account .field {
+  margin-bottom: var(--s-4);
+}
+.sheet--account .field__label {
+  font-family: var(--f-ui);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-2);
+}
+.sheet--account .field__input {
+  padding: 10px var(--s-3);
+  font-size: 16px;
+}
+.sheet--account [hidden] {
+  display: none;
+}
+
+.account__title {
+  margin: 0 0 var(--s-5);
+  font-family: var(--f-name);
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+.account__title:has(+ .account__say) {
+  margin-bottom: var(--s-2);
+}
+
+.account__say {
+  margin: 0 0 var(--s-5);
+  font-family: var(--f-read);
+  font-size: var(--t-md);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.account__err {
+  margin: 0 0 var(--s-4);
+  padding: var(--s-3);
+  border-radius: 6px;
+  background: var(--red);
+  font-size: 14px;
+  line-height: 1.4;
+  color: #fff;
+}
+
+.account__pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-3);
+}
+
+.account__go {
+  padding-block: var(--s-3);
+  margin-top: var(--s-2);
+}
+
+@media (max-width: 760px) {
+  .sheet--account .sheet__head {
+    padding-left: var(--s-5);
+  }
+  .sheet--account .sheet__body {
+    padding: var(--s-5);
+  }
+}
 .star__top {
   display: flex;
   align-items: center;

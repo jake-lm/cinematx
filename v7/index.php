@@ -166,7 +166,7 @@ require __DIR__ . '/_chrome.php';
           <div class="hero__set">
           <button class="btn btn--quiet" type="button" data-open="submit"><i class="fa-solid fa-plus" aria-hidden="true"></i> Submit a screening</button>
           <?php if (!$signed): ?>
-          <button class="btn btn--quiet" type="button" data-open="account"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Sign up</button>
+          <button class="btn btn--quiet" type="button" data-open="account" data-account="up"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Sign up</button>
           <?php endif; ?>
           </div>
         </div>
@@ -461,7 +461,7 @@ require __DIR__ . '/_chrome.php';
                   // showing an empty panel and leaving them to guess. ?>
             <div class="shut">
               <p class="shut__lede">The Directory is for members.</p>
-              <button class="btn shut__cta" data-open="account">Become a member</button>
+              <button class="btn shut__cta" data-open="account" data-account="up">Become a member</button>
             </div>
             <?php endif; ?>
           </div>

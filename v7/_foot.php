@@ -1,8 +1,8 @@
 <?php
 // ═══════════════════════════════════════════════════════════════════════════
-//  v7 — shell close, scrim, and the account panel
+//  v7 — shell close, scrim, and the account popup
 //
-//  The account panel is universal: sign-in and join are utility, so they live
+//  The account popup is universal: sign-in and join are utility, so they live
 //  in the chrome on every page rather than taking space in the content.
 //
 //  Set before including:
@@ -29,56 +29,58 @@ if (!empty($ctx_extra_sheets)) echo $ctx_extra_sheets;
 ?>
 
 <?php if (!$signed): ?>
-<aside class="sheet sheet--side" id="sheet-account">
+<?php
+$err = $_GET['error'] ?? null;
+$msg = ['100' => 'That email and password don’t match.',
+        '102' => 'Registration error.',
+        '104' => 'That email is already registered.',
+        '108' => 'That access code is not valid.',
+        '109' => 'Too many failed attempts. Wait fifteen minutes and try again.',
+        '110' => 'Passwords must be at least 8 characters.',
+        '106' => 'Add your name and pick a role.'][$err] ?? null;
+$in  = in_array($err, ['100', '109'], true);   // these two come from signing in
+?>
+<section class="sheet sheet--account" id="sheet-account" role="dialog" aria-modal="true" aria-label="Your account">
   <div class="sheet__head">
-    <span class="sheet__title">Become a member</span>
-    <button class="ibtn sheet__x" data-close title="Close"><i class="fa-solid fa-xmark"></i></button>
+    <div class="tabs">
+      <button class="tab<?php echo $in ? '' : ' is-on'; ?>" type="button" data-account="up" aria-pressed="<?php echo $in ? 'false' : 'true'; ?>">Sign up</button>
+      <button class="tab<?php echo $in ? ' is-on' : ''; ?>" type="button" data-account="in" aria-pressed="<?php echo $in ? 'true' : 'false'; ?>">Sign in</button>
+    </div>
+    <button class="ibtn sheet__x" type="button" data-close title="Close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
   </div>
   <div class="sheet__body">
-    <?php
-    $err = $_GET['error'] ?? null;
-    $msg = ['100' => 'Retry your email or password.',
-            '102' => 'Registration error.',
-            '104' => 'That email is already registered.',
-            '108' => 'That access code is not valid.',
-            '109' => 'Too many failed attempts. Wait fifteen minutes and try again.',
-            '110' => 'Passwords must be at least 8 characters.',
-            '106' => 'Add your name and pick a role.'][$err] ?? null;
-    if ($msg): ?><div class="alert" data-said><?php echo ctx_e($msg); ?></div><?php endif; ?>
+    <?php if ($msg): ?><p class="account__err" data-said role="alert"><?php echo ctx_e($msg); ?></p><?php endif; ?>
 
-    <div id="join-step-1">
-      <div class="alert" id="join-error" style="display:none;"></div>
-      <form id="join-form">
-        <input type="hidden" name="ajax" value="1" />
-        <div class="field"><label class="field__label" for="j-email">Email</label>
-          <input class="field__input" id="j-email" type="email" name="email" autocomplete="email" /></div>
+    <?php // Email, password and code only. A new member's name and role are asked
+          // for by _gate.php, where initJoin() sends them once this goes through. ?>
+    <form id="join-form" data-pane="up"<?php echo $in ? ' hidden' : ''; ?>>
+      <h2 class="account__title">Become a member</h2>
+      <p class="account__say">Registration is limited, so you’ll need an access code.</p>
+      <p class="account__err" id="join-error" role="alert" hidden></p>
+      <input type="hidden" name="ajax" value="1" />
+      <div class="field"><label class="field__label" for="j-email">Email</label>
+        <input class="field__input" id="j-email" type="email" name="email" autocomplete="email" /></div>
+      <div class="account__pair">
         <div class="field"><label class="field__label" for="j-pw">Password</label>
           <input class="field__input" id="j-pw" type="password" name="pw" placeholder="8+ characters" autocomplete="new-password" /></div>
         <div class="field"><label class="field__label" for="j-pw2">Confirm password</label>
           <input class="field__input" id="j-pw2" type="password" name="pw2" autocomplete="new-password" /></div>
-        <div class="field"><label class="field__label" for="j-code">Access code</label>
-          <input class="field__input" id="j-code" type="text" name="code" placeholder="Ask around." /></div>
-        <input class="btn btn--block" type="submit" value="Sign up" />
-      </form>
-    </div>
+      </div>
+      <div class="field"><label class="field__label" for="j-code">Access code</label>
+        <input class="field__input" id="j-code" type="text" name="code" placeholder="Ask around." autocomplete="off" /></div>
+      <input class="btn btn--block account__go" type="submit" value="Sign up" />
+    </form>
 
-    <?php // Step 2 (name, role, the optional fields) used to live here too,
-          // shown inline after a successful signup — a second copy of the
-          // exact form _gate.php's "onboard" state already is, now that the
-          // role picker is a checkbox hierarchy and not a one-line <select>.
-          // initJoin() redirects to / on success instead, which lands there
-          // on its own via ctx_state(). One form, not two. ?>
-
-    <div class="field__label" style="margin:var(--s-6) 0 var(--s-3);">Already a member</div>
-    <form action="/dashboard/signup.php?action=login" method="post">
+    <form action="/dashboard/signup.php?action=login" method="post" data-pane="in"<?php echo $in ? '' : ' hidden'; ?>>
+      <h2 class="account__title">Welcome back</h2>
       <div class="field"><label class="field__label" for="s-email">Email</label>
-        <input class="field__input" id="s-email" type="email" name="email" /></div>
+        <input class="field__input" id="s-email" type="email" name="email" autocomplete="username" /></div>
       <div class="field"><label class="field__label" for="s-pw">Password</label>
-        <input class="field__input" id="s-pw" type="password" name="pw" /></div>
-      <button class="btn btn--quiet btn--block" type="submit">Sign in</button>
+        <input class="field__input" id="s-pw" type="password" name="pw" autocomplete="current-password" /></div>
+      <button class="btn btn--block account__go" type="submit">Sign in</button>
     </form>
   </div>
-</aside>
+</section>
 <?php endif; ?>
 
 <?php if ($ctx_video && $ctx_overlay):

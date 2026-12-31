@@ -4772,6 +4772,32 @@ a.seg__btn { text-decoration: none; }
   .drop__off { margin-left: 0; }
 }
 
+// ── Sign up and sign in ────────────────────────────────────────────────────
+// Hung from a fixed top, so the tabs stay under the mouse when the shorter form
+// takes over. 270px is about half the taller one.
+.sheet--account {
+  @media (min-width: 761px) {   // below that, .sheet fills the screen
+    --top: max(var(--s-5), calc(50dvh - 270px));
+    top: var(--top); width: 460px; max-height: calc(100dvh - var(--top) - var(--s-4));
+    transform: translate(-50%, 12px);
+    &.is-on { transform: translate(-50%, 0); }
+  }
+  .sheet__head { padding: 0 var(--s-5) 0 var(--s-6); }
+  .sheet__body { padding: var(--s-6); }
+  .tab { padding: var(--s-4) 0; font-size: 14px; }
+  .field { margin-bottom: var(--s-4); }
+  .field__label { font-family: var(--f-ui); font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text-2); }
+  .field__input { padding: 10px var(--s-3); font-size: 16px; }
+  [hidden] { display: none; }
+}
+.account__title { margin: 0 0 var(--s-5); font-family: var(--f-name); font-size: 30px; font-weight: 500; line-height: 1.1; letter-spacing: -0.025em; }
+.account__title:has(+ .account__say) { margin-bottom: var(--s-2); }
+.account__say { margin: 0 0 var(--s-5); font-family: var(--f-read); font-size: var(--t-md); line-height: 1.5; color: var(--text-2); }
+.account__err { margin: 0 0 var(--s-4); padding: var(--s-3); border-radius: 6px; background: var(--red); font-size: 14px; line-height: 1.4; color: #fff; }
+.account__pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+.account__go { padding-block: var(--s-3); margin-top: var(--s-2); }
+@media (max-width: 760px) { .sheet--account { .sheet__head { padding-left: var(--s-5); } .sheet__body { padding: var(--s-5); } } }
+
 // ── Featured Member ────────────────────────────────────────────────────────
 .star__top { display: flex; align-items: center; gap: var(--s-4); .spot__name { margin-bottom: var(--s-1); a:hover { color: var(--red-hi); } } }
 .star__face {

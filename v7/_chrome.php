@@ -151,7 +151,7 @@ $ctx_link = function ($l, $class, $inner) use ($on) {
         <button class="ibtn" type="submit" title="Sign out"><i class="fa-solid fa-arrow-right-from-bracket"></i></button>
       </form>
     <?php else: ?>
-      <button class="btn" data-open="account">Sign in</button>
+      <button class="btn" data-open="account" data-account="in">Sign in</button>
     <?php endif; ?>
   </div>
 </header>

@@ -1205,7 +1205,7 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && open) close(); });
     if (location.hash === '#join') show('account');
     if (location.hash === '#submit') show('submit');
-    if ($('#sheet-account .alert[data-said]')) show('account');      // a sign-in that didn't take: say so, don't just reload
+    if ($('#sheet-account [data-said]')) show('account');      // a sign-in that didn't take: say so, don't just reload
   }
 
   // ══ On Instagram ═════════════════════════════════════════════════════════
@@ -1566,6 +1566,24 @@
     var form = $('#join-form');
     if (!form) return;
 
+    // Sign up and Sign in share the popup. Whatever opens it says which.
+    var sheet = $('#sheet-account');
+    function first() { var i = $('[data-pane]:not([hidden]) .field__input', sheet); if (i) i.focus(); }
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-account]');
+      if (!b) return;
+      var which = b.getAttribute('data-account');
+      $$('[data-pane]', sheet).forEach(function (p) { p.hidden = p.getAttribute('data-pane') !== which; });
+      $$('.tab', sheet).forEach(function (t) {
+        var on = t.getAttribute('data-account') === which;
+        t.classList.toggle('is-on', on); t.setAttribute('aria-pressed', on);
+      });
+      var said = $('[data-said]', sheet);
+      if (said) said.hidden = true;                // it was about the last try
+      if (!b.hasAttribute('data-open')) first();
+    });
+    sheet.addEventListener('ctx:open', function () { setTimeout(first, 60); });
+
     // Live email availability — debounced so typing doesn't hit the server on
     // every keystroke, only once it pauses on something that looks complete.
     // The border is the whole signal, no text underneath.
@@ -1621,11 +1639,11 @@
                        '104': 'That email is already registered.',
                        '108': 'Invalid access code.',
                        '110': 'Passwords must be at least 8 characters.' };
-          if (err) { err.textContent = msgs[res && res.error] || 'Something went wrong.'; err.style.display = 'block'; }
+          if (err) { err.textContent = msgs[res && res.error] || 'Something went wrong.'; err.hidden = false; }
           btn.value = label; btn.disabled = false;
         })
         .catch(function () {
-          if (err) { err.textContent = 'Server error. Try again.'; err.style.display = 'block'; }
+          if (err) { err.textContent = 'Server error. Try again.'; err.hidden = false; }
           btn.value = label; btn.disabled = false;
         });
     });
