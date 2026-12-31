@@ -5,6 +5,13 @@
 //  from the original site; it used to sit in the top bar.
 // ═══════════════════════════════════════════════════════════════════════════
 $about_first = $signed && ($about_me = ctx_me($conn)) && !empty($about_me['name']) ? preg_split('/\s+/', trim($about_me['name']))[0] : '';
+
+// [role, name, bio]
+$about_people = [
+    ['Editor in Chief', 'Jake Martinez', 'Jake has been thinking about this project for a while. It started as a virtual theatre, inspired by the summer of 2020, and gathered years of ideas on the way to becoming this site. The hope is to connect the Austin film scene like never before.'],
+    ['President', 'Courtney Thomas', 'Courtney holds a B.A. in Library and Information Science from the University of Texas at Austin, and is passionate about showcasing and preserving art. She loves Austin cinema, on the screen and in the seats, and joined because she believed in the cause: a film scene this good deserves someone looking after it.'],
+];
+$about_board = ['Richard Linklater', 'Wil Kelly', 'Jake Binstock', 'Fernando Andres', 'Parker Rouse', 'Guillaume Kosmala'];
 ?>
       <section class="colophon" id="about" aria-labelledby="about-title">
         <div>
@@ -16,6 +23,24 @@ $about_first = $signed && ($about_me = ctx_me($conn)) && !empty($about_me['name'
           <p>We follow the calendars of the city&rsquo;s theatres and film clubs, from the Alamo Drafthouse to one run by teenagers, and put everything they&rsquo;re showing in one place. We don&rsquo;t sell tickets. The posters lead to the people who do.</p>
           <p>Members can add screenings of their own. <strong>Registration is limited</strong>, and it takes an access code. Ask around.</p>
           <p>Did we miss a screening, a film club, somewhere that rents lights? Tell us: <a href="mailto:contact.cinematx@gmail.com">contact.cinematx@gmail.com</a></p>
-          <p class="colophon__fine">Very few cookies are used on this site. Passwords are one-way encrypted. Visits are counted anonymously. Email for more info, though there is none.</p>
         </div>
+
+        <div class="people">
+          <h3 class="people__title">The people behind the madness</h3>
+          <?php foreach ($about_people as [$role, $name, $bio]): ?>
+          <article class="person">
+            <p class="person__role"><?php echo ctx_e($role); ?></p>
+            <h4 class="person__name"><?php echo ctx_e($name); ?></h4>
+            <p class="person__bio"><?php echo ctx_e($bio); ?></p>
+          </article>
+          <?php endforeach; ?>
+        </div>
+        <div class="board">
+          <h3 class="person__role">Advisory Board</h3>
+          <ul>
+            <?php foreach ($about_board as $name): ?><li><?php echo ctx_e($name); ?></li><?php endforeach; ?>
+          </ul>
+        </div>
+
+        <p class="colophon__fine">Very few cookies are used on this site. Passwords are one-way encrypted. Visits are counted anonymously. Email for more info, though there is none.</p>
       </section>
