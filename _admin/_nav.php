@@ -24,7 +24,8 @@
 <?php $nav_waiting = $conn->prepare("SELECT COUNT(*) FROM `events` e LEFT JOIN `users` u ON u.id = e.uid WHERE e.active = 2 AND COALESCE(u.admin, 0) = 0 AND e.screentime > ?");
 $nav_waiting->execute([$CTX_NOW]); $nav_waiting = (int)$nav_waiting->fetchColumn();
 require_once dirname(__DIR__) . '/list/classes.php'; $nav_waiting += ctx_classes_waiting($conn, $CTX_NOW);
-$nav_waiting += (int)$conn->query("SELECT COUNT(*) FROM `posts` WHERE active = 2")->fetchColumn(); ?>
+$nav_waiting += (int)$conn->query("SELECT COUNT(*) FROM `posts` WHERE active = 2")->fetchColumn();
+require_once dirname(__DIR__) . '/v7/jobs.php'; $nav_waiting += ctx_jobs_waiting($conn); ?>
 <a class="rail__link<?php echo $on('events'), $nav_waiting ? ' has-news' : ''; ?>" href="/_admin/events.php"<?php if ($nav_waiting) echo ' title="' . $nav_waiting . ' waiting for approval"'; ?>>
   <span class="ico"><i class="fa-solid fa-map-location-dot"></i></span><span class="txt">Screenings<?php if ($nav_waiting) echo ' <b class="rail__n">' . $nav_waiting . '</b>'; ?></span></a>
 <?php $nav_notes = 0; try { $nav_notes = (int)$conn->query("SELECT COUNT(*) FROM `messages` WHERE done = 0")->fetchColumn(); } catch (PDOException $x) {} ?>

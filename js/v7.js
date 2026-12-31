@@ -2330,6 +2330,60 @@
     });
   }
 
+  // ══ Jobs (jobs/index.php) ════════════════════════════════════════════════
+
+  function initJobs() {
+    var box = $('#jobs');
+    if (!box) return;
+    var tabs = $$('[data-kind]', box);
+    tabs.forEach(function (t) { t.addEventListener('click', function () {
+      var k = t.getAttribute('data-kind');
+      tabs.forEach(function (x) { x.setAttribute('aria-pressed', x === t ? 'true' : 'false'); });
+      $$('.job', box).forEach(function (j) { j.hidden = k !== 'all' && j.getAttribute('data-tags').split(' ').indexOf(k) === -1; });
+    }); });
+    function linked() {      // /jobs#job-12
+      var j = /^#job-\d+$/.test(location.hash) && $(location.hash);
+      if (j) { j.hidden = false; j.open = true; j.scrollIntoView({ block: 'center' }); }
+    }
+    window.addEventListener('hashchange', linked);
+    linked();
+
+    var form = $('#job-form'), err = $('#job-err'), off = $('#job-remove');
+    if (!form) return;
+    var go = $('.submit-form__go', form), rate = $('#jb-rate-row');
+    function pay() { rate.hidden = !!$('[name="paid"][value="0"]:checked', form); }
+    form.addEventListener('change', pay);
+    $$('[data-job]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var x = JSON.parse(b.getAttribute('data-job') || '{}');
+        form.reset(); err.hidden = true;
+        form.elements.id.value = x.id || '';
+        ['title', 'kind', 'rate', 'place', 'dates', 'body', 'reach', 'until'].forEach(function (k) { if (x[k]) form.elements[k].value = x[k]; });
+        if (x.id) $('[name="paid"][value="' + x.paid + '"]', form).checked = true;
+        pay();
+        $('#job-title').textContent = x.down ? 'Post it again' : x.id ? 'Edit your post' : 'Post a job';
+        go.textContent = x.id && !x.down ? 'Save' : 'Post it';
+        off.hidden = !x.id || x.down; off.textContent = 'Take it down';
+      });
+    });
+    function oops(text) { err.textContent = text; err.hidden = false; }
+    function send(data, button, busy) {
+      var label = button.textContent;
+      err.hidden = true; button.disabled = true; button.textContent = busy;
+      fetch(form.action, { method: 'POST', body: data, credentials: 'same-origin' }).then(function (r) { return r.json(); })
+        .then(function (r) {
+          if (r.ok) { location.href = location.pathname; return; }
+          oops(r.say); button.disabled = false; button.textContent = label;
+        }).catch(function () { oops('That didn\u2019t send. Check your connection and try again.'); button.disabled = false; button.textContent = label; });
+    }
+    form.addEventListener('submit', function (e) { e.preventDefault(); if (!go.disabled) send(new FormData(form), go, 'Sending\u2026'); });
+    off.addEventListener('click', function () {
+      if (off.textContent !== 'Press again to take it down') { off.textContent = 'Press again to take it down'; return; }
+      var d = new FormData(); d.append('id', form.elements.id.value); d.append('do', 'remove');
+      send(d, off, 'Taking it down\u2026');
+    });
+  }
+
   // "Send it again", for the link that confirms an email.
   function initResend() {
     $$('[data-resend]').forEach(function (b) {
@@ -3485,7 +3539,7 @@
     initOverlays(); initComposer(); initNotes(); initJoin();
     initCopyLink(); initDirectory(); initTheatre(); initScreening();
     initHovercard(); initImageCycle(); initCustomSelect();
-    initEdit(); initFaves(); initCopy(); initFilms(); initResend(); initLetterboxdConnect(); initYouMenu();
+    initEdit(); initFaves(); initCopy(); initFilms(); initJobs(); initResend(); initLetterboxdConnect(); initYouMenu();
     initRoles(); initPosterCrop(); initForecastVideoUpload(); initForecastProgress(); initForecastTimeline();
   }
 

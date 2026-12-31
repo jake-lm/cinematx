@@ -168,6 +168,8 @@ Settled across sessions. Do not relitigate without a reason.
 - **The Directory** (`directory/index.php`): a card each, the head of their profile in small, with their banner or one of
   six lights, their face and four favorites. Roles are along the top; the kinds of filmmaker open under Filmmaker.
   Contact details aren't on the cards: they're a press away, on the profile.
+- **Jobs** (`jobs/index.php`): the first piece of what may become a forum. A line each with the pay at its end, always
+  said, even when it's "Unpaid"; pressing one opens it in place. How to reply shows only to signed-in members.
 - **A profile** (`users/profile.php`) is their banner with their name set large on it, then films they've made, films
   they've saved and what they've written, with their four favorites and Letterboxd beside. Everything is edited in one popup there; the
   dashboard (writing and screenings) is put away for now: no links, and only admins can open it. Saved films are private until they say otherwise.

@@ -119,6 +119,8 @@ Run `php bin/setup-members.php` and `php bin/setup-member-films.php` once, **bef
 sign-in reads the columns the first one adds. Everyone already a member counts as confirmed. The second makes the
 table for films members add to their profiles.
 
+Run `php bin/setup-jobs.php` once: it makes the job board's table. Don't run `bin/sample-jobs.php` there (it refuses).
+
 Run `php bin/setup-saved.php` once: it makes the table members' saved films are
 kept in. Until then everyone's stay in their own browser.
 

@@ -36,9 +36,10 @@ $ctx_links  = [
     ['Classes',     'chalkboard-user', $at . '#classes',     'classes'],
     ['Now Playing', 'circle-play',     $at . '#now-playing', 'now-playing'],
     ['About',       'circle-info',     $at . '#about',       'about'],
+    ['Jobs',        'briefcase',       '/jobs',              'jobs'],
     ['The List',    'calendar-days',   '/list',              'list'],
 ];
-$ctx_pages  = ['list', 'directory'];   // pages of their own, not places on the front one
+$ctx_pages  = ['list', 'jobs', 'directory'];   // pages of their own, not places on the front one
 $ctx_link = function ($l, $class, $inner) use ($on, $ctx_pages) {
     [, , $href, $key] = $l;
     return '<a class="' . $class . $on($key) . '" href="' . $href . '"' . (in_array($key, $ctx_pages, true) ? '' : ' data-spy="' . $key . '"') . '>' . $inner . '</a>';
@@ -85,7 +86,7 @@ $ctx_link = function ($l, $class, $inner) use ($on, $ctx_pages) {
   <?php else: ?>
   <a class="bar__mark" href="<?php echo CTX_HOME; ?>"><img src="/img/iconimg.png" alt="" width="26" height="26" /><span>Cinema Texas</span></a>
   <nav class="bar__nav" aria-label="Site">
-    <?php foreach ($ctx_links as $l) echo $ctx_link($l, 'bar__link' . ($l[3] === 'list' ? ' bar__link--page' : ''), $l[0]), "\n    ";
+    <?php foreach (array_merge(array_slice($ctx_links, 0, -2), [end($ctx_links), $ctx_links[count($ctx_links) - 2]]) as $l) echo $ctx_link($l, 'bar__link' . ($l[3] === 'list' ? ' bar__link--page' : ''), $l[0]), "\n    ";
           if ($full) echo $ctx_link(['Directory', 'users', '/directory', 'directory'], 'bar__link', 'Directory'), "\n"; ?>
   </nav>
   <?php endif; ?>

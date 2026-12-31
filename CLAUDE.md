@@ -33,6 +33,7 @@ conversion is complete. Don't edit it.
 | `mail.php` `confirm/` | Sending email over SMTP, and the link that confirms a new member. No mail settings on a `CTX_DEBUG` machine: messages go to `data/outbox/` |
 | `users/profile.php` `v7/_edit.php` | A member's profile, and the popup that edits it (saved by `updateprof` in `dashboard/signup.php`) |
 | `v7/member_films.php` `dashboard/films.php` | Films members made; an admin picks one for the front page at `/_admin/member_films.php` |
+| `jobs/index.php` `v7/jobs.php` `dashboard/jobs.php` | The job board: anyone reads, members post and see how to reply. `jobs.active` as in `events`, 4 taken down by its poster; approved at `/_admin/events.php` |
 | `events/submit.php` | Takes everything visitors send: screenings, classes (`kind=class`) and messages (`kind=message`) |
 | `list/cache.php` | `ctx_cached_scrape()` — TTL, locking, stale-beats-empty |
 | `bin/warm-cache.php` | Cron entry point. CLI only |

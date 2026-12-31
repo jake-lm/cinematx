@@ -51,6 +51,17 @@ try {
 } catch (PDOException $x) {}
 $classes_waiting = count(array_filter($classes, fn($c) => (int)$c['active'] === 2));
 
+// The job board: what's waiting, then what's up. None until bin/setup-jobs.php has run.
+require_once dirname(__DIR__) . '/v7/jobs.php';
+$jobs = [];
+try {
+    $q = $conn->prepare("SELECT j.*, u.name AS who FROM `jobs` j JOIN `users` u ON u.id = j.uid
+                         WHERE j.active = 2 OR (j.active = 1 AND j.until > ?) ORDER BY j.active DESC, j.stamp DESC LIMIT 100");
+    $q->execute([$CTX_NOW]);
+    $jobs = $q->fetchAll(PDO::FETCH_ASSOC);
+} catch (PDOException $x) {}
+$jobs_waiting = count(array_filter($jobs, fn($j) => (int)$j['active'] === 2));
+
 // Members' writing, waiting to be read. The live ones are on their profiles.
 $posts = $conn->query("SELECT p.*, u.name AS who FROM `posts` p JOIN `users` u ON u.id = p.uid WHERE p.active = 2 ORDER BY COALESCE(p.edited, p.stamp) LIMIT 50")->fetchAll(PDO::FETCH_ASSOC);
 
@@ -135,6 +146,40 @@ require dirname(__DIR__) . '/v7/_chrome.php';
               <input type="hidden" name="event_id" value="<?php echo (int)$c['id']; ?>">
               <input type="hidden" name="seen" value="<?php echo (int)$c['stamp']; ?>">
               <?php if ((int)$c['active'] === 2): ?>
+              <button class="btn btn--sm" name="do" value="approve">Approve</button>
+              <button class="btn btn--quiet btn--sm" name="do" value="decline">Decline</button>
+              <?php else: ?>
+              <span class="post-status status-live">live</span>
+              <button class="btn btn--quiet btn--sm" name="do" value="takedown">Take down</button>
+              <?php endif; ?>
+            </form>
+          </div>
+          <?php endforeach; ?>
+        </div>
+      </section>
+      <?php endif; ?>
+
+      <?php if ($jobs): ?>
+      <section class="card adm-card" style="margin-bottom:var(--s-5)">
+        <div class="card__head">
+          <span class="card__title">Jobs</span>
+          <span class="adm-count"><?php echo $jobs_waiting ? $jobs_waiting . ' waiting' : 'none waiting'; ?></span>
+        </div>
+        <div class="card__body card__body--flush">
+          <?php foreach ($jobs as $j): ?>
+          <div class="adm-row">
+            <span class="adm-row__text">
+              <span class="adm-row__title adm-row__title--full"><?php echo $e($j['title']); ?></span>
+              <span class="adm-row__sub"><?php echo $e(implode(' · ', array_filter([JOB_KINDS[$j['kind']] ?? 'Other', $j['paid'] ? ($j['rate'] ?: 'Paid') : 'Unpaid', $j['place'], $j['dates'], 'down after ' . date('M j', $j['until'])]))); ?></span>
+              <span class="adm-row__sub">From <a href="/users/profile.php?id=<?php echo (int)$j['uid']; ?>" target="_blank"><?php echo $e($j['who']); ?></a>, replies to <?php echo $e($j['reach']); ?></span>
+              <details class="adm-row__read"><summary>Read it</summary><p><?php echo nl2br($e($j['body'])); ?></p></details>
+            </span>
+            <form class="adm-row__end" action="/_admin/event_review.php" method="post">
+              <?php echo admin_csrf_field(); ?>
+              <input type="hidden" name="what" value="job">
+              <input type="hidden" name="event_id" value="<?php echo (int)$j['id']; ?>">
+              <input type="hidden" name="seen" value="<?php echo (int)($j['edited'] ?: $j['stamp']); ?>">
+              <?php if ((int)$j['active'] === 2): ?>
               <button class="btn btn--sm" name="do" value="approve">Approve</button>
               <button class="btn btn--quiet btn--sm" name="do" value="decline">Decline</button>
               <?php else: ?>
