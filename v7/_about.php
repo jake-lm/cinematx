@@ -11,7 +11,7 @@ $about_people = [
     ['Editor in Chief', 'Jake Martinez', 'Jake has been a filmmaker and web developer for most of his life, and has been thinking about this project for a while. It started as a virtual theatre, inspired by the summer of 2020, and gathered years of ideas on the way to becoming this site. His hope is to connect the Austin film scene like never before.', 'jake-martinez.jpg'],
     ['President', 'Courtney Thomas', 'Courtney holds a B.A. in Library and Information Science from the University of Texas at Austin, and is passionate about showcasing and preserving art. She loves Austin cinema, on the screen and in the seats, and joined because she believed in the cause: a film scene this good deserves someone looking after it.', null],
 ];
-$about_board = ['Richard Linklater', 'Wil Kelly', 'Jake Binstock', 'Fernando Andres', 'Parker Rouse', 'Guillaume Kosmala'];
+$about_board = ['Richard Linklater', 'Wil Kelly', 'Daniel Orr', 'Fernando Andres', 'Parker Rouse', 'Guillaume Kosmala'];
 ?>
       <section class="colophon" id="about" aria-labelledby="about-title">
         <?php // The hero's projector light, mirrored: the page ends lit from the other corner. ?>
