@@ -170,6 +170,7 @@ Settled across sessions. Do not relitigate without a reason.
   Contact details aren't on the cards: they're a press away, on the profile.
 - **Jobs** (`jobs/index.php`): the first piece of what may become a forum. A line each with the pay at its end, always
   said, even when it's "Unpaid"; pressing one opens it in place. How to reply shows only to signed-in members.
+- **Instagram posts about us** live in `brand/posts/`, a folder each: `slides.php` draws them, `render.sh` saves the PNGs.
 - **A profile** (`users/profile.php`) is their banner with their name set large on it, then films they've made, films
   they've saved and what they've written, with their four favorites and Letterboxd beside. Everything is edited in one popup there; the
   dashboard (writing and screenings) is put away for now: no links, and only admins can open it. Saved films are private until they say otherwise.
