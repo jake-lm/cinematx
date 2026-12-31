@@ -145,10 +145,14 @@ Settled across sessions. Do not relitigate without a reason.
   the rules, and the reason it gives has to be true of that film.
 - **Each section title has a scene of its own** (2026-12-30), on a strip that's
   dark in both themes (`.reel` in `v7.scss`): Screenings is dust floating in a
-  warm glow, the two Spotlights are cut-out letters with a lamp passing behind them, Community is an audience
-  watching it (`v7/_crowd.php`). All in Hanken at its
+  warm glow, the two Spotlights are cut-out letters with a lamp passing behind them, Community is light
+  from several places drifting together (`.reel--mix`; a silhouetted audience was tried first and dropped,
+  too literal). All in Hanken at its
   heaviest, cut with a halftone dot mesh (`halftone()`), all slow. A script face and a 3-2-1
   countdown were tried the same day and dropped: too much.
+- **The List reads two ways** (2026-12-30): **by time**, a day at a time, or **by film**, each film once with every
+  day it's on (`ctx_by_film()`), still in the order they next play. By film shows four days and folds the rest;
+  its counts are films, not screenings. The choice is remembered, and `/list/?by=film` links to it.
 - **A theatre's photo is a banner behind its name**, 210px (190 on phones), not a picture above it: the big
   photos pushed the films out of sight. It sits right and fades under the words so the sign stays visible.
 - **On Instagram** stays in view beside the theatres, which keep to the left column (`v7/_gram.php`,

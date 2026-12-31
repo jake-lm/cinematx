@@ -91,14 +91,14 @@ $pick = ctx_film_spotlight($today['raw'], $upcoming, $now, $hero['films'][0]['di
 
 /**
  * A section's title, on a dark strip with a scene of its own ("Section titles"
- * in v7.scss). $kind is projector, spot, spot-left or crowd; $link [text, href].
+ * in v7.scss). $kind is glow, spot, spot-left, mix or flash; $link [text, href].
  */
 $reel = function ($title, $kind, $link = null) use (&$e) { ?>
           <div class="reel reel--<?php echo str_replace('spot-left', 'spot reel--left', $kind); ?>">
             <?php if ($kind === 'glow'): ?>
             <span class="reel__light" aria-hidden="true"></span><canvas class="reel__dust" data-dust aria-hidden="true"></canvas>
-            <?php elseif ($kind === 'crowd'): ?>
-            <span class="reel__screen" aria-hidden="true"></span><?php echo require __DIR__ . '/_crowd.php'; ?>
+            <?php elseif ($kind === 'mix'): ?>
+            <span class="reel__mix" aria-hidden="true"><i></i></span><canvas class="reel__dust" data-dust aria-hidden="true"></canvas>
             <?php elseif ($kind === 'flash'): ?>
             <span class="reel__flash" aria-hidden="true"></span><span class="reel__flash reel__flash--b" aria-hidden="true"></span>
             <?php endif; ?>
@@ -458,7 +458,7 @@ require __DIR__ . '/_chrome.php';
       <section class="houses" id="community">
         <div class="houses__col">
         <header class="card">
-          <?php $reel('Community', 'crowd'); ?>
+          <?php $reel('Community', 'mix'); ?>
           <p class="houses__say">The theatres and film clubs we follow, and what each one has coming up next.</p>
         </header>
 

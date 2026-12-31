@@ -29,6 +29,9 @@ $counts     = ctx_venue_counts($films);
 $by_member  = count(array_filter($films, fn($f) => ($f['source'] ?? '') === 'user'));
 $n_screenings = count($films);
 
+// The other way to read the page: one entry per film. See ctx_by_film().
+$by_film = ctx_by_film($films, $now);
+
 // Alamo runs five cinemas and books the same film across them; a day of it is
 // a schedule rather than a listing. See ctx_fold_venue() and, for why this is
 // opt-in via the stack-options popover rather than automatic, ctx_stack_pref().
@@ -149,6 +152,42 @@ function ctx_screening($s, $view) {
     <?php }
 }
 
+/** One film in the by-film view, with the days it's on. */
+function ctx_film_entry($f) {
+    $e    = 'ctx_e';
+    $url  = fn($u) => $u ? ' href="' . $e($u) . '" target="_blank" rel="noopener"' : '';
+    $bits = ctx_bits($f, false);
+    if ($f['only_format']) $bits[] = $f['only_format'];
+    if ($f['only_venue'])  $bits[] = $f['only_venue']; ?>
+        <article class="film">
+          <a class="film__art"<?php echo $url($f['url'] ?? null) . ctx_screening_hover($f); ?> tabindex="-1" aria-hidden="true">
+            <?php if (!empty($f['poster'])): ?><img src="<?php echo $e($f['poster']); ?>" alt="" loading="lazy" />
+            <?php else: ?><span class="film__blank"><?php echo $e($f['display_title']); ?></span><?php endif; ?>
+          </a>
+          <div class="film__txt">
+            <h2 class="film__title"><a<?php echo $url($f['url'] ?? null); ?>><?php echo $e($f['display_title']); ?></a></h2>
+            <?php if (!empty($f['director'])): ?><p class="film__by"><?php echo $e($f['director']); ?></p><?php endif; ?>
+            <?php if ($bits): ?><p class="film__bits"><?php echo $e(implode(' · ', $bits)); ?></p><?php endif; ?>
+            <ul class="film__days">
+              <?php foreach ($f['lines'] as $l):
+                $places = [];     // a chain's cinemas each said once: "3:15pm, 7pm South Lamar"
+                foreach ($l['times'] as $t) {
+                    $places[$t['loc']][] = '<a' . $url($t['url']) . '>' . str_replace(':00', '', date('g:ia', $t['t'])) . '</a>';
+                }
+                $times = [];
+                foreach ($places as $loc => $at) $times[] = implode(', ', $at) . ($loc !== '' ? ' ' . $e($loc) : '');
+                $tail = array_filter([$f['only_format'] ? null : $l['format'], $f['only_venue'] ? null : ctx_venue_short($l['venue']), $l['member'] ? 'By a member' : null]); ?>
+              <li class="film__day" data-day="<?php echo $l['day']; ?>" data-t="<?php echo $l['t']; ?>" data-venue="<?php echo $e(ctx_slug($l['venue'])); ?>" data-source="<?php echo $l['member'] ? 'user' : 'venue'; ?>" data-count="<?php echo count($l['times']); ?>">
+                <span class="film__date"><?php echo $e($l['label']); ?></span>
+                <span class="film__times"><?php echo implode(' · ', $times); ?><?php if ($tail) echo ' · ' . $e(implode(' · ', $tail)); ?></span>
+              </li>
+              <?php endforeach; ?>
+            </ul>
+            <button class="film__more" type="button" aria-expanded="false" hidden></button>
+          </div>
+        </article>
+<?php }
+
 require dirname(__DIR__) . '/v7/_head.php';
 require dirname(__DIR__) . '/v7/_chrome.php';
 ?>
@@ -168,13 +207,18 @@ require dirname(__DIR__) . '/v7/_chrome.php';
         </div>
 
         <div class="listing__controls">
+          <div class="seg" role="group" aria-label="Arrange the list">
+            <button class="seg__btn is-on" data-by="time">By time</button>
+            <button class="seg__btn" data-by="film">By film</button>
+          </div>
+
           <div class="seg">
             <button class="seg__btn is-on" data-when="week">Week</button>
             <button class="seg__btn" data-when="today">Today</button>
             <button class="seg__btn" data-when="tmrw">Tomorrow</button>
           </div>
 
-          <div class="seg">
+          <div class="seg seg--view">
             <button class="seg__btn is-on" data-view="grid" title="Posters"><i class="fa-solid fa-grip"></i></button>
             <button class="seg__btn" data-view="rows" title="List"><i class="fa-solid fa-list"></i></button>
           </div>
@@ -230,6 +274,10 @@ require dirname(__DIR__) . '/v7/_chrome.php';
         </div>
       </section>
       <?php endforeach; endif; ?>
+
+      <div class="films" id="films">
+        <?php foreach ($by_film as $f) ctx_film_entry($f); ?>
+      </div>
 
       <p class="empty" id="list-empty" style="display:none;">Nothing matches that.</p>
     </div>

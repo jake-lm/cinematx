@@ -953,6 +953,40 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 // ── A day ──────────────────────────────────────────────────────────────────
 
+// By film: each film once, with every day it's on. The time view's own controls
+// (posters or rows, stacking) have nothing to act on here, so they step aside.
+.films { display: none; }
+.listing[data-by="film"] {
+  .day, .seg--view, #stack-trigger { display: none; }
+  .films { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 370px), 1fr)); gap: var(--s-6) var(--s-6); }
+}
+.seg__btn[data-by] { width: auto; padding: 0 var(--s-3); @include label(var(--t-3xs), var(--text-3)); &.is-on { color: var(--text); } }
+
+.film {
+  display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: var(--s-4); align-items: start; min-width: 0;
+  &.is-hidden { display: none; }
+}
+.film__art {
+  display: block; aspect-ratio: 2 / 3; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); text-decoration: none;
+  img { display: block; width: 100%; height: 100%; object-fit: cover; }
+}
+.film__blank { display: flex; align-items: flex-end; height: 100%; padding: var(--s-3); font-size: var(--t-sm); font-weight: 600; line-height: 1.2; color: var(--text-2); }
+.film__title {
+  margin: 0; font-family: var(--f-title); font-size: var(--t-md); font-weight: 600; line-height: 1.2; letter-spacing: 0.01em; text-transform: uppercase; overflow-wrap: anywhere;
+  a { color: var(--text); text-decoration: none; &:hover { color: var(--red-hi); } }
+}
+.film__by, .film__bits { margin: 4px 0 0; font-size: 13px; line-height: 1.35; color: var(--text-3); }
+.film__days { position: relative; margin: var(--s-3) 0 0; padding: 0; list-style: none; overflow: hidden; transition: max-height 0.35s var(--ease); }
+.film__day {
+  display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: var(--s-2); padding: 3px 0; font-size: 13px; line-height: 1.4;
+  &.is-hidden { display: none; }
+}
+.film__date { color: var(--text-2); }
+.film__day.is-next .film__date { color: var(--red-hi); font-weight: 600; }
+.film__times { color: var(--text-3); a { color: var(--text); text-decoration: none; white-space: nowrap; &:hover { color: var(--red-hi); text-decoration: underline; } } }
+.film__more { margin-top: var(--s-1); padding: 3px 0; background: none; border: none; cursor: pointer; font-family: var(--f-ui); font-size: 13px; color: var(--text-3); &:hover { color: var(--red-hi); } &[hidden] { display: none; } }
+@media (prefers-reduced-motion: reduce) { .film__days { transition: none; } }
+
 .day { margin-bottom: var(--s-7); &.is-hidden { display: none; } }
 
 .day__label {
@@ -4737,25 +4771,17 @@ a.seg__btn { text-decoration: none; }
 .reel--left { --tint: #A9C2FF; .reel__title { animation-duration: 9.5s; animation-direction: alternate-reverse; } }
 @keyframes spot-cross { from { --x: -14%; } to { --x: 114%; } }   // turns round just past the ends
 
-// Community: the name is on the screen, and the room is watching it. The light
-// on them shifts the way it does when a film cuts.
-.reel__screen {
+// Community: light from several places at once, drifting across one another and
+// mixing where they meet, with the same dust as Screenings.
+.reel--mix { --one: 255, 190, 110; --two: 214, 78, 84; --three: 96, 138, 214; }
+.reel__mix {
   position: absolute; z-index: -1; inset: 0;
-  background: linear-gradient(#5e4b33, #35291c 75%);
-  &::before, &::after { content: ''; position: absolute; inset: 0; opacity: 0; }
-  &::before { background: linear-gradient(#36536b, #22384a 70%); animation: screen-a 27s linear infinite; }
-  &::after  { background: linear-gradient(#7a3536, #4a2223 70%); animation: screen-b 27s linear infinite; }
+  &::before, &::after, i { content: ''; position: absolute; inset: -60% -20%; animation: mix-drift 22s ease-in-out infinite alternate; }
+  &::before { background: radial-gradient(ellipse 26% 44% at 30% 50%, rgba(var(--one), 0.5), transparent); }
+  &::after  { background: radial-gradient(ellipse 24% 44% at 52% 55%, rgba(var(--two), 0.5), transparent); animation-duration: 29s; animation-direction: alternate-reverse; }
+  i         { background: radial-gradient(ellipse 26% 44% at 72% 46%, rgba(var(--three), 0.42), transparent); animation-duration: 37s; animation-delay: -12s; }
 }
-.crowd {   // seated from just past the title, so the letters stay on clear screen
-  position: absolute; left: clamp(220px, 20vw, 280px); bottom: 0; display: block; width: auto; height: 60px;
-}
-.crowd__back  { fill: #221c17; }
-.crowd__front { fill: #0D0B0A; }
-.crowd__lean { transform-origin: 0 110px; animation: crowd-lean 16s ease-in-out infinite; }
-
-@keyframes screen-a { 0%, 18% { opacity: 0; } 18.4%, 39% { opacity: 1; } 46%, 71% { opacity: 0; } 76%, 90% { opacity: 0.7; } 90.4%, 100% { opacity: 0; } }
-@keyframes screen-b { 0%, 52% { opacity: 0; } 58%, 70% { opacity: 0.9; } 76%, 100% { opacity: 0; } }
-@keyframes crowd-lean { 0%, 52%, 100% { transform: none; } 60%, 84% { transform: rotate(var(--lean)); } 92% { transform: none; } }
+@keyframes mix-drift { from { transform: translateX(-13%); } to { transform: translateX(14%); } }
 
 // On Instagram: flashbulbs, going off now and then.
 .reel--flash { --reel-pad: var(--s-5); }

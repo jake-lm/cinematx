@@ -1038,6 +1038,49 @@ function ctx_day_sheets($day) {
     return $html;
 }
 
+/**
+ * The List by film: each film once, in the order they next play, with every
+ * showing under it. `lines` is one per day (and per venue and format, since
+ * those can differ within a day), each holding its times. `only_venue` and
+ * `only_format` are set when every showing shares them, so a card says it once.
+ * $films is enriched and in time order, and not folded.
+ */
+function ctx_by_film(array $films, $now) {
+    $today = date('Ymd', $now);
+    $tmrw  = date('Ymd', strtotime('tomorrow', $now));
+    $out   = [];
+
+    foreach ($films as $f) {
+        $k = ctx_slug($f['display_title']) . '|' . ($f['year'] ?? '');
+        if (!isset($out[$k])) $out[$k] = $f + ['lines' => []];
+
+        $day  = date('Ymd', $f['timestamp']);
+        $user = ($f['source'] ?? '') === 'user';
+        $line = &$out[$k]['lines'][$day . '|' . $f['venue'] . '|' . ($f['format'] ?? '') . '|' . $user];
+        $line = $line ?? [
+            'day'    => $day,
+            'label'  => $day === $today ? 'Today' : ($day === $tmrw ? 'Tomorrow' : date('D j M', $f['timestamp'])),
+            't'      => $f['timestamp'],
+            'venue'  => $f['venue'],
+            'format' => $f['format'] ?? null,
+            'member' => $user,
+            'times'  => [],
+        ];
+        $line['times'][$f['timestamp'] . '|' . ($f['location'] ?? '')] = [
+            't' => $f['timestamp'], 'loc' => (string)($f['location'] ?? ''), 'url' => $f['url'] ?? null,
+        ];
+        unset($line);
+    }
+    foreach ($out as &$f) {
+        foreach (['venue', 'format'] as $k) {
+            $all = array_unique(array_column($f['lines'], $k));
+            $f["only_$k"] = count($all) === 1 ? reset($all) : null;
+        }
+    }
+    unset($f);
+    return array_values($out);
+}
+
 /** Distinct venues present, for the filter chips. */
 function ctx_venues(array $films) {
     $v = [];

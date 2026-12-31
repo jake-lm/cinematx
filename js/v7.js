@@ -536,6 +536,7 @@
   //   [data-view]    grid | rows                    — persisted
   //   [data-narrow]  all | venue:<slug> | source:user
   //   [data-when]    week | today | tmrw            — list page only
+  //   [data-by]      time | film                    — list page only, persisted
   //
   // Each screening is rendered once per view, so counts only tally .shot —
   // and by data-count rather than by element, because a folded venue card
@@ -559,8 +560,72 @@
     var state = {
       view: stored === 'rows' ? 'rows' : (stored === 'depth' && hasDepth ? 'depth' : 'grid'),
       narrow: 'all',
-      when:   'week'
+      when:   'week',
+      by:     'time'
     };
+
+    // By film: every film once, its days listed under it (ctx_by_film()).
+    // Narrowing hides days, then any film left with none, and re-sorts so the
+    // order still follows the next showing you can see.
+    var films = $('#films');
+    var asked = new URLSearchParams(window.location.search).get('by');
+    if (films && (asked || store.get('ctx-by')) === 'film') state.by = 'film';
+    var SHOW = 4;      // days a film shows before the rest fold away
+
+    function applyFilms(inScope) {
+      var out = { shown: 0, all: 0, venues: {} };
+      var cards = $$('.film', films).map(function (card) {
+        var here = {}, first = null;
+        $$('.film__day', card).forEach(function (line) {
+          var scoped = inScope(line.getAttribute('data-day')), ok = scoped && matches(line);
+          if (scoped) here[line.getAttribute('data-venue')] = true;
+          line.classList.toggle('is-hidden', !ok);
+          line.classList.toggle('is-next', ok && !first);
+          if (ok && !first) first = line;
+        });
+        Object.keys(here).forEach(function (v) { out.venues[v] = (out.venues[v] || 0) + 1; });
+        if (Object.keys(here).length) out.all++;
+        if (first) out.shown++;
+        card.classList.toggle('is-hidden', !first);
+        return { el: card, t: first ? +first.getAttribute('data-t') : Infinity };
+      });
+      cards.sort(function (a, b) { return a.t - b.t; }).forEach(function (c) { films.appendChild(c.el); });
+      foldDays();
+      return out;
+    }
+
+    // Four days, then "9 more showings" opens the rest. Measured, not counted
+    // in CSS, because a day with several cinemas runs to more than one line.
+    function foldDays() {
+      if (state.by !== 'film') return;
+      $$('.film:not(.is-hidden)', films).map(function (card) {
+        var list = $('.film__days', card), btn = $('.film__more', card);
+        var lines = $$('.film__day:not(.is-hidden)', list), long = lines.length > SHOW + 1;
+        var open = long && btn.getAttribute('aria-expanded') === 'true';
+        return { list: list, btn: btn, lines: lines, long: long, open: open,
+                 h: !long ? '' : (open ? list.scrollHeight : lines[SHOW].offsetTop) + 'px' };
+      }).forEach(function (c) {
+        c.list.style.maxHeight = c.h;
+        c.btn.hidden = !c.long;
+        var rest = 0;
+        c.lines.forEach(function (l, i) {
+          l.inert = c.long && !c.open && i >= SHOW;
+          if (i >= SHOW) rest += weight(l);
+        });
+        c.btn.textContent = c.open ? 'Show fewer' : rest + ' more showings';
+      });
+    }
+
+    if (films) {
+      films.addEventListener('click', function (e) {
+        var btn = e.target.closest('.film__more');
+        if (!btn) return;
+        btn.setAttribute('aria-expanded', btn.getAttribute('aria-expanded') === 'true' ? 'false' : 'true');
+        foldDays();
+      });
+      window.addEventListener('resize', foldDays);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(foldDays);
+    }
 
     function applyView() {
       $$('.grid-view').forEach(function (el) { el.classList.toggle('is-off', state.view !== 'grid'); });
@@ -620,13 +685,20 @@
       var shown = 0;
       var venueTotals = {};
       var days  = $$('.day');
+      var allFilms = null;
+      var inScope = function (key) {
+        return state.when === 'week'
+            || (state.when === 'today' && key === todayKey)
+            || (state.when === 'tmrw'  && key === tmrwKey);
+      };
 
-      if (days.length) {
+      if (listing) listing.setAttribute('data-by', state.by);
+      if (state.by === 'film') {
+        var tallied = applyFilms(inScope);
+        shown = tallied.shown; allFilms = tallied.all; venueTotals = tallied.venues;
+      } else if (days.length) {
         days.forEach(function (day) {
-          var key   = day.getAttribute('data-day');
-          var inDay = state.when === 'week'
-                   || (state.when === 'today' && key === todayKey)
-                   || (state.when === 'tmrw'  && key === tmrwKey);
+          var inDay = inScope(day.getAttribute('data-day'));
           var visible = 0;
           // .deep now also reaches this branch — the front page's own List
           // module gained .day wrappers of its own (one per loaded day, see
@@ -668,7 +740,7 @@
       if (allCount) {
         var total = 0;
         Object.keys(venueTotals).forEach(function (v) { total += venueTotals[v]; });
-        allCount.textContent = total;
+        allCount.textContent = allFilms === null ? total : allFilms;   // a film at two venues is still one
       }
       $$('[data-narrow^="venue:"]').forEach(function (c) {
         var count = venueTotals[c.getAttribute('data-narrow').slice(6)] || 0;
@@ -686,12 +758,16 @@
       $$('[data-when]').forEach(function (c) {
         c.classList.toggle('is-on', c.getAttribute('data-when') === state.when);
       });
+      $$('[data-by].seg__btn').forEach(function (c) {
+        var on = c.getAttribute('data-by') === state.by;
+        c.classList.toggle('is-on', on); c.setAttribute('aria-pressed', on);
+      });
 
       var count = $('#list-count');
       if (count) count.textContent = shown;
 
       var noun = $('#list-noun');
-      if (noun) noun.textContent = shown === 1 ? 'screening' : 'screenings';
+      if (noun) noun.textContent = (state.by === 'film' ? 'film' : 'screening') + (shown === 1 ? '' : 's');
 
       // Both surfaces share this function; only /list/ has the time control,
       // and only /list/ has a scope word to keep honest.
@@ -725,6 +801,9 @@
     });
     $$('[data-when]').forEach(function (b) {
       b.addEventListener('click', function () { state.when = b.getAttribute('data-when'); apply(); });
+    });
+    $$('[data-by].seg__btn').forEach(function (b) {
+      b.addEventListener('click', function () { state.by = b.getAttribute('data-by'); store.set('ctx-by', state.by); apply(); });
     });
 
     // "Load another day" — the front page's own List module only ever renders today
