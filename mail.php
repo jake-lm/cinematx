@@ -87,9 +87,9 @@ function ctx_mail_link($conn, $uid, callable $hash, $for) {
     return $token;
 }
 
-/** Never from the request's Host, which a stranger can set, except on a CTX_DEBUG machine with no mail. */
+/** Never from the request's Host, which a stranger can set, except on a CTX_DEBUG machine, whose links come back to it. */
 function ctx_mail_site() {
-    return !ctx_mail_ready() && defined('CTX_DEBUG') && CTX_DEBUG ? 'http://' . ($_SERVER['HTTP_HOST'] ?? 'localhost:8080') : rtrim(CTX_SITE_URL, '/');
+    return defined('CTX_DEBUG') && CTX_DEBUG ? 'http://' . ($_SERVER['HTTP_HOST'] ?? 'localhost:8080') : rtrim(CTX_SITE_URL, '/');
 }
 
 /** Emails a member their link. Any sent before it stop working. */
