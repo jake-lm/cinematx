@@ -5130,7 +5130,17 @@ a.seg__btn { text-decoration: none; }
   .clip::before { transition: background-color var(--t-mid) var(--ease); }
   .clip:hover::before, .clip:focus-visible::before { background-color: rgba(12, 10, 8, 0.4); }
 }
-@media (max-width: 1100px) { .clip { aspect-ratio: 5 / 4; } }
+// On a desk the whole section sits in another tenth each side, narrower than its
+// neighbours. The cards get a little taller as they get narrower, so the words fit.
+@media (min-width: 981px) { .news { margin-inline: 10%; } }
+@media (max-width: 1440px) { .clip { aspect-ratio: 6 / 5; } }
+@media (min-width: 761px) and (max-width: 1300px) {
+  .clip { aspect-ratio: 23 / 20; }
+  .clip__body { padding: 12px; }
+  .clip__title { font-size: 16px; }
+  .clip__logo, .clip__site { left: 12px; top: 11px; }
+  .clip__logo { zoom: 0.85; }
+}
 @media (min-width: 761px) and (max-width: 900px) { .clip { aspect-ratio: 1; } }
 @media (max-width: 760px) {   // one large, two slim, and nothing to swipe for
   .news__in { padding: var(--s-4) 12px 12px; .kit__head { margin-inline: 4px; } }

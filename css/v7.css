@@ -9330,9 +9330,32 @@ a.seg__btn {
     background-color: rgba(12, 10, 8, 0.4);
   }
 }
-@media (max-width: 1100px) {
+@media (min-width: 981px) {
+  .news {
+    margin-inline: 10%;
+  }
+}
+@media (max-width: 1440px) {
   .clip {
-    aspect-ratio: 5/4;
+    aspect-ratio: 6/5;
+  }
+}
+@media (min-width: 761px) and (max-width: 1300px) {
+  .clip {
+    aspect-ratio: 23/20;
+  }
+  .clip__body {
+    padding: 12px;
+  }
+  .clip__title {
+    font-size: 16px;
+  }
+  .clip__logo, .clip__site {
+    left: 12px;
+    top: 11px;
+  }
+  .clip__logo {
+    zoom: 0.85;
   }
 }
 @media (min-width: 761px) and (max-width: 900px) {
