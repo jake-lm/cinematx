@@ -8844,11 +8844,12 @@ a.seg__btn {
 }
 
 @keyframes marker {
-  0%, 6% {
+  0%, 3% {
     clip-path: inset(0 100% 0 0);
     opacity: 1;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1);
   }
-  16% {
+  6.5% {
     clip-path: inset(0);
   }
   92% {
