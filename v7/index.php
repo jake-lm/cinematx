@@ -77,7 +77,10 @@ $spot = require __DIR__ . '/_spotlight.php';
 // production, so there's no real "nothing to show" design here. Guarded
 // anyway: a genuinely empty forecast_episodes table (a fresh local dev DB,
 // say) must not fatal the entire front page over one missing card.
-$forecast_episode = forecast_latest_posted_episode($conn);
+// Off since 2026-12-31: the last episode is from September. When there's a new one,
+// take out the null line and put the one under it back.
+$forecast_episode = null;
+// $forecast_episode = forecast_latest_posted_episode($conn);
 if ($forecast_episode) {
     $forecast_title      = 'Week of ' . date('M j, Y', strtotime($forecast_episode['week_of'])) . ' — with ' . $forecast_episode['guest_name'];
     $forecast_art_path   = forecast_ensure_podcast_art($forecast_episode, $conn);
