@@ -3,7 +3,7 @@
 //  Director Spotlight — who the front page's third card is about.
 //  To change director, change this file; v7/index.php only lays it out.
 //
-//  Posters and film ids are TMDB's. The photo is on Wikimedia Commons, CC0 (taken at
+//  Posters are TMDB's; each film links to its Wikipedia page. The photo is on Wikimedia Commons, CC0 (taken at
 //  the Berlinale, 2024). The facts come from Sundance's interview with them,
 //  Wikipedia, Cinapse's Fantastic Fest review and TMDB, checked 2026-12-31.
 //  These are real people: check anything new against a source before adding it.
@@ -15,13 +15,13 @@ return [
     'crop'  => ['178% auto', '43% 4%'],   // zoom, position
     'deck'  => 'Brothers who’ve been making films together since they were kids.',
     'link'  => ['An interview with them', 'https://www.sundance.org/blogs/give-me-the-backstory-get-to-know-david-and-nathan-zellner-the-filmmakers-behind-sasquatch-sunset/'],
-    'body'  => 'David studied film at UT, and the two have been based in Austin for more than 20 years. They write, direct and turn up in their own films, going back to <a href="https://www.themoviedb.org/movie/394244" target="_blank" rel="noopener"><em>Plastic Utopia</em></a> in 1997. Their latest, <em>Alpha Gang</em>, had its Texas premiere at Fantastic Fest in 2026.',
-    // [TMDB id, title, year, line, poster]
+    'body'  => 'David studied film at UT, and the two have been based in Austin for more than 20 years. They write, direct and turn up in their own films, going back to <a href="https://en.wikipedia.org/wiki/Plastic_Utopia" target="_blank" rel="noopener"><em>Plastic Utopia</em></a> in 1997. Their latest, <em>Alpha Gang</em>, had its Texas premiere at Fantastic Fest in 2026.',
+    // [Wikipedia page, title, year, line, TMDB poster]
     'films' => [
-        [717041,  'Alpha Gang',                  2026, 'Aliens pose as a biker gang, then catch human feelings.',     'lCMMf7RgnPX0TVOXvCZuR3r92Ek'],
-        [1015634, 'Sasquatch Sunset',            2024, 'A year in the life of a Sasquatch family.',                   '9zdqkbwVGrUl0biGCqCOgvbgaM5'],
-        [414018,  'Damsel',                      2018, 'A pioneer sets out to save his bride from a kidnapping. Maybe.', 'dNZxjsJwmKorpPvd0kquJffYROr'],
-        [244563,  'Kumiko, the Treasure Hunter', 2014, 'A Tokyo office worker hunts for the money buried in a movie.', 'wZU05LeIZE6azWUCnjYhEHeCDHB'],
-        [84291,   'Kid-Thing',                   2012, 'A 10-year-old runs wild on the outskirts of Austin.',         '6wlaHLefGCmcjCgcCiCLxiICwl1'],
+        ['Alpha_Gang',                  'Alpha Gang',                  2026, 'Aliens pose as a biker gang, then catch human feelings.',     'lCMMf7RgnPX0TVOXvCZuR3r92Ek'],
+        ['Sasquatch_Sunset',            'Sasquatch Sunset',            2024, 'A year in the life of a Sasquatch family.',                   '9zdqkbwVGrUl0biGCqCOgvbgaM5'],
+        ['Damsel_(2018_film)',          'Damsel',                      2018, 'A pioneer sets out to save his bride from a kidnapping. Maybe.', 'dNZxjsJwmKorpPvd0kquJffYROr'],
+        ['Kumiko,_the_Treasure_Hunter', 'Kumiko, the Treasure Hunter', 2014, 'A Tokyo office worker hunts for the money buried in a movie.', 'wZU05LeIZE6azWUCnjYhEHeCDHB'],
+        ['Kid-Thing',                   'Kid-Thing',                   2012, 'A 10-year-old runs wild on the outskirts of Austin.',         '6wlaHLefGCmcjCgcCiCLxiICwl1'],
     ],
 ];

@@ -7287,9 +7287,34 @@ a.seg__btn {
 
 @media (min-width: 981px) {
   .canvas__in--index .side {
-    align-self: end;
+    display: flex;
+    flex-direction: column;
+  }
+  .side > .card, .houses__side .card:not(.gram) {
+    flex: none;
+    max-height: calc(100vh - var(--bar) - 2 * var(--s-6));
+  }
+  .side > .card > .reel, .houses__side .card:not(.gram) > .reel {
+    flex: none;
+  }
+  .side > .card > :last-child, .houses__side .card:not(.gram) > :last-child {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .side > .card > :last-child::-webkit-scrollbar, .houses__side .card:not(.gram) > :last-child::-webkit-scrollbar {
+    display: none;
+  }
+  .side > .card.is-waiting > :last-child, .houses__side .card:not(.gram).is-waiting > :last-child {
+    overflow-y: hidden;
+  }
+  .side > .card.has-more > :last-child, .houses__side .card:not(.gram).has-more > :last-child {
+    mask-image: linear-gradient(#000 calc(100% - 72px), transparent);
+  }
+  .side > .card:last-child, .houses__side > .card:last-child, .kit {
     position: sticky;
-    bottom: var(--s-6);
+    top: calc(var(--bar) + var(--s-6));
   }
 }
 .lister {
@@ -11488,11 +11513,6 @@ a.wire__item:hover b, a.wire__item:focus-visible b {
   color: var(--text-3);
 }
 
-.kit {
-  position: sticky;
-  top: var(--kit-top, calc(var(--bar) + var(--s-6)));
-}
-
 .kit__in {
   padding: var(--s-4) var(--s-5) var(--s-4);
 }
@@ -11557,9 +11577,6 @@ a.wire__item:hover b, a.wire__item:focus-visible b {
 @media (max-width: 980px) {
   .houses {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .kit {
-    position: static;
   }
   .gram--feed {
     height: min(780px, 178vw);

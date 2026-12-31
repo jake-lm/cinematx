@@ -160,6 +160,9 @@ Settled across sessions. Do not relitigate without a reason.
 - **"Join the Texas cinematic revolution!"** (`.join`) is a small blue flag hung from the navbar's empty stretch, only
   for people not signed in; across the top on phones. The hero's own Sign up button went. A wide strip under a
   smaller hero was tried first: the hero is better at full size.
+- **Panels beside the main column** (`initPanels()`): the last one in each column stops with its header under the navbar.
+  One taller than the window scrolls inside itself, only with the pointer over it and only once its header is up there;
+  past its end the page moves again. The header never leaves view. Not on phones or tablets, which have one column.
 - **A profile** (`users/profile.php`) is their banner with their name set large on it, then films they've made, films
   they've saved and what they've written, with Letterboxd beside. Everything is edited in one popup there; the
   dashboard is only for writing and screenings. Saved films are private until they say otherwise.

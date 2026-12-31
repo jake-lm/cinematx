@@ -1587,17 +1587,33 @@
     go(0);
   }
 
-  // Resources stays in view as the theatres go by. Taller than the window, it
-  // has to stop with its end showing, not its top, or the last links are lost.
-  function initKit() {
-    var kit = $('.kit');
-    if (!kit || !window.ResizeObserver) return;
-    var set = function () {
-      var bar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar')) || 54;
-      kit.style.setProperty('--kit-top', Math.min(bar + 24, window.innerHeight - kit.offsetHeight - 24) + 'px');
-    };
-    new ResizeObserver(set).observe(kit);
-    window.addEventListener('resize', set);
+  // The panels beside the main column ("Panels" in v7.scss). One that's taller than the
+  // window scrolls inside itself, but only once its header has come up to the bar:
+  // until then the wheel moves the page, even with the pointer over it.
+  function initPanels() {
+    var all = $$('.side > .card, .houses__side .card:not(.gram)').map(function (c) { return { card: c, body: c.lastElementChild }; });
+    if (!all.length) return;
+    var line = 0, due = false;
+    function look() {
+      due = false;
+      all.forEach(function (p) {
+        var over = p.body.scrollHeight - p.body.clientHeight;
+        p.card.classList.toggle('is-waiting', p.card.getBoundingClientRect().top > line + 2);
+        p.card.classList.toggle('has-more', over > 2 && p.body.scrollTop < over - 2);
+      });
+    }
+    function soon() { if (!due) { due = true; requestAnimationFrame(look); } }
+    function measure() {
+      line = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar')) || 54) + 24;
+      soon();
+    }
+    all.forEach(function (p) {
+      p.body.addEventListener('scroll', soon, { passive: true });
+      if (window.ResizeObserver) new ResizeObserver(soon).observe(p.body);
+    });
+    window.addEventListener('scroll', soon, { passive: true });
+    window.addEventListener('resize', measure);
+    measure();
   }
 
   // ══ The theatre map ══════════════════════════════════════════════════════
@@ -3412,7 +3428,7 @@
   }
 
   function boot() {
-    initWelcome(); initTheme(); initThemeSwitcher(); initStackMenu(); initForecastCard(); initRail(); initList(); initFinder(); initProjector(); initReels(); initMap(); initGram(); initKit(); initSpy(); initSubmit(); initClassForm(); initTell(); initFeatured(); initNews(); initSaved();
+    initWelcome(); initTheme(); initThemeSwitcher(); initStackMenu(); initForecastCard(); initRail(); initList(); initFinder(); initProjector(); initReels(); initMap(); initGram(); initPanels(); initSpy(); initSubmit(); initClassForm(); initTell(); initFeatured(); initNews(); initSaved();
     initOverlays(); initComposer(); initNotes(); initJoin();
     initCopyLink(); initDirectory(); initTheatre(); initScreening();
     initHovercard(); initImageCycle(); initCustomSelect();

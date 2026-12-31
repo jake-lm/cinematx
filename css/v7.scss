@@ -4463,9 +4463,7 @@ a.seg__btn { text-decoration: none; }
 .hero__next-v { font-weight: 400; color: var(--text-3); }
 
 // ── The cards below ────────────────────────────────────────────────────────
-// Both columns run their natural length. The side one is anchored to the foot
-// of its column and held to the foot of the screen, so it scrolls with the page
-// and then stays put while a longer list carries on beside it.
+// Both columns run their natural length; see "Panels" for how the side one behaves.
 
 .canvas__in--index { scroll-margin-top: calc(var(--bar) + var(--s-6)); height: auto; }
 // Everything between the hero and About sits a tenth of the window in from each side,
@@ -4478,8 +4476,22 @@ a.seg__btn { text-decoration: none; }
 .main-col { display: grid; gap: var(--s-6); align-content: start; min-width: 0; }
 .canvas__in--index .side { grid-template-rows: none; grid-auto-rows: auto; }
 
+// ── Panels ─────────────────────────────────────────────────────────────────
+// The cards beside the main column, here and on a profile. The last one in a column
+// stops with its header under the bar while the longer column goes by. None is ever
+// taller than the window: the rest of it scrolls inside, under the header, with the
+// pointer over it (initPanels() holds that back until the header is up there).
+// Past either end the page takes over again.
 @media (min-width: 981px) {
-  .canvas__in--index .side { align-self: end; position: sticky; bottom: var(--s-6); }
+  .canvas__in--index .side { display: flex; flex-direction: column; }
+  .side > .card, .houses__side .card:not(.gram) {
+    flex: none; max-height: calc(100vh - var(--bar) - 2 * var(--s-6));
+    > .reel { flex: none; }
+    > :last-child { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+    &.is-waiting > :last-child { overflow-y: hidden; }
+    &.has-more > :last-child { mask-image: linear-gradient(#000 calc(100% - 72px), transparent); }
+  }
+  .side > .card:last-child, .houses__side > .card:last-child, .kit { position: sticky; top: calc(var(--bar) + var(--s-6)); }
 }
 
 // A card that opens by saying what it is, rather than with a labelled strip.
@@ -5465,9 +5477,7 @@ a.wire__item:hover b, a.wire__item:focus-visible b { text-decoration: underline;
 }
 
 // Resources: somewhere to go for each part of making a film. It stays in view
-// while the rest of the theatres go by; when it's taller than the window,
-// initKit() sets --kit-top so it's the end of it that stays.
-.kit { position: sticky; top: var(--kit-top, calc(var(--bar) + var(--s-6))); }
+// while the rest of the theatres go by ("Panels").
 .kit__in  { padding: var(--s-4) var(--s-5) var(--s-4); }
 .kit__say { margin: 0; font-family: var(--f-read); font-size: var(--t-lg); line-height: 1.5; color: var(--text-2); }
 .kit__head { margin: var(--s-4) 0 var(--s-1); font-family: var(--f-ui); font-size: 13px; font-weight: 600; color: var(--red-hi); }
@@ -5485,7 +5495,6 @@ a.wire__item:hover b, a.wire__item:focus-visible b { text-decoration: underline;
 
 @media (max-width: 980px) {
   .houses { grid-template-columns: minmax(0, 1fr); }
-  .kit { position: static; }
   .gram--feed { height: min(780px, 178vw); }
 }
 

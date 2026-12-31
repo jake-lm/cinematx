@@ -306,8 +306,8 @@ require __DIR__ . '/_chrome.php';
               </div>
               <p class="spot__body"><?php echo $spot['body']; ?> <a class="spot__more spot__more--in" href="<?php echo $e($spot['link'][1]); ?>" target="_blank" rel="noopener"><?php echo $e($spot['link'][0]); ?>&nbsp;&rarr;</a></p>
               <div class="spot__films">
-                <?php foreach ($spot['films'] as [$id, $title, $year, $line, $poster]): ?>
-                <a class="spot__film" href="https://www.themoviedb.org/movie/<?php echo (int)$id; ?>" target="_blank" rel="noopener">
+                <?php foreach ($spot['films'] as [$page, $title, $year, $line, $poster]): ?>
+                <a class="spot__film" href="https://en.wikipedia.org/wiki/<?php echo $e($page); ?>" target="_blank" rel="noopener">
                   <img src="https://image.tmdb.org/t/p/w154/<?php echo $e($poster); ?>.jpg" alt="" loading="lazy" />
                   <span>
                     <span class="spot__title"><?php echo $e($title); ?> <span class="spot__year"><?php echo (int)$year; ?></span></span>
