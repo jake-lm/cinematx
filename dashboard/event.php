@@ -10,9 +10,16 @@ if (!isset($_SESSION['username'])) {
   exit;
 }
 
-$uid_q = $conn->prepare("SELECT `id` FROM `users` WHERE `email` = :email");
+$uid_q = $conn->prepare("SELECT `id`, `admin`, `active` FROM `users` WHERE `email` = :email");
 $uid_q->execute([':email' => $_SESSION['username']]);
-$uid = $uid_q->fetchColumn();
+$who = $uid_q->fetch(PDO::FETCH_ASSOC) ?: [];
+$uid = $who['id'] ?? null;
+
+// events.active: 0 draft, 1 live, 2 waiting for an admin, 3 not approved.
+// A member's screening reaches 1 only through _admin/event_review.php, and
+// changing one that's live sends it back to 2, or approval would mean nothing.
+$is_admin = (int)($who['admin'] ?? 0) === 1 && (int)($who['active'] ?? 0) === 1;
+$to_review = $is_admin ? '' : ', active = IF(active = 1, 2, active)';
 
 if (!$uid) {
   echo json_encode(['success' => false, 'error' => 'user_not_found']);
@@ -63,7 +70,7 @@ else if ($action === 'update') {
 
   $stmt = $conn->prepare("UPDATE `events`
                           SET title=:title, screentime=:screentime, location=:location,
-                              address=:address, edited=:edited
+                              address=:address, edited=:edited{$to_review}
                           WHERE id=:id AND uid=:uid");
   $stmt->execute([
     ':title'      => $title,
@@ -80,15 +87,24 @@ else if ($action === 'update') {
 else if ($action === 'publish') {
   $event_id = (int)($_POST['event_id'] ?? 0);
 
-  $stmt = $conn->prepare("UPDATE `events` SET active=1 WHERE id=:id AND uid=:uid");
-  $stmt->execute([':id' => $event_id, ':uid' => $uid]);
+  if ((int)$who['active'] !== 1) { echo json_encode(['success' => false, 'error' => 'not_a_member']); exit; }
 
-  echo json_encode(['success' => true]);
+  $when = $conn->prepare("SELECT screentime FROM `events` WHERE id=:id AND uid=:uid");
+  $when->execute([':id' => $event_id, ':uid' => $uid]);
+  $when = $when->fetchColumn();
+  if ($when === false)     { echo json_encode(['success' => false, 'error' => 'not_found']); exit; }
+  if ((int)$when < time()) { echo json_encode(['success' => false, 'error' => 'past']); exit; }
+
+  $active = $is_admin ? 1 : 2;
+  $stmt = $conn->prepare("UPDATE `events` SET active=:active WHERE id=:id AND uid=:uid");
+  $stmt->execute([':active' => $active, ':id' => $event_id, ':uid' => $uid]);
+
+  echo json_encode(['success' => true, 'active' => $active]);
 }
 else if ($action === 'unpublish') {
   $event_id = (int)($_POST['event_id'] ?? 0);
 
-  $stmt = $conn->prepare("UPDATE `events` SET active=0 WHERE id=:id AND uid=:uid AND active=1");
+  $stmt = $conn->prepare("UPDATE `events` SET active=0 WHERE id=:id AND uid=:uid AND active IN (1, 2)");
   $stmt->execute([':id' => $event_id, ':uid' => $uid]);
 
   echo json_encode(['success' => true]);
@@ -159,19 +175,19 @@ else if ($action === 'upload_poster') {
     echo json_encode(['success' => false, 'error' => 'move_failed']); exit;
   }
 
-  $conn->prepare("UPDATE `events` SET poster=:poster WHERE id=:id AND uid=:uid")
-       ->execute([':poster' => $filename, ':id' => $event_id, ':uid' => $uid]);
+  $conn->prepare("UPDATE `events` SET poster=:poster, edited=:edited{$to_review} WHERE id=:id AND uid=:uid")
+       ->execute([':poster' => $filename, ':edited' => time(), ':id' => $event_id, ':uid' => $uid]);
 
   echo json_encode(['success' => true, 'filename' => $filename]);
 }
 else if ($action === 'delete') {
   $event_id = (int)($_POST['event_id'] ?? 0);
 
-  $check = $conn->prepare("SELECT poster FROM `events` WHERE id=:id AND uid=:uid AND active=0");
+  $check = $conn->prepare("SELECT poster FROM `events` WHERE id=:id AND uid=:uid AND active IN (0, 3)");
   $check->execute([':id' => $event_id, ':uid' => $uid]);
   $row = $check->fetch(PDO::FETCH_ASSOC);
 
-  $stmt = $conn->prepare("DELETE FROM `events` WHERE id=:id AND uid=:uid AND active=0");
+  $stmt = $conn->prepare("DELETE FROM `events` WHERE id=:id AND uid=:uid AND active IN (0, 3)");
   $stmt->execute([':id' => $event_id, ':uid' => $uid]);
 
   if ($row && !empty($row['poster'])) {

@@ -410,6 +410,46 @@ button, input, select, textarea {
     display: none;
   }
 }
+.rail__n {
+  margin-left: var(--s-1);
+  padding: 1px 6px;
+  border-radius: 9px;
+  background: var(--red);
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.has-news .ico {
+  position: relative;
+}
+.has-news .ico::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--red-hi);
+}
+
+.sheet__why {
+  margin: 0 0 var(--s-4);
+  font-family: var(--f-read);
+  font-size: var(--t-md);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.write-say {
+  margin: 0 0 var(--s-4);
+  font-family: var(--f-read);
+  font-size: var(--t-md);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
 .you-menu {
   position: fixed;
   z-index: 720;
@@ -3655,6 +3695,10 @@ button, input, select, textarea {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.adm-row__title--full {
+  white-space: normal;
 }
 
 .adm-row__sub {
@@ -7018,10 +7062,13 @@ a.seg__btn {
   color: var(--text-2);
 }
 
-.hero__jump {
+.hero__jump, .hero__set {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s-3);
+}
+
+.hero__jump {
   margin-top: var(--s-4);
 }
 
@@ -7030,10 +7077,10 @@ a.seg__btn {
 }
 
 @media (max-width: 760px) {
-  .hero__jump {
+  .hero__jump, .hero__set {
     gap: var(--s-2);
   }
-  .hero__jump .btn {
+  .hero__jump .btn, .hero__set .btn {
     padding-inline: var(--s-3);
     white-space: nowrap;
   }
@@ -7074,6 +7121,12 @@ a.seg__btn {
   --shaft: 255, 230, 190;
   --shaft-a: 0.17;
   color: rgba(255, 236, 206, 0.7);
+}
+
+.beam.beam--end {
+  inset: 0 calc(var(--s-6) * -1) calc(var(--s-6) * -1);
+  transform: scaleX(-1);
+  mask-image: radial-gradient(circle at var(--at), #000 24%, rgba(0, 0, 0, 0.62) 60%, transparent 112%), linear-gradient(to bottom, transparent, #000 160px);
 }
 
 .beam__cone {
@@ -7996,6 +8049,11 @@ a.seg__btn {
   padding: clamp(40px, 6vw, 96px) 0 clamp(28px, 4vw, 64px);
   border-top: 1px solid var(--line);
   scroll-margin-top: var(--bar);
+  position: relative;
+}
+.colophon > :not(.beam) {
+  position: relative;
+  z-index: 1;
 }
 .colophon .welcome {
   margin: 0 0 var(--s-5);
@@ -8077,8 +8135,24 @@ a.seg__btn {
   color: var(--red-hi);
 }
 
+.person__head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  min-height: 64px;
+  margin-bottom: var(--s-3);
+}
+
+.person__photo {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .person__name {
-  margin: 0 0 var(--s-2);
+  margin: 0;
   font-family: var(--f-name);
   font-size: 22px;
   font-weight: 500;
@@ -8879,5 +8953,8 @@ html.glides {
   .beam {
     inset: calc(var(--s-4) * -1);
     bottom: -90px;
+  }
+  .beam.beam--end {
+    inset: 0 calc(var(--s-4) * -1) calc(var(--s-4) * -1);
   }
 }

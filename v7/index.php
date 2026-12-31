@@ -157,9 +157,19 @@ require __DIR__ . '/_chrome.php';
         </div>
 
         <div class="hero__jump">
+          <div class="hero__set">
           <a class="btn" href="#tonight">Tonight<?php if ($n = count($today['films'])): ?> <span class="hero__n"><?php echo $n, $n === 1 ? ' film' : ' films'; ?></span><?php endif; ?></a>
           <button class="btn btn--quiet" type="button" data-open="map"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Theatre map</button>
           <a class="btn btn--quiet" href="/list">The full list</a>
+          </div>
+          <div class="hero__set">
+          <?php if ($signed): ?>
+          <a class="btn btn--quiet" id="submit-screening" href="/dashboard#events"><i class="fa-solid fa-plus" aria-hidden="true"></i> Submit a screening</a>
+          <?php else: // Members only, so it asks first, then carries on to the form: initSubmit() in v7.js ?>
+          <button class="btn btn--quiet" type="button" data-open="account" data-then="submit"><i class="fa-solid fa-plus" aria-hidden="true"></i> Submit a screening</button>
+          <button class="btn btn--quiet" type="button" data-open="account"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Sign up</button>
+          <?php endif; ?>
+          </div>
         </div>
       </div>
 

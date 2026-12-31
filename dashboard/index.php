@@ -10,9 +10,12 @@
 require dirname(__DIR__) . '/v7/_lib.php';
 
 $me       = ctx_me($conn);
+// Signing in and onboarding both live at the root now. A failed sign-in comes
+// through here with ?error=, which the account panel there puts into words.
+if (!$me || ctx_state($conn) !== 'member') {
+    header('Location: /' . (isset($_GET['error']) ? '?error=' . (int)$_GET['error'] : '')); exit;
+}
 $my_roles = ctx_user_roles($conn, $me['id']);
-// Signing in and onboarding both live at the root now.
-if (!$me || ctx_state($conn) !== 'member') { header('Location: /'); exit; }
 
 $q = $conn->prepare("SELECT id, title, subtitle, type, stamp, edited, active, featured
                      FROM `posts` WHERE uid = :uid ORDER BY COALESCE(edited, stamp) DESC");
@@ -161,20 +164,21 @@ require dirname(__DIR__) . '/v7/_chrome.php';
         </div>
 
         <!-- ── Screenings ─────────────────────────────────────────────── -->
-        <div class="dash-panel" id="panel-events">
+        <div class="dash-panel" id="panel-events" data-admin="<?php echo (int)$me['admin']; ?>">
           <div class="write-wrap">
-            <input type="text" id="event-title"    class="write-title"    placeholder="Title" autocomplete="off" />
-            <input type="text" id="event-location" class="write-subtitle" placeholder="Location — e.g. AFS Cinema, or &quot;my backyard&quot;" autocomplete="off" />
-            <input type="text" id="event-address"  class="write-subtitle" placeholder="Address — optional" autocomplete="off" />
-            <input type="datetime-local" id="event-screentime" class="write-subtitle event-datetime" />
+            <p class="write-say"><?php echo $me['admin'] ? 'Yours go straight on The List.' : 'Showing something? Send it in. An admin looks it over, then it goes on The List.'; ?></p>
+            <input type="text" id="event-title"    class="write-title"    placeholder="Film title" aria-label="Film title" autocomplete="off" />
+            <input type="text" id="event-location" class="write-subtitle" placeholder="Where: a theatre, a bar, &quot;my backyard&quot;" aria-label="Where" autocomplete="off" />
+            <input type="text" id="event-address"  class="write-subtitle" placeholder="Address (optional)" aria-label="Address, optional" autocomplete="off" />
+            <input type="datetime-local" id="event-screentime" class="write-subtitle event-datetime" aria-label="Date and time" />
 
             <div class="write-image-wrap">
               <div class="write-image-row">
-                <label class="write-image-btn" id="event-poster-label">
+                <label class="write-image-btn enabled" id="event-poster-label">
                   <i class="fa-solid fa-image"></i> Poster
-                  <input type="file" id="event-poster" accept="image/jpeg,image/png,image/webp,image/gif" disabled />
+                  <input type="file" id="event-poster" accept="image/jpeg,image/png,image/webp,image/gif" />
                 </label>
-                <span class="write-image-hint" id="event-poster-hint">Save a draft first</span>
+                <span class="write-image-hint" id="event-poster-hint">Optional, up to 5MB</span>
               </div>
               <div class="write-image-preview" id="event-poster-preview" style="display:none;">
                 <img id="event-poster-thumb" src="" alt="preview" />
@@ -186,7 +190,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
               <span id="event-autosave-status" class="autosave-status"></span>
               <div class="write-actions">
                 <button id="event-save"    class="submit write-save">Save draft</button>
-                <button id="event-publish" class="submit write-publish" disabled>Publish</button>
+                <button id="event-publish" class="submit write-publish"><?php echo $me['admin'] ? 'Publish' : 'Submit for approval'; ?></button>
               </div>
             </div>
           </div>
@@ -194,14 +198,14 @@ require dirname(__DIR__) . '/v7/_chrome.php';
           <h3 class="events-list-heading">Your screenings</h3>
           <?php if ($all_events): ?>
           <ul class="drafts-list" id="events-list">
-            <?php foreach ($all_events as $ev): $ev_live = (int)$ev['active'] === 1; ?>
+            <?php foreach ($all_events as $ev): $ev_live = (int)$ev['active'] === 1; [$ev_say, $ev_badge] = ctx_event_status($ev['active']); ?>
             <li class="draft-row event-row <?php echo $ev_live ? 'post-live' : ''; ?>"
                 data-id="<?php echo (int)$ev['id']; ?>"
                 data-active="<?php echo (int)$ev['active']; ?>">
               <div class="draft-info">
                 <span class="draft-title"><?php echo $e($ev['title']); ?></span>
                 <span class="draft-type"><?php echo $e($ev['location']); ?></span>
-                <span class="post-status <?php echo $ev_live ? 'status-live' : 'status-draft'; ?>"><?php echo $ev_live ? 'live' : 'draft'; ?></span>
+                <span class="post-status <?php echo $ev_badge; ?>"><?php echo $ev_say; ?></span>
                 <span class="draft-date"><?php echo date('j M Y, g:ia', $ev['screentime']); ?></span>
               </div>
               <div class="post-row-actions">
@@ -209,7 +213,11 @@ require dirname(__DIR__) . '/v7/_chrome.php';
                   <a class="post-view" href="/events/?id=<?php echo (int)$ev['id']; ?>" target="_blank">view</a>
                   <button class="event-edit" data-id="<?php echo (int)$ev['id']; ?>">edit</button>
                   <button class="event-unpublish" data-id="<?php echo (int)$ev['id']; ?>">unpublish</button>
+                <?php elseif ((int)$ev['active'] === 2): ?>
+                  <button class="event-edit" data-id="<?php echo (int)$ev['id']; ?>">edit</button>
+                  <button class="event-unpublish" data-id="<?php echo (int)$ev['id']; ?>">withdraw</button>
                 <?php else: ?>
+                  <button class="event-edit" data-id="<?php echo (int)$ev['id']; ?>">edit</button>
                   <button class="event-delete" data-id="<?php echo (int)$ev['id']; ?>">&#x2715;</button>
                 <?php endif; ?>
               </div>

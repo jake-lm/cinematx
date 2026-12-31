@@ -128,7 +128,9 @@ Settled across sessions. Do not relitigate without a reason.
   every page. The links are places on the front page (Tonight, Theatres, Resources, About), lit as you pass them,
   and The List, which is a page. Phones have them along the foot of the screen. Members' own pages are in a menu
   under their name. **About** is the end of the front page (`v7/_about.php`), as big as the name at the top;
-  `/about/` leads there.
+  `/about/` leads there. It ends the page in the hero's projector light, mirrored (`.beam--end`).
+- **Submit a screening** and **Sign up** sit with the hero's other buttons. Submitting is for members; signed out,
+  it asks them to sign up or in and then carries on to the form. An admin approves each one before it's public.
 - Utility (sign in, join, account) lives in **chrome, never in the page**.
 - Content is **contained** — the canvas caps out so wide screens gain margin
   rather than sprawl. Full-bleed has failed every time it was tried.

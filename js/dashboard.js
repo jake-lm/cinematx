@@ -478,8 +478,13 @@ $(document).ready(function() {
   // ── Events ───────────────────────────────────────────────────────────────
 
   var eventId         = null;
+  var eventActive     = 0;       // 0 draft, 1 live, 2 waiting for approval, 3 not approved
+  var eventPoster     = null;    // chosen, but not to be sent until Submit
   var eventSaveTimer  = null;
   var eventAutosaveOn = false;
+  var eventAdmin      = String($('#panel-events').data('admin')) === '1';
+  var EVENT_STATUS    = [['draft', 'status-draft'], ['live', 'status-live'],     // as ctx_event_status()
+                         ['waiting for approval', 'status-prep'], ['not approved', 'status-draft']];
 
   function eventData() {
     return {
@@ -496,12 +501,6 @@ $(document).ready(function() {
 
   // ── Event poster upload ──────────────────────────────────────────────────
 
-  function enableEventPosterInput() {
-    $('#event-poster').prop('disabled', false);
-    $('#event-poster-label').addClass('enabled');
-    $('#event-poster-hint').text('');
-  }
-
   function showEventPosterPreview(src) {
     $('#event-poster-thumb').attr('src', src);
     $('#event-poster-preview').show();
@@ -514,28 +513,21 @@ $(document).ready(function() {
   }
 
   function uploadEventPoster(file) {
-    if (!eventId || !file) return;
     var fd = new FormData();
     fd.append('event_id', eventId);
     fd.append('poster', file);
     setEventStatus('uploading poster...');
-    $.ajax({
+    return $.ajax({
       type: 'POST', url: '/dashboard/event.php?action=upload_poster',
       data: fd, dataType: 'json',
-      processData: false, contentType: false,
-      success: function(res) {
-        if (res.success) {
-          setEventStatus('poster saved');
-        } else {
-          setEventStatus('poster upload failed', '#b22222');
-          clearEventPosterPreview();
-        }
-      },
-      error: function() {
-        setEventStatus('poster upload failed', '#b22222');
-        clearEventPosterPreview();
-      }
-    });
+      processData: false, contentType: false
+    }).then(function(res) { return res.success ? res : $.Deferred().reject(res).promise(); })
+      .then(function() { eventPoster = null; setEventStatus('poster saved'); },
+            function(res) {
+              eventPoster = null;
+              clearEventPosterPreview();
+              return $.Deferred().reject({ say: res && res.error === 'too_large' ? 'That poster is over 5MB. Try a smaller one.' : 'The poster didn\u2019t upload. Try another.' }).promise();
+            });
   }
 
   $('#event-poster').on('change', function() {
@@ -544,10 +536,13 @@ $(document).ready(function() {
     var reader = new FileReader();
     reader.onload = function(e) { showEventPosterPreview(e.target.result); };
     reader.readAsDataURL(file);
-    uploadEventPoster(file);
+    eventPoster = file;
+    // Nothing to attach it to yet, or a live screening: it goes with Submit.
+    if (eventId && eventActive !== 1) uploadEventPoster(file).fail(eventFailed);
   });
 
   $('#event-poster-remove').on('click', function() {
+    eventPoster = null;
     clearEventPosterPreview();
     if (eventId) {
       $.ajax({
@@ -559,79 +554,90 @@ $(document).ready(function() {
 
   // ── Save ──────────────────────────────────────────────────────────────────
 
+  // Resolves once everything typed, and the poster, is on the server.
   function saveEvent() {
     var d = eventData();
-    if (!d.title && !d.location && !d.screentime) return;
-
-    setEventStatus('saving...');
-
-    if (eventId === null) {
-      $.ajax({
-        type: 'POST', url: '/dashboard/event.php?action=create',
-        data: d, dataType: 'json',
-        success: function(res) {
-          if (res.success) {
-            eventId = res.event_id;
-            eventAutosaveOn = true;
-            enableEventPosterInput();
-            $('#event-publish').prop('disabled', false);
-            $('#event-save').text('Save Draft');
-            setEventStatus('draft saved');
-          } else {
-            setEventStatus('save failed', '#b22222');
-            $('#event-save').prop('disabled', false).text('Save Draft');
-          }
-        },
-        error: function() {
-          setEventStatus('save failed', '#b22222');
-          $('#event-save').prop('disabled', false).text('Save Draft');
-        }
-      });
-    } else {
-      d.event_id = eventId;
-      $.ajax({
-        type: 'POST', url: '/dashboard/event.php?action=update',
-        data: d, dataType: 'json',
-        success: function(res) {
-          setEventStatus(res.success ? 'saved' : 'save failed', res.success ? '' : '#b22222');
-        },
-        error: function() { setEventStatus('save failed', '#b22222'); }
-      });
+    clearTimeout(eventSaveTimer);
+    if (!d.title || !d.location || !d.screentime) {
+      return $.Deferred().reject({ say: 'It needs a title, a place, and a date and time.' }).promise();
     }
+    if (eventId) d.event_id = eventId;
+    setEventStatus('saving...');
+    return $.ajax({
+      type: 'POST', url: '/dashboard/event.php?action=' + (eventId ? 'update' : 'create'),
+      data: d, dataType: 'json'
+    }).then(function(res) {
+      if (!res.success) return $.Deferred().reject(res).promise();
+      if (!eventId) { eventId = res.event_id; eventAutosaveOn = true; }
+      if (eventPoster) return uploadEventPoster(eventPoster);
+    });
   }
 
-  // autosave only fires after the first manual save
+  function eventFailed(res) {
+    var say = res && (res.say || { past: 'That date has already passed.' }[res.error]);
+    setEventStatus(say || 'That didn\u2019t save. Try again.', '#d2575c');
+  }
+
+  function eventBusy(on) { $('#event-save, #event-publish').prop('disabled', on); }
+
+  // Live ones have no draft to save: any change goes through the other button.
+  function eventButtons() {
+    $('#event-save').toggle(eventActive !== 1);
+    $('#event-publish').text(eventActive === 1 ? (eventAdmin ? 'Save changes' : 'Resubmit for approval')
+      : eventAdmin ? 'Publish' : eventActive === 2 ? 'Save changes' : 'Submit for approval');
+  }
+
+  function eventReset() {
+    clearTimeout(eventSaveTimer);
+    eventId = null; eventActive = 0; eventPoster = null; eventAutosaveOn = false;
+    $('#event-title, #event-location, #event-address, #event-screentime').val('');
+    clearEventPosterPreview();
+    eventButtons();
+  }
+
+  // autosave only fires after the first save, and never on a live screening
   $('#event-title, #event-location, #event-address, #event-screentime').on('input change', function() {
     if (!eventAutosaveOn) return;
     setEventStatus('unsaved', '#888');
     clearTimeout(eventSaveTimer);
-    eventSaveTimer = setTimeout(saveEvent, IDLE_MS);
+    eventSaveTimer = setTimeout(function() {
+      saveEvent().then(function() { setEventStatus('saved'); }, eventFailed);
+    }, IDLE_MS);
   });
 
   $('#event-save').on('click', function() {
-    $(this).prop('disabled', true).text('Saving...');
-    saveEvent();
+    eventBusy(true);
+    saveEvent().then(function() { eventRow(eventId, eventActive); setEventStatus('draft saved'); }, eventFailed)
+      .always(function() { eventBusy(false); });
   });
 
-  // ── Event row state helpers ──────────────────────────────────────────────
+  // ── Rows ─────────────────────────────────────────────────────────────────
 
-  function setEventRowLive($row) {
-    var id = $row.data('id');
-    $row.attr('data-active', '1').addClass('post-live');
-    $row.find('.post-status').attr('class', 'post-status status-live').text('live');
+  // Draws a screening's row as it now stands, adding it if it's new. With no
+  // fields given the words already there are kept.
+  function eventRow(id, active, d) {
+    var $row = $('.event-row[data-id="' + id + '"]');
+    d = d || (id === eventId ? eventData() : null);
+    if (!$row.length) {
+      if (!$('#events-list').length) $('#panel-events .drafts-empty').replaceWith('<ul class="drafts-list" id="events-list"></ul>');
+      $row = $('<li class="draft-row event-row"><div class="draft-info"><span class="draft-title"></span><span class="draft-type"></span>' +
+               '<span class="post-status"></span><span class="draft-date"></span></div><div class="post-row-actions"></div></li>')
+        .attr('data-id', id).prependTo('#events-list');
+    }
+    if (d) {
+      $row.find('.draft-title').text(d.title);
+      $row.find('.draft-type').text(d.location);
+      var at = new Date(d.screentime);   // no zone in it, so it reads back as typed
+      if (!isNaN(at)) $row.find('.draft-date').text(at.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + ', ' +
+        at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase().replace(/\s/g, ''));
+    }
+    $row.attr('data-active', active).toggleClass('post-live', active === 1);
+    $row.find('.post-status').attr('class', 'post-status ' + EVENT_STATUS[active][1]).text(EVENT_STATUS[active][0]);
+    var edit = '<button class="event-edit" data-id="' + id + '">edit</button>';
     $row.find('.post-row-actions').html(
-      '<a class="post-view" href="/events/?id=' + id + '" target="_blank">view</a>' +
-      '<button class="event-edit" data-id="' + id + '">edit</button>' +
-      '<button class="event-unpublish" data-id="' + id + '">unpublish</button>'
-    );
-  }
-
-  function setEventRowDraft($row) {
-    $row.attr('data-active', '0').removeClass('post-live');
-    $row.find('.post-status').attr('class', 'post-status status-draft').text('draft');
-    $row.find('.post-row-actions').html(
-      '<button class="event-delete" data-id="' + $row.data('id') + '">&#x2715;</button>'
-    );
+      active === 1 ? '<a class="post-view" href="/events/?id=' + id + '" target="_blank">view</a>' + edit + '<button class="event-unpublish" data-id="' + id + '">unpublish</button>'
+      : active === 2 ? edit + '<button class="event-unpublish" data-id="' + id + '">withdraw</button>'
+      : edit + '<button class="event-delete" data-id="' + id + '">&#x2715;</button>');
   }
 
   // ── Load event into editor (draft row click or edit button) ────────────────
@@ -649,28 +655,22 @@ $(document).ready(function() {
         $('#event-address').val(ev.address || '');
         $('#event-screentime').val(ev.screentime_local);
 
-        eventId         = parseInt(id);
-        eventAutosaveOn = true;
         clearTimeout(eventSaveTimer);
-
-        enableEventPosterInput();
+        eventId         = parseInt(id);
+        eventActive     = parseInt(ev.active);
+        eventPoster     = null;
+        eventAutosaveOn = eventActive !== 1;
+        $('#event-poster').val('');
         if (ev.poster) {
           showEventPosterPreview('/uploads/events/' + ev.poster);
         } else {
           clearEventPosterPreview();
         }
 
-        $('#event-save').prop('disabled', false).text('Save Draft');
-
-        if (parseInt(ev.active) === 1) {
-          $('#event-save').text('Save');
-          $('#event-publish').prop('disabled', true).text('Published');
-          setEventStatus('editing live screening', '#5a9e6f');
-        } else {
-          $('#event-save').text('Save Draft');
-          $('#event-publish').prop('disabled', false).text('Publish');
-          setEventStatus('draft loaded');
-        }
+        eventBusy(false);
+        eventButtons();
+        setEventStatus(eventActive === 1 ? (eventAdmin ? 'live now' : 'Changes take it off The List until they\u2019re approved.')
+          : EVENT_STATUS[eventActive][0]);
 
         activateTab('events');
       }
@@ -728,17 +728,7 @@ $(document).ready(function() {
             $('#events-list').replaceWith('<p class="drafts-empty">No screenings submitted yet.</p>');
           }
         });
-        if (eventId === id) {
-          eventId = null; eventAutosaveOn = false; clearTimeout(eventSaveTimer);
-          $('#event-title, #event-location, #event-address, #event-screentime').val('');
-          $('#event-publish').prop('disabled', true).text('Publish');
-          $('#event-save').prop('disabled', false).text('Save Draft');
-          clearEventPosterPreview();
-          $('#event-poster').prop('disabled', true);
-          $('#event-poster-label').removeClass('enabled');
-          $('#event-poster-hint').text('Save a draft first');
-          setEventStatus('');
-        }
+        if (eventId === id) { eventReset(); setEventStatus(''); }
       }
     });
   });
@@ -753,30 +743,26 @@ $(document).ready(function() {
       type: 'POST', url: '/dashboard/event.php?action=unpublish',
       data: { event_id: id }, dataType: 'json',
       success: function(res) {
-        if (res.success) setEventRowDraft($row);
+        if (!res.success) return;
+        eventRow(id, 0);
+        if (eventId === id) { eventActive = 0; eventAutosaveOn = true; eventButtons(); }
       }
     });
   });
 
-  // ── Publish ──────────────────────────────────────────────────────────────
+  // ── Submit ───────────────────────────────────────────────────────────────
+  // Saves whatever is on the form first, so what's sent is what's on screen.
 
   $('#event-publish').on('click', function() {
-    if (!eventId) return;
-    var eid = eventId;
-    $.ajax({
-      type: 'POST', url: '/dashboard/event.php?action=publish',
-      data: { event_id: eid }, dataType: 'json',
-      success: function(res) {
-        if (res.success) {
-          setEventStatus('published', '#5a9e6f');
-          $('#event-publish').prop('disabled', true).text('Published');
-          $('#event-save').prop('disabled', true);
-          eventAutosaveOn = false;
-          var $row = $('.event-row[data-id="' + eid + '"]');
-          if ($row.length) setEventRowLive($row);
-        }
-      }
-    });
+    eventBusy(true);
+    saveEvent().then(function() {
+      return $.ajax({ type: 'POST', url: '/dashboard/event.php?action=publish', data: { event_id: eventId }, dataType: 'json' });
+    }).then(function(res) {
+      if (!res.success) return $.Deferred().reject(res).promise();
+      eventRow(eventId, res.active);
+      eventReset();
+      setEventStatus(res.active === 1 ? 'It\u2019s on The List.' : 'Sent. It goes on The List once an admin approves it.', '#5a9e6f');
+    }).fail(eventFailed).always(function() { eventBusy(false); });
   });
 
 });

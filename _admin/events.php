@@ -10,6 +10,8 @@
 //  an admin-added screening into the Instagram admin panel's own lineup
 //  (list/instagram.php's ig_arthouse_films()) while a real member
 //  submission stays out until public engagement is actually on.
+//
+//  Members' screenings wait at the top for a yes or no (event_review.php).
 // ═══════════════════════════════════════════════════════════════════════════
 require __DIR__ . '/_guard.php';
 require dirname(__DIR__) . '/v7/_lib.php';
@@ -28,6 +30,16 @@ $upcoming = $conn->prepare(
 );
 $upcoming->execute([':uid' => $admin_user['id'], ':now' => $CTX_NOW]);
 $upcoming = $upcoming->fetchAll(PDO::FETCH_ASSOC);
+
+// Members' own: waiting first, then the ones already public.
+$members = $conn->prepare(
+    "SELECT e.*, u.name AS who FROM `events` e JOIN `users` u ON u.id = e.uid
+     WHERE e.active IN (1, 2) AND u.admin = 0 AND e.screentime > :now
+     ORDER BY e.active DESC, e.screentime ASC LIMIT 100"
+);
+$members->execute([':now' => $CTX_NOW]);
+$members = $members->fetchAll(PDO::FETCH_ASSOC);
+$waiting = count(array_filter($members, fn($m) => (int)$m['active'] === 2));
 
 $e  = 'ctx_e';
 $tz = new DateTimeZone('America/Chicago');
@@ -52,6 +64,41 @@ require dirname(__DIR__) . '/v7/_chrome.php';
 
       <?php if (isset($_GET['error'])): ?>
         <div class="alert" style="margin-bottom:var(--s-5)"><?php echo $e($_GET['error']); ?></div>
+      <?php endif; ?>
+
+      <?php if ($members): ?>
+      <section class="card adm-card" style="margin-bottom:var(--s-5)">
+        <div class="card__head">
+          <span class="card__title">From members</span>
+          <span class="adm-count"><?php echo $waiting ? $waiting . ' waiting' : 'none waiting'; ?></span>
+        </div>
+        <div class="card__body card__body--flush">
+          <?php foreach ($members as $m): $is_new = (int)$m['active'] === 2; ?>
+          <div class="adm-row">
+            <span class="adm-row__thumb">
+              <?php if ($m['poster']): ?><a href="/uploads/events/<?php echo $e($m['poster']); ?>" target="_blank"><img src="/uploads/events/<?php echo $e($m['poster']); ?>" alt="Poster" loading="lazy" /></a><?php endif; ?>
+            </span>
+            <span class="adm-row__text">
+              <span class="adm-row__title adm-row__title--full"><?php echo $e($m['title']); ?></span>
+              <span class="adm-row__sub"><?php echo $e(date('D, M j, g:ia', $m['screentime']) . ' · ' . $m['location'] . ($m['address'] ? ', ' . $m['address'] : '')); ?></span>
+              <span class="adm-row__sub">From <a href="/users/profile.php?id=<?php echo (int)$m['uid']; ?>" target="_blank"><?php echo $e($m['who'] ?: 'a member'); ?></a></span>
+            </span>
+            <form class="adm-row__end" action="/_admin/event_review.php" method="post">
+              <?php echo admin_csrf_field(); ?>
+              <input type="hidden" name="event_id" value="<?php echo (int)$m['id']; ?>">
+              <input type="hidden" name="seen" value="<?php echo (int)($m['edited'] ?: $m['stamp']); ?>">
+              <?php if ($is_new): ?>
+              <button class="btn btn--sm" name="do" value="approve">Approve</button>
+              <button class="btn btn--quiet btn--sm" name="do" value="decline">Decline</button>
+              <?php else: ?>
+              <span class="post-status status-live">live</span>
+              <button class="btn btn--quiet btn--sm" name="do" value="takedown">Take down</button>
+              <?php endif; ?>
+            </form>
+          </div>
+          <?php endforeach; ?>
+        </div>
+      </section>
       <?php endif; ?>
 
       <div class="adm-two">

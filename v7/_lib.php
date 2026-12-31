@@ -105,6 +105,20 @@ function ctx_me($conn) {
 }
 
 /**
+ * Where a submitted screening stands: events.active, as [words, badge class].
+ * Members' go 0 → 2 → 1 (or 3); an admin's go straight to 1. Only 1 is public.
+ * dashboard.js has the same words, for rows it redraws.
+ */
+function ctx_event_status($active) {
+    return [
+        0 => ['draft', 'status-draft'],
+        1 => ['live', 'status-live'],
+        2 => ['waiting for approval', 'status-prep'],
+        3 => ['not approved', 'status-draft'],
+    ][(int)$active] ?? ['draft', 'status-draft'];
+}
+
+/**
  * Which state a visitor is in. The front page has to branch four ways, not
  * two — a fact the earlier reference builds missed entirely.
  *   guest     — not signed in

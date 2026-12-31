@@ -35,6 +35,7 @@ if (!empty($ctx_extra_sheets)) echo $ctx_extra_sheets;
     <button class="ibtn sheet__x" data-close title="Close"><i class="fa-solid fa-xmark"></i></button>
   </div>
   <div class="sheet__body">
+    <p class="sheet__why" id="account-why" hidden>Members send in the screenings. Sign up or sign in, and we&rsquo;ll take you to the form.</p>
     <?php
     $err = $_GET['error'] ?? null;
     $msg = ['100' => 'Retry your email or password.',
@@ -44,7 +45,7 @@ if (!empty($ctx_extra_sheets)) echo $ctx_extra_sheets;
             '109' => 'Too many failed attempts. Wait fifteen minutes and try again.',
             '110' => 'Passwords must be at least 8 characters.',
             '106' => 'Add your name and pick a role.'][$err] ?? null;
-    if ($msg): ?><div class="alert"><?php echo ctx_e($msg); ?></div><?php endif; ?>
+    if ($msg): ?><div class="alert" data-said><?php echo ctx_e($msg); ?></div><?php endif; ?>
 
     <div id="join-step-1">
       <div class="alert" id="join-error" style="display:none;"></div>

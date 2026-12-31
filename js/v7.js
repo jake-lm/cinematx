@@ -1094,6 +1094,21 @@
 
   // ══ Overlays ═════════════════════════════════════════════════════════════
 
+  // "Submit a screening" while signed out opens the account panel. What they came
+  // to do is kept for this tab, and picked up when they're back here signed in.
+  function later(what) {
+    var why = $('#account-why');
+    if (why) why.hidden = !what;
+    try { if (what) sessionStorage.setItem('ctx-then', what); else sessionStorage.removeItem('ctx-then'); } catch (e) {}
+  }
+
+  function initSubmit() {
+    var link = $('#submit-screening'), then = null;
+    if (!link) return;
+    try { then = sessionStorage.getItem('ctx-then'); sessionStorage.removeItem('ctx-then'); } catch (e) {}
+    if (then === 'submit') location.href = link.href;
+  }
+
   function initOverlays() {
     var scrim = $('#scrim');
     var open = null;
@@ -1101,6 +1116,7 @@
     function close() {
       if (open) open.classList.remove('is-on');
       if (scrim) scrim.classList.remove('is-on');
+      if (open && open.id === 'sheet-account') later('');     // changed their mind
       open = null;
     }
     function show(name) {
@@ -1119,12 +1135,21 @@
     // per-element binding would never see either one.
     document.addEventListener('click', function (e) {
       var opener = e.target.closest('[data-open]');
-      if (opener) { e.preventDefault(); show(opener.getAttribute('data-open')); return; }
+      if (opener) {
+        e.preventDefault();
+        if (opener.getAttribute('data-open') === 'account') later(opener.getAttribute('data-then') || '');
+        show(opener.getAttribute('data-open'));
+        return;
+      }
       if (e.target.closest('[data-close]')) close();
     });
     if (scrim) scrim.addEventListener('click', close);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && open) close(); });
     if (location.hash === '#join') show('account');
+    if ($('#sheet-account .alert[data-said]')) {      // a sign-in that didn't take: say so, don't just reload
+      try { later(sessionStorage.getItem('ctx-then') || ''); } catch (e) {}
+      show('account');
+    }
   }
 
   // ══ On Instagram ═════════════════════════════════════════════════════════
@@ -3037,7 +3062,7 @@
   }
 
   function boot() {
-    initWelcome(); initTheme(); initThemeSwitcher(); initStackMenu(); initForecastCard(); initRail(); initList(); initFinder(); initProjector(); initReels(); initMap(); initGram(); initKit(); initSpy();
+    initWelcome(); initTheme(); initThemeSwitcher(); initStackMenu(); initForecastCard(); initRail(); initList(); initFinder(); initProjector(); initReels(); initMap(); initGram(); initKit(); initSpy(); initSubmit();
     initOverlays(); initComposer(); initNotes(); initJoin();
     initCopyLink(); initDirectory(); initTheatre(); initScreening();
     initHovercard(); initImageCycle(); initCustomSelect();

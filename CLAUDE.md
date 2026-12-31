@@ -81,7 +81,7 @@ requests instead of `206 Partial Content`, which blocks seeking.
 - `showtimes` — `id`, `f_id`, `showtime` (unix), `endtime`, `theatre`
 - `films` — `id`, `title`, `director`, `dur` (seconds), `filename`, `poster`, `wiki`, `program`, `active`, `motw` (dead)
 - `notes` — `f_id`, `note`, `stamp`
-- `events` — member-submitted screenings: `title`, `poster`, `screentime`, `location`, `address`, `active`. No description column.
+- `events` — member-submitted screenings: `title`, `poster`, `screentime`, `location`, `address`, `active` (0 draft, 1 live, 2 waiting for approval, 3 not approved; members' go live only through `_admin/event_review.php`, admins' directly).
 - `users` — `admin` gates `/_admin/`; `active` gates sign-in
 
 Showtimes are Unix time, `America/Chicago`.

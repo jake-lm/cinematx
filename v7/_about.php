@@ -6,14 +6,16 @@
 // ═══════════════════════════════════════════════════════════════════════════
 $about_first = $signed && ($about_me = ctx_me($conn)) && !empty($about_me['name']) ? preg_split('/\s+/', trim($about_me['name']))[0] : '';
 
-// [role, name, bio]
+// [role, name, bio, photo in /img/people/ or null]
 $about_people = [
-    ['Editor in Chief', 'Jake Martinez', 'Jake has been thinking about this project for a while. It started as a virtual theatre, inspired by the summer of 2020, and gathered years of ideas on the way to becoming this site. The hope is to connect the Austin film scene like never before.'],
-    ['President', 'Courtney Thomas', 'Courtney holds a B.A. in Library and Information Science from the University of Texas at Austin, and is passionate about showcasing and preserving art. She loves Austin cinema, on the screen and in the seats, and joined because she believed in the cause: a film scene this good deserves someone looking after it.'],
+    ['Editor in Chief', 'Jake Martinez', 'Jake has been thinking about this project for a while. It started as a virtual theatre, inspired by the summer of 2020, and gathered years of ideas on the way to becoming this site. His hope is to connect the Austin film scene like never before.', 'jake-martinez.jpg'],
+    ['President', 'Courtney Thomas', 'Courtney holds a B.A. in Library and Information Science from the University of Texas at Austin, and is passionate about showcasing and preserving art. She loves Austin cinema, on the screen and in the seats, and joined because she believed in the cause: a film scene this good deserves someone looking after it.', null],
 ];
 $about_board = ['Richard Linklater', 'Wil Kelly', 'Jake Binstock', 'Fernando Andres', 'Parker Rouse', 'Guillaume Kosmala'];
 ?>
       <section class="colophon" id="about" aria-labelledby="about-title">
+        <?php // The hero's projector light, mirrored: the page ends lit from the other corner. ?>
+        <div class="beam beam--end" aria-hidden="true"><div class="beam__cone"></div><div class="beam__cone beam__cone--b"></div><canvas class="beam__dust" data-dust></canvas></div>
         <div>
           <p class="welcome" id="welcome"<?php echo $about_first ? ' data-name="' . ctx_e($about_first) . '"' : ''; ?>>Welcome to the Cinema<?php echo $about_first ? ', ' . ctx_e($about_first) : ''; ?></p>
           <h2 class="colophon__title" id="about-title">What the f#ck is this sh*t?</h2>
@@ -21,16 +23,21 @@ $about_board = ['Richard Linklater', 'Wil Kelly', 'Jake Binstock', 'Fernando And
         <div class="colophon__say">
           <p>The home base for film culture in Austin, Texas.</p>
           <p>We follow the calendars of the city&rsquo;s theatres and film clubs, from the Alamo Drafthouse to one run by teenagers, and put everything they&rsquo;re showing in one place. We don&rsquo;t sell tickets. The posters lead to the people who do.</p>
-          <p>Members can add screenings of their own. <strong>Registration is limited</strong>, and it takes an access code. Ask around.</p>
+          <p>Members can submit screenings of their own. <strong>Registration is limited</strong>, and it takes an access code. Ask around.</p>
           <p>Did we miss a screening, a film club, somewhere that rents lights? Tell us: <a href="mailto:contact.cinematx@gmail.com">contact.cinematx@gmail.com</a></p>
         </div>
 
         <div class="people">
           <h3 class="people__title">The people behind the madness</h3>
-          <?php foreach ($about_people as [$role, $name, $bio]): ?>
+          <?php foreach ($about_people as [$role, $name, $bio, $photo]): ?>
           <article class="person">
-            <p class="person__role"><?php echo ctx_e($role); ?></p>
-            <h4 class="person__name"><?php echo ctx_e($name); ?></h4>
+            <div class="person__head">
+              <?php if ($photo): ?><img class="person__photo" src="/img/people/<?php echo ctx_e($photo); ?>" alt="" width="64" height="64" loading="lazy" /><?php endif; ?>
+              <div>
+                <p class="person__role"><?php echo ctx_e($role); ?></p>
+                <h4 class="person__name"><?php echo ctx_e($name); ?></h4>
+              </div>
+            </div>
             <p class="person__bio"><?php echo ctx_e($bio); ?></p>
           </article>
           <?php endforeach; ?>

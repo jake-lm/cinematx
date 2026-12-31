@@ -333,6 +333,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @media (min-width: 761px) { .you-menu .you-menu__link--phone { display: none; } }
 @media (max-width: 760px) { .bar__nav, .you { display: none; } }
 
+// Something waiting behind an admin link: a count, or a dot when the rail is shut.
+.rail__n { margin-left: var(--s-1); padding: 1px 6px; border-radius: 9px; background: var(--red); font-size: 11px; font-weight: 600; color: #fff; }
+.has-news .ico { position: relative; &::after { content: ''; position: absolute; top: -2px; right: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--red-hi); } }
+
+.sheet__why { margin: 0 0 var(--s-4); font-family: var(--f-read); font-size: var(--t-md); line-height: 1.5; color: var(--text-2); }
+.write-say { margin: 0 0 var(--s-4); font-family: var(--f-read); font-size: var(--t-md); line-height: 1.5; color: var(--text-2); }
+
 // The menu .you opens. Positioned in JS (initYouMenu()) against the button's
 // own rect, appended to <body> so it isn't clipped by the phone strip's own
 // overflow — the same reason the custom-select menu and
@@ -2233,6 +2240,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   font-size: var(--t-sm); font-weight: 600; color: var(--text);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+.adm-row__title--full { white-space: normal; }
 .adm-row__sub  { display: block; margin-top: 1px; font-size: var(--t-xs); color: var(--text-3); }
 .adm-row__when { flex: none; @include label(var(--t-3xs), var(--red-hi)); }
 .adm-row__end  { flex: none; display: flex; align-items: center; gap: var(--s-2); }
@@ -4435,10 +4443,11 @@ a.seg__btn { text-decoration: none; }
   color: var(--text-2);
 }
 
-.hero__jump { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-4); }
+.hero__jump, .hero__set { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.hero__jump { margin-top: var(--s-4); }
 .hero__n { opacity: 0.7; }
-@media (max-width: 760px) {   // all three on one row
-  .hero__jump { gap: var(--s-2); .btn { padding-inline: var(--s-3); white-space: nowrap; } }
+@media (max-width: 760px) {   // three on one row, two on the next
+  .hero__jump, .hero__set { gap: var(--s-2); .btn { padding-inline: var(--s-3); white-space: nowrap; } }
 }
 
 // ── Projector light ────────────────────────────────────────────────────────
@@ -4470,6 +4479,15 @@ a.seg__btn { text-decoration: none; }
   --haze: rgba(255, 214, 150, 0.09);
   --shaft: 255, 230, 190; --shaft-a: 0.17;
   color: rgba(255, 236, 206, 0.7);
+}
+
+// About's, at the foot of the page: from the left, to the very end, and fading out
+// toward the top, where the theatres are.
+.beam.beam--end {
+  inset: 0 calc(var(--s-6) * -1) calc(var(--s-6) * -1);
+  transform: scaleX(-1);
+  mask-image: radial-gradient(circle at var(--at), #000 24%, rgba(0, 0, 0, 0.62) 60%, transparent 112%),
+              linear-gradient(to bottom, transparent, #000 160px);
 }
 
 .beam__cone {
@@ -4832,6 +4850,7 @@ a.seg__btn { text-decoration: none; }
   grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(330px, 1fr); gap: var(--s-6); align-items: end;
   min-width: 0; margin-top: var(--s-7); padding: clamp(40px, 6vw, 96px) 0 clamp(28px, 4vw, 64px); border-top: 1px solid var(--line);
   scroll-margin-top: var(--bar);
+  position: relative; > :not(.beam) { position: relative; z-index: 1; }
   .welcome { margin: 0 0 var(--s-5); }
 }
 .colophon__title {
@@ -4851,7 +4870,9 @@ a.seg__btn { text-decoration: none; }
 .people { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5) var(--s-6); }
 .people__title { grid-column: 1 / -1; margin: 0; font-family: var(--f-name); font-size: clamp(24px, 2.2vw, 34px); font-weight: 500; line-height: 1.1; letter-spacing: -0.025em; }
 .person__role { margin: 0 0 var(--s-1); font-family: var(--f-ui); font-size: 13px; font-weight: 500; line-height: 1.4; color: var(--red-hi); }
-.person__name { margin: 0 0 var(--s-2); font-family: var(--f-name); font-size: 22px; font-weight: 500; line-height: 1.2; letter-spacing: -0.02em; }
+.person__head { display: flex; align-items: center; gap: var(--s-4); min-height: 64px; margin-bottom: var(--s-3); }   // one height, so the bios line up with or without a photo
+.person__photo { flex: none; width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
+.person__name { margin: 0; font-family: var(--f-name); font-size: 22px; font-weight: 500; line-height: 1.2; letter-spacing: -0.02em; }
 .person__bio { margin: 0; max-width: 34em; font-family: var(--f-read); font-size: var(--t-md); line-height: 1.55; color: var(--text-2); }
 .board {
   padding-top: calc(clamp(24px, 2.2vw, 34px) * 1.1 + var(--s-5));   // level with the bios, past their title
@@ -5098,4 +5119,5 @@ html.glides { scroll-behavior: smooth; }
   .hero__fan { width: 46%; }
   .finder__key { display: none; }
   .beam { inset: calc(var(--s-4) * -1); bottom: -90px; }   // the canvas has a slimmer margin here
+  .beam.beam--end { inset: 0 calc(var(--s-4) * -1) calc(var(--s-4) * -1); }
 }
