@@ -43,3 +43,6 @@ list/poster_cache/
 
 # Admin poster thumbnails — recut from /motw on a cache miss
 uploads/thumbs/
+
+# Our copies of We Luv Video's flyers — remade by the scraper when missing
+uploads/flyers/

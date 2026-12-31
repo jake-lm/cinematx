@@ -25,8 +25,8 @@ const WELUVVIDEO_EVENT_URL  = 'https://store.weluvvideo.org/events/';
 // single film to look up at all, and without this a generic enough one of
 // those can confidently match the wrong thing on TMDB rather than just
 // missing outright — "Toon Time" alone matched an unrelated 2012 short.
-// Their own logo standing in for a poster is the same call already made for
-// Hyperreal, which never has one of its own either.
+// Those show the store's own flyer (weluvvideo_flyer()), or its logo if an
+// event hasn't got one.
 const WELUVVIDEO_YEAR = '/\((?:19|20)\d{2}\)/';
 
 // The site's own configured logo (Squarespace's logoImageUrl setting) —
@@ -130,6 +130,47 @@ function fetch_weluvvideo_detail($url) {
     return $out;
 }
 
+/**
+ * Our own copy of an event's flyer: theirs run to 3MB, and are squatter than a
+ * poster, so a card would crop the words off the sides. The copy is poster-shaped,
+ * the whole flyer over a dimmed blur of itself. Made once per flyer. Falls back to
+ * theirs if it can't be made, and null if there isn't one.
+ */
+function weluvvideo_flyer($url) {
+    if (!is_string($url) || !preg_match('#^https://#', $url)) return null;
+    $path = '/uploads/flyers/' . md5($url) . '.jpg';
+    $file = dirname(__DIR__) . $path;
+    if (is_file($file)) return $path;
+
+    $raw  = weluvvideo_http($url);
+    $size = $raw ? @getimagesizefromstring($raw) : false;
+    if (!$size || $size[0] * $size[1] > 25e6) return $size ? $url : null;
+    ini_set('memory_limit', '256M');
+    $in = @imagecreatefromstring($raw);
+    if (!$in) return $url;
+
+    [$w, $h]   = [800, 1200];
+    [$iw, $ih] = $size;
+    $out  = imagecreatetruecolor($w, $h);
+    // Shrunk to a few pixels and stretched back, which is a blur.
+    $tiny = imagecreatetruecolor(16, 24);
+    imagecopyresampled($tiny, $in, 0, 0, 0, 0, 16, 24, $iw, $ih);
+    foreach ([64, 200, $w] as $step) {
+        $tiny = imagescale($tiny, $step, intdiv($step * 3, 2), IMG_BICUBIC_FIXED) ?: $tiny;
+        for ($i = 0; $i < 6 && $step < $w; $i++) imagefilter($tiny, IMG_FILTER_GAUSSIAN_BLUR);
+    }
+    imagecopyresampled($out, $tiny, 0, 0, 0, 0, $w, $h, imagesx($tiny), imagesy($tiny));
+    imagefilter($out, IMG_FILTER_BRIGHTNESS, -50);
+    $k = min($w / $iw, $h / $ih);
+    if ($k * $iw > $w * 0.95) $k = max($k, $w / $iw);       // near enough the shape: fill it
+    [$dw, $dh] = [(int)round($iw * $k), (int)round($ih * $k)];
+    imagecopyresampled($out, $in, intdiv($w - $dw, 2), intdiv($h - $dh, 2), 0, 0, $dw, $dh, $iw, $ih);
+
+    if (!is_dir(dirname($file))) @mkdir(dirname($file), 0775, true);
+    $tmp = $file . '.' . getmypid();
+    return @imagejpeg($out, $tmp, 84) && @rename($tmp, $file) ? $path : $url;
+}
+
 function fetch_weluvvideo_films_scrape() {
     $html = weluvvideo_http(WELUVVIDEO_EVENTS_URL);
     if (!$html) return [];
@@ -152,6 +193,7 @@ function fetch_weluvvideo_films_scrape() {
         $url      = WELUVVIDEO_EVENT_URL . $slug;
         $detail   = fetch_weluvvideo_detail($url);
         $is_dated = (bool)preg_match(WELUVVIDEO_YEAR, $title);
+        $flyer    = weluvvideo_flyer($e['posterUrl'] ?? null);
 
         $films[] = [
             'title'        => $title,
@@ -161,11 +203,10 @@ function fetch_weluvvideo_films_scrape() {
             'location'     => weluvvideo_location($e['venue'] ?? ''),
             // See WELUVVIDEO_YEAR: no year in the title means no specific
             // film to look up at all, so fetch_all_screenings() is told not
-            // to try — their own logo stands in for a poster the same way
-            // HYPERREAL_LOGO does, and their real description still comes
-            // through regardless.
+            // to try — their flyer is the poster, and their real
+            // description still comes through regardless.
             'no_tmdb'      => !$is_dated,
-            'poster'       => $is_dated ? null : WELUVVIDEO_LOGO,
+            'poster'       => $is_dated ? null : ($flyer ?? WELUVVIDEO_LOGO),
             'overview'     => $is_dated ? null : $detail['overview'],
             'director'     => null,
             'runtime'      => null,
@@ -173,7 +214,7 @@ function fetch_weluvvideo_films_scrape() {
             // afs_overview play — only reached when $is_dated but TMDB still
             // came back with nothing, an actual miss rather than "there was
             // never a film to find."
-            'weluvvideo_poster'   => !empty($e['posterUrl']) ? $e['posterUrl'] : null,
+            'weluvvideo_poster'   => $flyer,
             'weluvvideo_overview' => $detail['overview'],
         ];
     }
