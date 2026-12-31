@@ -944,6 +944,7 @@
       el.classList.add('is-on');
       if (scrim) scrim.classList.add('is-on');
       open = el;
+      el.dispatchEvent(new CustomEvent('ctx:open'));
     }
 
     // Delegated rather than bound per-element: a folded card loaded later by
@@ -958,6 +959,185 @@
     if (scrim) scrim.addEventListener('click', close);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && open) close(); });
     if (location.hash === '#join') show('account');
+  }
+
+  // ══ The theatre map ══════════════════════════════════════════════════════
+  // MapLibre and OpenFreeMap's street data (no key, no account), fetched the
+  // first time the popup opens and drawn in the site's own colours. The list
+  // beside it is server-rendered and works whether or not the map arrives.
+  // "Near me" is worked out here in the browser; the position is never sent to us.
+
+  function initMap() {
+    var sheet = $('#sheet-map');
+    if (!sheet) return;
+    var LIB = 'https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl';
+    var box = $('#map-canvas'), wait = $('#map-wait'), list = $('#map-list'), say = $('#map-say'), near = $('#map-near');
+    var map = null, starting = false, drawn = null, me = null, meDot = null;
+    var places = $$('.maprow', list).map(function (li) {
+      return { li: li, name: li.getAttribute('data-name'), at: [+li.getAttribute('data-lng'), +li.getAttribute('data-lat')], pin: null };
+    });
+
+    function dark() { return /dark$/.test(document.documentElement.getAttribute('data-theme') || ''); }
+    function tell(text) { say.textContent = text; say.hidden = !text; }
+
+    function style() {
+      var c = dark()
+        ? { land: '#16140F', park: '#1C1E15', water: '#0C1519', lane: '#26221B', road: '#332D23', way: '#4F4330', text: '#B5AA92', soft: '#8A806E' }
+        : { land: '#F1EDE4', park: '#E1E5D3', water: '#CBD8DA', lane: '#E3DDD0', road: '#D9D0BF', way: '#CDBB98', text: '#5F5749', soft: '#867D6D' };
+      function wide(a, b) { return ['interpolate', ['exponential', 1.5], ['zoom'], 9, a, 16, b]; }
+      function road(id, classes, color, width, min) {
+        return { id: id, type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: min,
+                 filter: ['match', ['get', 'class'], classes, true, false],
+                 layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': color, 'line-width': width } };
+      }
+      function label(id, layer, filter, size, color, extra) {
+        return { id: id, type: 'symbol', source: 'omt', 'source-layer': layer, filter: filter,
+                 layout: Object.assign({ 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': size, 'text-max-width': 7 }, extra || {}),
+                 paint: { 'text-color': color, 'text-halo-color': c.land, 'text-halo-width': 1.4 } };
+      }
+      return {
+        version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+        sources: { omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } },
+        layers: [
+          { id: 'land', type: 'background', paint: { 'background-color': c.land } },
+          { id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-color': c.park } },
+          { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': c.water } },
+          { id: 'creek', type: 'line', source: 'omt', 'source-layer': 'waterway', minzoom: 11, paint: { 'line-color': c.water, 'line-width': 1.2 } },
+          road('lane', ['minor', 'service'], c.lane, wide(0.2, 6), 12),
+          road('street', ['tertiary', 'secondary'], c.road, wide(0.6, 9), 10),
+          road('main', ['primary', 'trunk'], c.road, wide(1.2, 12), 8),
+          road('way', ['motorway'], c.way, wide(1.8, 14), 5),
+          label('streets', 'transportation_name', ['match', ['get', 'class'], ['primary', 'secondary', 'tertiary', 'trunk', 'minor'], true, false], 11, c.soft, { 'symbol-placement': 'line' }),
+          label('areas', 'place', ['match', ['get', 'class'], ['suburb', 'neighbourhood', 'quarter'], true, false], 11, c.soft),
+          label('towns', 'place', ['match', ['get', 'class'], ['city', 'town', 'village'], true, false], 14, c.text)
+        ]
+      };
+    }
+
+    function load() {
+      return new Promise(function (ok, no) {
+        if (window.maplibregl) return ok();
+        var css = document.createElement('link'), js = document.createElement('script');
+        css.rel = 'stylesheet'; css.href = LIB + '.css'; css.crossOrigin = 'anonymous';
+        css.integrity = 'sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK';
+        js.src = LIB + '.js'; js.crossOrigin = 'anonymous';
+        js.integrity = 'sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF';
+        js.onload = ok; js.onerror = no;
+        document.head.appendChild(css); document.head.appendChild(js);
+      });
+    }
+
+    function frame(points, quick) {
+      if (!map) return;
+      var b = new maplibregl.LngLatBounds();
+      points.forEach(function (p) { b.extend(p); });
+      map.fitBounds(b, { padding: box.clientWidth < 500 ? 40 : 64, maxZoom: 14, duration: quick ? 0 : 900 });
+    }
+    function all() { return places.map(function (p) { return p.at; }); }
+
+    function start() {
+      if (map) {
+        if (drawn !== dark()) { drawn = dark(); map.setStyle(style()); }
+        map.resize();
+        return;
+      }
+      if (starting) return;
+      starting = true; wait.hidden = false; wait.textContent = 'Drawing the map\u2026';
+      load().then(function () {
+        drawn = dark();
+        map = new maplibregl.Map({ container: box, style: style(), center: [-97.75, 30.32], zoom: 9.5, minZoom: 7, maxZoom: 17,
+                                   dragRotate: false, pitchWithRotate: false, attributionControl: { compact: true } });
+        map.touchZoomRotate.disableRotation();
+        map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+        map.once('load', function () { wait.hidden = true; });
+        places.forEach(function (p) {
+          var el = document.createElement('button');
+          el.type = 'button'; el.className = 'pin';
+          el.addEventListener('click', function (e) { e.stopPropagation(); pick(p, true); });
+          p.pin = el;
+          new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(p.at).addTo(map);
+        });
+        number();
+        if (me) { dot(); frameMe(true); } else frame(all(), true);
+      }).catch(function () {
+        map = null; starting = false;
+        wait.hidden = false; wait.textContent = 'The map didn\u2019t load. The list still has every address.';
+      });
+    }
+
+    // The list's order is the pins' numbering.
+    function number() {
+      places.forEach(function (p, i) {
+        $('.maprow__n', p.li).textContent = i + 1;
+        if (p.pin) { p.pin.textContent = i + 1; p.pin.setAttribute('aria-label', p.name); p.pin.title = p.name; }
+      });
+    }
+
+    function pick(p, fromPin) {
+      places.forEach(function (q) {
+        q.li.classList.toggle('is-on', q === p);
+        if (q.pin) { q.pin.classList.toggle('is-on', q === p); q.pin.parentNode && (q.pin.style.zIndex = q === p ? 2 : ''); }
+      });
+      if (fromPin) p.li.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      if (map) map.flyTo({ center: p.at, zoom: Math.max(map.getZoom(), 13), duration: 900 });
+    }
+
+    function miles(a, b) {
+      var r = Math.PI / 180, dy = (b[1] - a[1]) * r, dx = (b[0] - a[0]) * r;
+      var h = Math.pow(Math.sin(dy / 2), 2) + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.pow(Math.sin(dx / 2), 2);
+      return 7917.5 * Math.asin(Math.sqrt(h));
+    }
+
+    function dot() {
+      if (!map || !me) return;
+      if (!meDot) {
+        var el = document.createElement('div');
+        el.className = 'pin-me'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'You are here');
+        meDot = new maplibregl.Marker({ element: el }).setLngLat(me).addTo(map);
+      }
+      meDot.setLngLat(me);
+    }
+    // You and the three nearest; from out of town, just the theatres.
+    function frameMe(quick) {
+      if (places[0].far > 60) return frame(all(), quick);
+      frame([me].concat(places.slice(0, 3).map(function (p) { return p.at; })), quick);
+    }
+
+    function found(pos) {
+      near.disabled = false;
+      me = [pos.coords.longitude, pos.coords.latitude];
+      places.forEach(function (p) {
+        p.far = miles(me, p.at);
+        $('.maprow__far', p.li).textContent = (p.far < 10 ? p.far.toFixed(1) : Math.round(p.far)) + ' mi';
+        p.li.classList.remove('is-on'); if (p.pin) p.pin.classList.remove('is-on');
+      });
+      places.sort(function (a, b) { return a.far - b.far; });
+      places.forEach(function (p) { list.appendChild(p.li); });
+      list.scrollTop = 0; list.parentNode.scrollTop = 0;
+      number(); dot(); frameMe();
+      tell(places[0].far > 60
+        ? 'You\u2019re about ' + Math.round(places[0].far) + ' miles away. Come visit.'
+        : closest() + ' Distances are in a straight line.');
+    }
+    function closest() {
+      var first = places[0], open = places.filter(function (p) { return !p.li.hasAttribute('data-quiet'); })[0];
+      return !open || open === first ? first.name + ' is the closest.'
+        : first.name + ' is the closest, but nothing\u2019s listed there. ' + open.name + ' is next.';
+    }
+    function lost(err) {
+      near.disabled = false;
+      tell(err && err.code === 1
+        ? 'Your browser is blocking location for this site. Allow it in the address bar, then try again.'
+        : 'Couldn\u2019t work out where you are. Try again in a moment.');
+    }
+
+    near.addEventListener('click', function () {
+      if (!navigator.geolocation) return lost();
+      near.disabled = true; tell('Finding you\u2026');
+      navigator.geolocation.getCurrentPosition(found, lost, { timeout: 12000, maximumAge: 60000 });
+    });
+    places.forEach(function (p) { $('.maprow__go', p.li).addEventListener('click', function () { pick(p); }); });
+    sheet.addEventListener('ctx:open', start);
   }
 
   // ══ Composer ═════════════════════════════════════════════════════════════
@@ -2623,7 +2803,7 @@
   }
 
   function boot() {
-    initWelcome(); initTheme(); initThemeSwitcher(); initStackMenu(); initForecastCard(); initRail(); initList(); initFinder(); initProjector(); initReels();
+    initWelcome(); initTheme(); initThemeSwitcher(); initStackMenu(); initForecastCard(); initRail(); initList(); initFinder(); initProjector(); initReels(); initMap();
     initOverlays(); initComposer(); initNotes(); initJoin();
     initCopyLink(); initDirectory(); initTheatre(); initScreening();
     initHovercard(); initImageCycle(); initCustomSelect();

@@ -115,6 +115,10 @@ foreach (require __DIR__ . '/_theatres.php' as $name => $t) {
 // point paying for this query while nothing renders it.
 // $dir = ctx_members($conn, 7);
 
+ob_start();
+require __DIR__ . '/_map.php';
+$ctx_extra_sheets .= ob_get_clean();
+
 // Shell configuration
 $ctx_title   = 'Cinema, TX';
 $ctx_active  = 'index';
@@ -152,6 +156,7 @@ require __DIR__ . '/_chrome.php';
 
         <div class="hero__jump">
           <a class="btn" href="#tonight">Tonight<?php if ($n = count($today['films'])): ?> <span class="hero__n"><?php echo $n, $n === 1 ? ' film' : ' films'; ?></span><?php endif; ?></a>
+          <button class="btn btn--quiet" type="button" data-open="map"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Map</button>
           <a class="btn btn--quiet" href="/list">The full list</a>
         </div>
       </div>

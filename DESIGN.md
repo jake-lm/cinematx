@@ -149,6 +149,10 @@ Settled across sessions. Do not relitigate without a reason.
   watching it (`v7/_crowd.php`). All in Hanken at its
   heaviest, cut with a halftone dot mesh (`halftone()`), all slow. A script face and a 3-2-1
   countdown were tried the same day and dropped: too much.
+- **The theatre map** is a popup off the hero's Map button (`v7/_map.php`, places in `v7/_places.php`,
+  `initMap()` in `v7.js`): streets in our own ink and paper, red numbered pins matching the list beside
+  them. The library and tiles (MapLibre, OpenFreeMap) load only when it's first opened, and the list
+  stands alone if they don't. "Near me" is worked out in the browser; the position never reaches our server.
 - **Director Spotlight holds the Journal's place on the front page**, for now
   (2026-12-30). The Journal card is parked in `v7/index.php`, not removed; who
   the spotlight is on lives in `v7/_spotlight.php`.
