@@ -1273,9 +1273,11 @@ function ctx_last_updated() {
 }
 
 /**
- * The landing's posters: the next few films still to start today, or
- * tomorrow's first few once tonight is over. One card per film, and only
- * real posters — a venue's logo standing in for one says nothing here.
+ * The landing's posters: the next film still to start today, or tomorrow's
+ * first once tonight is over, then the next one at each other theatre showing
+ * something that day. Too few theatres, and the soonest films left fill in.
+ * One card per film, and only real posters — a venue's logo standing in for
+ * one says nothing here.
  */
 function ctx_next_up($conn, $now, array $today, $n = 3) {
     foreach (['Next up' => $today, 'Tomorrow' => null] as $label => $day) {
@@ -1288,7 +1290,11 @@ function ctx_next_up($conn, $now, array $today, $n = 3) {
         }
         if ($films) {
             usort($films, fn($a, $b) => $a['timestamp'] <=> $b['timestamp']);
-            return ['label' => $label, 'films' => array_slice($films, 0, $n)];
+            $first = [];
+            foreach ($films as $i => $f) $first[$f['venue']] = $first[$f['venue']] ?? $i;   // each theatre's soonest
+            $order = array_values($first);
+            $order = array_merge($order, array_diff(array_keys($films), $order));
+            return ['label' => $label, 'films' => array_map(fn($i) => $films[$i], array_slice($order, 0, $n))];
         }
     }
     return ['label' => '', 'films' => []];

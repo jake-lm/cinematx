@@ -130,6 +130,8 @@ Settled across sessions. Do not relitigate without a reason.
   swipes and follows along, with The List second so it's always in sight. A section that isn't on the page has no link. Members' own pages are in a menu
   under their name. **About** is the end of the front page (`v7/_about.php`), as big as the name at the top;
   `/about/` leads there. It ends the page in the hero's projector light, mirrored (`.beam--end`).
+- **The hero's three posters** (`ctx_next_up()`): the next film to start is in front. The two behind are the next at other
+  theatres that day; with too few theatres, whatever's soonest.
 - **Submit a screening** and **Sign up** sit with the hero's other buttons. Submitting is open to
   anyone, in a popup like the map's (`v7/_submit.php`, `events/submit.php`). An admin approves each one first.
 - **One press saves a film**, no account needed (`ctx_keep()`, `v7/_saved.php`). The film, not a showing: it stays
