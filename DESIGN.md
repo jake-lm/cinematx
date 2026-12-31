@@ -149,10 +149,12 @@ Settled across sessions. Do not relitigate without a reason.
   watching it (`v7/_crowd.php`). All in Hanken at its
   heaviest, cut with a halftone dot mesh (`halftone()`), all slow. A script face and a 3-2-1
   countdown were tried the same day and dropped: too much.
-- **On Instagram** stays in view beside the theatres, which keep to the left column (`v7/_gram.php`, accounts in
-  `v7/_accounts.php`, posts in `list/ig_accounts.php`, fetched by the cache warmer). It turns by itself
-  every 7 seconds and stops for hover, focus and reduced motion. With no posts to show it's only the list of
-  accounts; on a `CTX_DEBUG` machine posters stand in, labelled as samples. Posts need
+- **On Instagram** stays in view beside the theatres, which keep to the left column (`v7/_gram.php`,
+  accounts in `v7/_accounts.php`, posts in `list/ig_accounts.php`, fetched by the cache warmer). It's laid
+  out like the app's own feed, in our colours: story circles, then posts that roll up by themselves every
+  7 seconds, the ring round the current story keeping time. It holds for hover, focus and reduced motion, and
+  leaves the mouse wheel to the page. Pictures are never cropped, since most are posters. With no posts it's a
+  plain list of the accounts; on a `CTX_DEBUG` machine posters stand in, labelled as samples. Posts need
   `instagram_manage_insights` on our token.
 - **The theatre map** is a popup off the hero's Theatre map button (`v7/_map.php`, places in `v7/_places.php`,
   `initMap()` in `v7.js`): streets in our own ink and paper, red numbered pins matching the list beside

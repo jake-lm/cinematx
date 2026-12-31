@@ -962,45 +962,58 @@
   }
 
   // ══ On Instagram ═════════════════════════════════════════════════════════
-  // One account at a time. The bar filling is the clock: it's a CSS animation,
-  // so pausing it (hover, focus, off screen, tab hidden) pauses the turn.
+  // A feed that rolls itself, one post at a time. The ring closing round the
+  // current story is the clock: it's a CSS animation, so whatever pauses it
+  // (hover, focus, off screen, tab hidden) holds the feed too. The mouse wheel is
+  // left to the page, or the feed would swallow it on the way past.
 
   function initGram() {
-    var box = $('#gram'), stage = $('#gram-stage');
-    if (box && window.ResizeObserver) {   // how far down it can stick, see .gram
-      new ResizeObserver(function () { box.style.setProperty('--gram-h', box.offsetHeight + 'px'); }).observe(box);
-    }
-    if (!box || !stage) return;
-    var all = $$('.gram__one', stage), bar = $('.gram__bar i', box), n = $('#gram-n'), at = 0;
-    if (all.length < 2) return;
+    var box = $('#gram'), feed = $('#gram-feed'), row = $('#gram-stories');
+    if (!box || !feed) return;
+    var roll = $('.feed__roll', feed), posts = $$('.post', feed), stories = $$('.story', row), at = 0;
+    var still = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-    function mark() {
-      var h = all[at].getAttribute('data-handle');
-      $$('.gram__all a', box).forEach(function (a) { a.classList.toggle('is-on', a.getAttribute('data-handle') === h); });
-    }
+    function place() { roll.style.transform = 'translateY(' + -posts[at].offsetTop + 'px)'; }
     function go(to) {
-      all[at].classList.remove('is-on');
-      at = (to + all.length) % all.length;
-      all[at].classList.add('is-on');
-      // The next one's pictures, so it never turns to an empty frame.
-      $$('img', all[(at + 1) % all.length]).forEach(function (i) { i.loading = 'eager'; });
-      n.textContent = at + 1;
-      bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = '';
-      mark();
+      at = (to + posts.length) % posts.length;
+      posts.forEach(function (p, i) { p.inert = i !== at; });
+      // The next two posts' pictures, so nothing rolls in empty.
+      [0, 1, 2].forEach(function (k) { $$('img', posts[(at + k) % posts.length]).forEach(function (i) { i.loading = 'eager'; }); });
+      place();
+      var h = posts[at].getAttribute('data-handle');
+      stories.forEach(function (s) {
+        s.classList.remove('is-on');
+        if (s.getAttribute('data-handle') !== h) return;
+        void s.offsetWidth;                       // same story twice: start its ring again
+        s.classList.add('is-on');
+        row.scrollTo({ left: s.offsetLeft - (row.clientWidth - s.offsetWidth) / 2, behavior: still.matches ? 'auto' : 'smooth' });
+      });
     }
+
     box.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-gram]');
+      var b = e.target.closest('[data-gram]'), s = e.target.closest('.story');
       if (b) go(at + +b.getAttribute('data-gram'));
+      if (s) {                                    // their latest; again, the one before it
+        var h = s.getAttribute('data-handle'), i = at;
+        if (posts[at].getAttribute('data-handle') !== h) i = -1;
+        do { i = (i + 1) % posts.length; } while (posts[i].getAttribute('data-handle') !== h);
+        go(i);
+      }
     });
-    bar.addEventListener('animationend', function () {
-      // Reduced motion ends every animation at once; there it only turns by hand.
-      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) go(at + 1);
+    row.addEventListener('animationend', function (e) {
+      // Reduced motion ends every animation at once; there it only moves by hand.
+      if (e.animationName === 'story-ring' && !still.matches) go(at + 1);
     });
     if (window.IntersectionObserver) {
-      new IntersectionObserver(function (es) { box.classList.toggle('is-away', !es[0].isIntersecting); }, { threshold: 0.3 }).observe(stage);
+      new IntersectionObserver(function (es) { box.classList.toggle('is-away', !es[0].isIntersecting); }, { threshold: 0.3 }).observe(feed);
+    }
+    if (window.ResizeObserver) {
+      new ResizeObserver(function () {            // posts change height with the window: be there, don't roll there
+        roll.style.transition = 'none'; place(); void roll.offsetWidth; roll.style.transition = '';
+      }).observe(feed);
     }
     document.addEventListener('visibilitychange', function () { box.classList.toggle('is-hidden', document.hidden); });
-    mark();
+    go(0);
   }
 
   // ══ The theatre map ══════════════════════════════════════════════════════

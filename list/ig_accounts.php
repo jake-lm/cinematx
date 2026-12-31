@@ -15,7 +15,7 @@ const IG_ACCOUNTS_CACHE = 'cache_ig_accounts.json';
 const IG_ACCOUNTS_TTL   = 7200;
 const IG_ACCOUNTS_STALE = 86400;
 
-/** [handle => ['pic' => url, 'posts' => [['img','text','link','at'], …]]] */
+/** [handle => ['pic' => url, 'posts' => [['img','text','link','at','kind','likes','comments'], …]]] */
 function ig_accounts_cached() {
     $path = __DIR__ . '/' . IG_ACCOUNTS_CACHE;
     if (!is_file($path)) return [];
@@ -36,7 +36,7 @@ function ig_accounts_fetch(array $handles) {
     $out = [];
     foreach ($handles as $h) {
         $res = ig_graph_call('https://graph.facebook.com/' . IG_GRAPH_VERSION . '/' . IG_BUSINESS_ACCOUNT_ID, [
-            'fields'       => "business_discovery.username($h){profile_picture_url,media.limit(3){media_type,media_url,thumbnail_url,caption,permalink,timestamp}}",
+            'fields'       => "business_discovery.username($h){profile_picture_url,media.limit(3){media_type,media_url,thumbnail_url,caption,permalink,timestamp,like_count,comments_count}}",
             'access_token' => IG_ACCESS_TOKEN,
         ]);
         if ($err = $res['error'] ?? null) {
@@ -50,7 +50,8 @@ function ig_accounts_fetch(array $handles) {
         foreach ($a['media']['data'] ?? [] as $p) {
             $img = $p['media_type'] === 'VIDEO' ? ($p['thumbnail_url'] ?? null) : ($p['media_url'] ?? null);
             if (!$img || empty($p['permalink'])) continue;
-            $posts[] = ['img' => $img, 'link' => $p['permalink'], 'at' => strtotime($p['timestamp'] ?? '') ?: 0,
+            $posts[] = ['kind' => $p['media_type'], 'likes' => $p['like_count'] ?? null, 'comments' => $p['comments_count'] ?? null,   // likes can be hidden
+                        'img' => $img, 'link' => $p['permalink'], 'at' => strtotime($p['timestamp'] ?? '') ?: 0,
                         'text' => mb_substr(trim(preg_replace('/\s+/u', ' ', $p['caption'] ?? '')), 0, 220)];
         }
         if ($posts) $out[$h] = ['pic' => $a['profile_picture_url'] ?? null, 'posts' => $posts];
