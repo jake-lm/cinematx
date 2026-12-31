@@ -143,6 +143,8 @@ Settled across sessions. Do not relitigate without a reason.
   web address, email and Instagram handle are unchanged.
 - **Not a nonprofit yet, and About says so**, with what it takes and the offices that decide it. Don't write
   anything that implies 501(c)(3) status or deductible donations until it's approved.
+- **Between the hero and About, the front page sits a tenth of the window in from each side** on desktop, easing to
+  the usual margin on small laptops. Those two keep the full width; phones are unaffected.
 - **Phones get bigger labels and buttons** from one block at the end of `v7.scss`: nothing under 11px, and what you
   press about 40px tall or with an unseen margin.
 - **The theatres' logos** (`ctx_venue_logo()`, `img/theatres/`) are on their panels, and small in the top left corner

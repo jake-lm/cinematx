@@ -1739,7 +1739,7 @@ button, input, select, textarea {
 
 .film__date {
   flex: 0 1 44px;
-  min-width: 30px;
+  min-width: 26px;
   height: 46px;
   padding: 0;
   border: 1px solid transparent;
@@ -7461,6 +7461,21 @@ a.seg__btn {
   height: auto;
 }
 
+@media (min-width: 981px) {
+  .canvas__in--index {
+    --gut: clamp(var(--s-6), (100vw - 900px) * 0.5, 10vw);
+    max-width: min(var(--canvas), 100vw - 2 * var(--gut));
+  }
+  .canvas:has(> .canvas__in--index) {
+    overflow-x: clip;
+  }
+  .canvas__in--index > .colophon {
+    margin-inline: calc(50% - min(var(--canvas), 100vw - 2 * var(--s-6)) / 2);
+  }
+  .beam.beam--end {
+    inset-inline: calc(50% - 50vw);
+  }
+}
 .main-col {
   display: grid;
   gap: var(--s-6);
@@ -9162,7 +9177,7 @@ a.seg__btn {
 }
 
 .news__in {
-  padding: clamp(20px, 2vw, 28px) clamp(20px, 9%, 150px) clamp(24px, 2.6vw, 36px);
+  padding: clamp(20px, 2vw, 28px) clamp(20px, 4%, 56px) clamp(24px, 2.6vw, 36px);
 }
 .news__in .kit__head {
   margin: var(--s-5) 0 var(--s-3);

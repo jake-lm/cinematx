@@ -1085,7 +1085,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .film__wiki { font-weight: 400; color: var(--soft); &:hover { color: var(--red-hi); } }
 .film__dates { display: flex; gap: 4px; min-width: 0; &:has(:nth-child(9)) { flex-wrap: wrap; } }   // eight fit in a line
 .film__date {
-  flex: 0 1 44px; min-width: 30px; height: 46px; padding: 0; border: 1px solid transparent; border-radius: 10px; background: none; cursor: pointer;
+  flex: 0 1 44px; min-width: 26px; height: 46px; padding: 0; border: 1px solid transparent; border-radius: 10px; background: none; cursor: pointer;
   font-family: var(--f-ui); font-size: 16px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--soft);
   transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
   small { display: block; font-size: 10.5px; font-weight: 500; color: inherit; }
@@ -4648,6 +4648,13 @@ a.seg__btn { text-decoration: none; }
 // and then stays put while a longer list carries on beside it.
 
 .canvas__in--index { scroll-margin-top: calc(var(--bar) + var(--s-6)); height: auto; }
+// Everything between the hero and About sits a tenth of the window in from each side,
+// easing down to the usual margin on small laptops, where the two columns need the room.
+@media (min-width: 981px) { .canvas__in--index { --gut: clamp(var(--s-6), (100vw - 900px) * 0.5, 10vw); max-width: min(var(--canvas), 100vw - 2 * var(--gut)); }
+  .canvas:has(> .canvas__in--index) { overflow-x: clip; }
+  .canvas__in--index > .colophon { margin-inline: calc(50% - min(var(--canvas), 100vw - 2 * var(--s-6)) / 2); }   // as wide as the hero
+  .beam.beam--end { inset-inline: calc(50% - 50vw); }   // its light still reaches the window's edges
+}
 .main-col { display: grid; gap: var(--s-6); align-content: start; min-width: 0; }
 .canvas__in--index .side { grid-template-rows: none; grid-auto-rows: auto; }
 
@@ -5090,7 +5097,7 @@ a.seg__btn { text-decoration: none; }
 
 // ── In the News ────────────────────────────────────────────────────────────
 .news { grid-column: 1 / -1; min-width: 0; scroll-margin-top: calc(var(--bar) + var(--s-6)); }
-.news__in { padding: clamp(20px, 2vw, 28px) clamp(20px, 9%, 150px) clamp(24px, 2.6vw, 36px); .kit__head { margin: var(--s-5) 0 var(--s-3); &:first-child { margin-top: 0; } } }
+.news__in { padding: clamp(20px, 2vw, 28px) clamp(20px, 4%, 56px) clamp(24px, 2.6vw, 36px); .kit__head { margin: var(--s-5) 0 var(--s-3); &:first-child { margin-top: 0; } } }
 .news__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); margin: 0; padding: 0; list-style: none; li { display: grid; min-width: 0; } }
 
 // All picture: the site's logo in the top corner, the headline and who wrote it over
