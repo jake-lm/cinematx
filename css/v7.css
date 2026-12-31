@@ -9174,6 +9174,26 @@ a.seg__btn {
   color: var(--text-2);
 }
 
+.person__link {
+  margin: var(--s-2) 0 0;
+  font-size: 15px;
+  font-weight: 500;
+}
+.person__link a {
+  display: inline-block;
+  padding: 6px 0;
+  color: var(--text);
+  text-decoration: none;
+}
+.person__link a:hover {
+  color: var(--red-hi);
+}
+.person__link i {
+  margin-right: 4px;
+  font-size: 17px;
+  vertical-align: -1px;
+}
+
 .board {
   padding-top: calc(clamp(24px, 2.2vw, 34px) * 1.1 + var(--s-5));
 }

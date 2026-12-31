@@ -5102,6 +5102,7 @@ a.seg__btn { text-decoration: none; }
 .person__photo { flex: none; width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
 .person__name { margin: 0; font-family: var(--f-name); font-size: 22px; font-weight: 500; line-height: 1.2; letter-spacing: -0.02em; }
 .person__bio { margin: 0; max-width: 34em; font-family: var(--f-read); font-size: var(--t-md); line-height: 1.55; color: var(--text-2); }
+.person__link { margin: var(--s-2) 0 0; font-size: 15px; font-weight: 500; a { display: inline-block; padding: 6px 0; color: var(--text); text-decoration: none; &:hover { color: var(--red-hi); } } i { margin-right: 4px; font-size: 17px; vertical-align: -1px; } }
 .board {
   padding-top: calc(clamp(24px, 2.2vw, 34px) * 1.1 + var(--s-5));   // level with the bios, past their title
   ul { margin: 0; padding: 0; list-style: none; }

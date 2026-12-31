@@ -6,10 +6,10 @@
 // ═══════════════════════════════════════════════════════════════════════════
 $about_first = $signed && ($about_me = ctx_me($conn)) && !empty($about_me['name']) ? preg_split('/\s+/', trim($about_me['name']))[0] : '';
 
-// [role, name, bio, photo in /img/people/ or null]
+// [role, name, bio, photo in /img/people/ or null, Instagram username or null]
 $about_people = [
-    ['Editor in Chief', 'Jake Martinez', 'Jake has been a filmmaker and web developer for most of his life, and has been thinking about this project for a while. It started as a virtual theatre, inspired by the summer of 2020, and gathered years of ideas on the way to becoming this site. His hope is to connect the Austin film scene like never before.', 'jake-martinez.jpg'],
-    ['President', 'Courtney Thomas', 'Courtney holds a B.A. in Library and Information Science from the University of Texas at Austin, and is passionate about showcasing and preserving art. She loves Austin cinema, on the screen and in the seats, and joined because she believed in the cause: a film scene this good deserves someone looking after it.', null],
+    ['Editor in Chief', 'Jake Martinez', 'Jake has been a filmmaker and web developer for most of his life, and has been thinking about this project for a while. It started as a virtual theatre, inspired by the summer of 2020, and gathered years of ideas on the way to becoming this site. His hope is to connect the Austin film scene like never before.', 'jake-martinez.jpg', null],
+    ['President', 'Courtney Thomas', 'Courtney holds a B.A. in Library and Information Science from the University of Texas at Austin, and is passionate about showcasing and preserving art. She loves Austin cinema, on the screen and in the seats, and joined because she believed in the cause: a film scene this good deserves someone looking after it.', null, null],
 ];
 $about_board = ['Richard Linklater', 'Wil Kelly', 'Daniel Orr', 'Fernando Andres', 'Parker Rouse', 'Guillaume Kosmala'];
 
@@ -37,7 +37,7 @@ $about_goal = [
 
         <div class="people">
           <h3 class="people__title">The people behind the madness</h3>
-          <?php foreach ($about_people as [$role, $name, $bio, $photo]): ?>
+          <?php foreach ($about_people as [$role, $name, $bio, $photo, $insta]): ?>
           <article class="person">
             <div class="person__head">
               <?php if ($photo): ?><img class="person__photo" src="/img/people/<?php echo ctx_e($photo); ?>" alt="" width="64" height="64" loading="lazy" /><?php endif; ?>
@@ -47,6 +47,7 @@ $about_goal = [
               </div>
             </div>
             <p class="person__bio"><?php echo ctx_e($bio); ?></p>
+            <?php if ($insta): ?><p class="person__link"><a href="https://www.instagram.com/<?php echo ctx_e($insta); ?>/" target="_blank" rel="noopener" aria-label="<?php echo ctx_e("$name on Instagram, @$insta"); ?>"><i class="fa-brands fa-instagram" aria-hidden="true"></i> @<?php echo ctx_e($insta); ?></a></p><?php endif; ?>
           </article>
           <?php endforeach; ?>
         </div>
