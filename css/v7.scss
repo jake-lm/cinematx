@@ -1615,10 +1615,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .card__more--flat { color: var(--text-4); cursor: default; }
 
 // ── 04 · The Directory — rank 4 ─────────────────────────────────────────────
-// The full directory's member__face / member__body / member__name / member__role
-// reused here — same face, a plainer row. .member itself is a bordered grid
-// tile, wrong shape for a stack inside a card body, so this is a row of its
-// own rather than a modifier on it.
+// Parked in v7/index.php. The directory itself is .dir and .who.
 
 .dir-row {
   display: flex; align-items: center; gap: var(--s-3);
@@ -3381,23 +3378,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
   &::-webkit-search-cancel-button { filter: grayscale(1); }
 }
 
-.roster {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: var(--s-3);
-}
-
-.member {
-  display: flex; align-items: center; gap: var(--s-3);
-  padding: var(--s-3);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  transition: border-color var(--t-fast) var(--ease);
-  &:hover { border-color: var(--line-2); }
-  &.is-hidden { display: none; }
-}
-
 .member__face {
   width: 40px; height: 40px; flex: none;
   border-radius: 50%; overflow: hidden;
@@ -3417,22 +3397,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   &:hover { color: var(--red-hi); }
 }
 
-.member__you  { @include label(9px, var(--text-4)); }
 .member__role { margin-top: 1px; @include label(9px, var(--text-3)); }
-
-.member__links { display: flex; gap: var(--s-1); flex: none; }
-
-.ilink {
-  display: flex; align-items: center; justify-content: center;
-  width: 26px; height: 26px;
-  background: transparent; border: none; border-radius: 6px;
-  color: var(--text-4);
-  font-size: var(--t-2xs);
-  cursor: pointer;
-  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
-  &:hover { background: var(--surface-2); color: var(--text); }
-  &.is-on { color: var(--red-hi); }
-}
 
 // ═══════════════════════════════════════════════════════════════════════════
 //  PROFILE  (/users/profile.php)
@@ -5278,6 +5243,81 @@ a.wire__item:hover b, a.wire__item:focus-visible b { text-decoration: underline;
 // ── A member's profile ─────────────────────────────────────────────────────
 // Their banner is the ground their name is set on, dark in both themes, like a
 // theatre's photo. Without one it's the projector's light.
+// ═══════════════════════════════════════════════════════════════════════════
+//  DIRECTORY (/directory/) — each card is the head of a profile in small: their
+//  banner or a light of its own colour, their face, and their four favorites.
+//  Like a profile's, they're dark in both themes.
+// ═══════════════════════════════════════════════════════════════════════════
+.dir { padding-bottom: var(--s-8); > * { grid-column: 1 / -1; } }
+.dir__head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-6) var(--s-8); padding-top: clamp(12px, 2vw, 32px); }
+.dir__title { margin: 0; font-family: var(--f-name); font-size: clamp(46px, 6.4vw, 96px); font-weight: 500; line-height: 0.95; letter-spacing: -0.045em; color: var(--text); }
+.dir__say { max-width: 34em; margin: var(--s-4) 0 0; font-size: 16px; line-height: 1.5; color: var(--text-2); }
+.dir__find { flex: 0 1 400px; }
+.dir__bar { display: grid; gap: var(--s-3); padding-bottom: var(--s-4); border-bottom: 1px solid var(--line); }
+.dir__tabs {
+  display: flex; flex-wrap: wrap; gap: var(--s-2);
+  &[hidden] { display: none; }
+  button {
+    min-height: 36px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 999px; background: none; cursor: pointer;
+    font-family: var(--f-ui); font-size: 14px; font-weight: 500; white-space: nowrap; color: var(--text-2);
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+    span { margin-left: 3px; font-weight: 400; color: var(--text-3); }
+    &[hidden] { display: none; }
+    &:hover { border-color: var(--text-4); color: var(--text); }
+    &[aria-pressed="true"] { border-color: var(--red); background: var(--red); color: #fff; span { color: rgba(255, 255, 255, 0.75); } }
+  }
+}
+.dir__tabs--sub button { min-height: 30px; padding: 0 12px; font-size: 13px; }
+.dir__all { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: var(--s-4); margin: 0; padding: 0; list-style: none; }
+.dir__none { margin: 0; padding: var(--s-7) 0; font-size: 16px; color: var(--text-2); &[hidden] { display: none; } button { padding: 0; border: 0; background: none; font: inherit; color: var(--text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; } }
+
+.who {
+  --lit: 214, 158, 74; --low: 146, 46, 50;
+  position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: var(--s-5);
+  min-height: 228px; padding: var(--s-5); border: 1px solid var(--line); border-radius: var(--radius); color: #F6F1E6;
+  background: radial-gradient(ellipse 75% 95% at 100% 0%, rgba(var(--lit), 0.52), transparent 74%), radial-gradient(ellipse 80% 90% at 0% 100%, rgba(var(--low), 0.55), transparent 74%), #14120F;
+  transition: transform var(--t-mid) var(--ease), border-color var(--t-mid) var(--ease);
+  &[hidden] { display: none; }
+  &:hover { transform: translateY(-3px); border-color: var(--line-2); .who__name a { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; } }
+  &:has(.who__name a:focus-visible) { outline: 2px solid var(--red-hi); outline-offset: 3px; }
+}
+.who--1 { --lit: 74, 132, 196; --low: 34, 62, 110; }
+.who--2 { --lit: 196, 73, 78;  --low: 110, 42, 78; }
+.who--3 { --lit: 84, 160, 134; --low: 30, 84, 88; }
+.who--4 { --lit: 150, 112, 190; --low: 60, 52, 116; }
+.who--5 { --lit: 206, 118, 70; --low: 116, 74, 34; }
+.who__banner { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.who--banner::after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(rgba(15, 13, 11, 0.34), rgba(15, 13, 11, 0.42) 30%, rgba(15, 13, 11, 0.92)); }
+.who__top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-4); }
+.who__face {
+  flex: none; display: flex; align-items: center; justify-content: center; width: 72px; height: 72px; overflow: hidden; border-radius: 50%;
+  background: rgba(var(--lit), 0.42); font-family: var(--f-name); font-size: 32px; font-weight: 500; box-shadow: 0 0 0 3px rgba(246, 241, 230, 0.16);
+  img { display: block; width: 100%; height: 100%; object-fit: cover; }
+}
+.who__faves { display: flex; gap: 5px; img { display: block; width: 38px; height: 57px; border-radius: 4px; object-fit: cover; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); } }
+.who__txt { min-width: 0; padding-right: 34px; }
+.who__name {
+  margin: 0; font-family: var(--f-name); font-size: 28px; font-weight: 500; line-height: 1.08; letter-spacing: -0.03em; overflow-wrap: anywhere;
+  a { color: inherit; text-decoration: none; outline: none; &::after { content: ''; position: absolute; inset: 0; } }   // the whole card
+  span { display: inline-block; padding: 3px 7px; border-radius: 5px; background: rgba(246, 241, 230, 0.16); font-size: 12px; font-weight: 600; line-height: 1; letter-spacing: 0; vertical-align: 5px; }
+}
+.who__roles { margin: var(--s-2) 0 0; font-size: 14px; line-height: 1.4; color: rgba(246, 241, 230, 0.82); }
+.who__bio { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: var(--s-2) 0 0; font-size: 14px; line-height: 1.45; color: rgba(246, 241, 230, 0.7); overflow-wrap: anywhere; }
+.who__keep {
+  position: absolute; z-index: 1; right: 10px; bottom: 10px; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px;
+  padding: 0; border: 0; border-radius: 50%; background: none; color: rgba(246, 241, 230, 0.7); cursor: pointer;
+  svg { width: 12px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+  &:hover { background: rgba(246, 241, 230, 0.14); color: #F6F1E6; }
+  &[aria-pressed="true"] { color: #F6D77A; svg { fill: currentColor; } }
+}
+@media (max-width: 760px) {
+  .dir__head { flex-direction: column; align-items: stretch; }
+  .dir__find { flex: none; width: 100%; max-width: none; }
+  .dir__tabs { flex-wrap: nowrap; margin-inline: calc(var(--s-4) * -1); padding-inline: var(--s-4); overflow-x: auto; scrollbar-width: none; &::-webkit-scrollbar { display: none; } button { flex: none; min-height: 40px; } }
+  .who { min-height: 200px; }
+}
+@media (prefers-reduced-motion: reduce) { .who:hover { transform: none; } }
+
 .prof { padding-bottom: var(--s-7); }
 .prof > * { grid-column: 1 / -1; }
 .prof__cols { margin-top: 0; }

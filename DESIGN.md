@@ -163,6 +163,9 @@ Settled across sessions. Do not relitigate without a reason.
 - **Panels beside the main column** (`initPanels()`): the last one in each column stops with its header under the navbar.
   One taller than the window scrolls inside itself, only with the pointer over it and only once its header is up there;
   past its end the page moves again. The header never leaves view. Not on phones or tablets, which have one column.
+- **The Directory** (`directory/index.php`): a card each, the head of their profile in small, with their banner or one of
+  six lights, their face and four favorites. Roles are along the top; the kinds of filmmaker open under Filmmaker.
+  Contact details aren't on the cards: they're a press away, on the profile.
 - **A profile** (`users/profile.php`) is their banner with their name set large on it, then films they've made, films
   they've saved and what they've written, with their four favorites and Letterboxd beside. Everything is edited in one popup there; the
   dashboard (writing and screenings) is put away for now: no links, and only admins can open it. Saved films are private until they say otherwise.

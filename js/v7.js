@@ -1172,7 +1172,7 @@
         if (!r.ok) { oops(r.say); return; }
         $('.submit-done__say', done).textContent = r.live ? 'It\u2019s on The List.' : 'Got it. Thank you.';
         $('.submit-done__next', done).textContent = r.live ? 'You can change it from your dashboard.'
-          : 'We\u2019ll look it over, and once it\u2019s approved it goes on The List.' + (r.member ? ' You can change it from your dashboard.' : '');
+          : 'We\u2019ll look it over, and once it\u2019s approved it goes on The List.';
         form.reset(); show(null);
         form.hidden = true; done.hidden = false; done.focus();
       }).catch(function () { oops('That didn\u2019t send. Check your connection and try again.'); })
@@ -2426,78 +2426,64 @@
   }
 
   // ══ Directory ════════════════════════════════════════════════════════════
-  // Every member is rendered server-side, so search and role narrowing are
-  // pure DOM work. The old page round-tripped to function.php for each of
-  // these, which is where its SQL injection lived.
+  // Everyone is on the page already; this only hides and shows them.
 
   function initDirectory() {
-    var roster = $('#roster');
-    if (!roster) return;
+    var box = $('#directory');
+    if (!box) return;
+    var q = $('#dir-search'), none = $('.dir__none', box), keptTab = $('#dir-kept');
+    var cards = $$('.who', box).map(function (c) { return { el: c, find: fold(c.getAttribute('data-find')) }; });
+    var tabs = $$('[data-role]', box), kinds = $$('[data-under]', box);
+    var role = new URLSearchParams(location.search).get('role') || 'all';
+    if (!tabs.some(function (t) { return t.getAttribute('data-role') === role && !t.hidden; })) role = 'all';
 
-    var search = $('#dir-search');
-    var count  = $('#dir-count');
-    var empty  = $('#dir-empty');
-    // A profile's role tag links here as ?role=director — a sub-role with no
-    // chip of its own still narrows the roster, it just won't light one up.
-    var role   = new URLSearchParams(window.location.search).get('role') || 'all';
-
-    function apply() {
-      var term  = (search && search.value || '').trim().toLowerCase();
-      var shown = 0;
-
-      $$('.member', roster).forEach(function (m) {
-        // A member can carry more than one tag now — data-role is a
-        // space-separated list, so a filter matches if it's any one of them.
-        var memberRoles = (m.getAttribute('data-role') || '').split(' ');
-        var okRole = role === 'all'
-                  || (role === 'saved' ? m.getAttribute('data-saved') === '1'
-                                       : memberRoles.indexOf(role) !== -1);
-        var okTerm = !term || (m.getAttribute('data-search') || '').indexOf(term) !== -1;
-        var ok = okRole && okTerm;
-        m.classList.toggle('is-hidden', !ok);
+    function fold(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9@.]+/g, ' ').trim(); }
+    function tags(c) { return c.getAttribute('data-tags').split(' '); }
+    function draw() {
+      var words = fold(q.value).split(' '), shown = 0;
+      cards.forEach(function (c) {
+        var ok = (role === 'all' || tags(c.el).indexOf(role) !== -1) && words.every(function (w) { return c.find.indexOf(w) !== -1; });
+        c.el.hidden = !ok;
         if (ok) shown++;
       });
-
-      $$('[data-role]').forEach(function (c) {
-        if (c.tagName === 'BUTTON') c.classList.toggle('is-on', c.getAttribute('data-role') === role);
+      none.hidden = shown > 0;
+      // The kinds of filmmaker show under Filmmaker, which stays lit while one is picked.
+      var parent = null;
+      kinds.forEach(function (k) {
+        var on = k.getAttribute('data-under') === role || !!$('[data-role="' + role + '"]', k);
+        k.hidden = !on;
+        if (on) parent = k.getAttribute('data-under');
       });
-
-      if (count) count.textContent = shown;
-      if (empty) empty.style.display = shown ? 'none' : '';
+      tabs.forEach(function (t) { var r = t.getAttribute('data-role'); t.setAttribute('aria-pressed', r === role || r === parent ? 'true' : 'false'); });
     }
+    function pick(r) {
+      role = r;
+      history.replaceState(null, '', location.pathname + (r === 'all' ? '' : '?role=' + r));   // so Back from a profile finds it as it was
+      draw();
+    }
+    q.addEventListener('input', draw);
+    tabs.forEach(function (t) { t.addEventListener('click', function () {
+      var r = t.getAttribute('data-role');
+      pick(r === role && t.closest('[data-under]') ? t.closest('[data-under]').getAttribute('data-under') : r);   // a kind, pressed again, lets go
+    }); });
+    $('#dir-clear').addEventListener('click', function () { q.value = ''; pick('all'); q.focus(); });
 
-    // Only matters when role didn't default to 'all' — a profile's role tag
-    // deep-links here with ?role=, and the server-rendered roster doesn't
-    // know to pre-hide anything for that.
-    if (role !== 'all') apply();
-
-    if (search) search.addEventListener('input', apply);
-    $$('button[data-role]').forEach(function (b) {
-      b.addEventListener('click', function () { role = b.getAttribute('data-role'); apply(); });
-    });
-
-    // Save / unsave. The endpoint derives whose list it is from the session,
-    // so only the target id travels.
-    $$('[data-save]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var uid  = btn.getAttribute('data-save');
-        var on   = btn.classList.contains('is-on');
-        var next = on ? 'removefrom' : 'addto';
-        btn.disabled = true;
-
-        post('/function.php?action=' + next, { uid: uid })
-          .then(function (res) {
-            if (!res || !res.ok) throw new Error('rejected');
-            btn.classList.toggle('is-on', !on);
-            btn.title = !on ? 'Saved to your list' : 'Save to your list';
-            btn.innerHTML = '<i class="fa-' + (!on ? 'solid' : 'regular') + ' fa-bookmark"></i>';
-            var card = btn.closest('.member');
-            if (card) card.setAttribute('data-saved', !on ? '1' : '0');
-          })
-          .catch(function () {})
-          .then(function () { btn.disabled = false; });
+    // Whose list it goes on comes from the session, so only their id is sent.
+    $$('[data-save]', box).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var on = b.getAttribute('aria-pressed') !== 'true', card = b.closest('.who');
+        b.disabled = true;
+        post('/function.php?action=' + (on ? 'addto' : 'removefrom'), { uid: b.getAttribute('data-save') }).then(function (r) {
+          if (!r || !r.ok) return;
+          b.setAttribute('aria-pressed', on); b.title = on ? 'Saved' : 'Save';
+          card.setAttribute('data-tags', tags(card).filter(function (t) { return t !== 'saved'; }).concat(on ? 'saved' : []).join(' '));
+          var n = cards.filter(function (c) { return tags(c.el).indexOf('saved') !== -1; }).length;
+          $('span', keptTab).textContent = n; keptTab.hidden = !n;
+          if (role === 'saved') pick(n ? 'saved' : 'all');
+        }).catch(function () {}).then(function () { b.disabled = false; });
       });
     });
+    draw();
   }
 
   // ══ Hovercard ════════════════════════════════════════════════════════════
