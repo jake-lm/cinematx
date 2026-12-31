@@ -97,6 +97,10 @@ if ($posterless) {
     fwrite(STDERR, date('c') . ' warm: WARNING — no poster for: ' . implode('; ', array_unique($posterless)) . "\n");
 }
 
+// Headlines for the front page's In the News. Its own TTL too.
+require_once $root . '/list/feeds.php';
+printf("           %-24s %d\n", 'News stories', array_sum(array_map('count', ctx_news_all())));
+
 // Posts for the front page's Instagram box. Its own TTL, so most runs skip it.
 require_once $root . '/list/ig_accounts.php';
 $gram = ig_accounts_warm(array_keys(require $root . '/v7/_accounts.php'));

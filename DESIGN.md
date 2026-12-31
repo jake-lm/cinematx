@@ -131,9 +131,13 @@ Settled across sessions. Do not relitigate without a reason.
   `/about/` leads there. It ends the page in the hero's projector light, mirrored (`.beam--end`).
 - **Submit a screening** and **Sign up** sit with the hero's other buttons. Submitting is open to
   anyone, in a popup like the map's (`v7/_submit.php`, `events/submit.php`). An admin approves each one first.
-- **Saving a screening needs no account.** A bookmark sits on every poster and row (`ctx_keep()`); saves stay in the
-  visitor's browser and are never sent to us. One showing saves at a press, several open the popup (`v7/_saved.php`)
-  to ask which. "Add to calendar" is `list/calendar.php`, which looks the showing up rather than trusting the link.
+- **One press saves a film**, no account needed (`ctx_keep()`, `v7/_saved.php`). The film, not a showing: it stays
+  as a library after its run and says "Playing again" if it returns. Only "Add to calendar" asks which showing. A
+  member's are kept with their account and seen only by them; anyone else's stay in their browser until they sign in.
+- **In the News** (`v7/_news.php`, sites listed in `list/feeds.php`): headlines that link out, Austin's beside
+  everyone else's, two at most from any one site. Never the sites' own words or pictures.
+- **The theatres' logos** (`ctx_venue_logo()`, `img/theatres/`) are on their panels, and small in the top left corner
+  of a poster. We Luv Video's flyers go without, having one already.
 - **Featured Member**, between Instagram and Resources: one member a day in a shuffled order, with their Letterboxd
   favorites and latest films. Only members who've linked Letterboxd. Never shows an email or phone.
 - Utility (sign in, join, account) lives in **chrome, never in the page**.

@@ -91,13 +91,13 @@ $pick = ctx_film_spotlight($today['raw'], $now);
 
 /**
  * A section's title, on a dark strip with a scene of its own ("Section titles"
- * in v7.scss). $kind is glow, spot, spot-left, spot-member, mix, set or flash; $link [text, href].
+ * in v7.scss). $kind is glow, spot, spot-left, spot-member, mix, set, press or flash; $link [text, href].
  */
 $reel = function ($title, $kind, $link = null) use (&$e) { ?>
-          <div class="reel reel--<?php echo str_replace(['spot-left', 'spot-member', 'set'], ['spot reel--left', 'spot reel--member', 'mix reel--set'], $kind); ?>">
+          <div class="reel reel--<?php echo str_replace(['spot-left', 'spot-member', 'set', 'press'], ['spot reel--left', 'spot reel--member', 'mix reel--set', 'mix reel--press'], $kind); ?>">
             <?php if ($kind === 'glow'): ?>
             <span class="reel__light" aria-hidden="true"></span><canvas class="reel__dust" data-dust aria-hidden="true"></canvas>
-            <?php elseif ($kind === 'mix' || $kind === 'set'): ?>
+            <?php elseif (in_array($kind, ['mix', 'set', 'press'], true)): ?>
             <span class="reel__mix" aria-hidden="true"><i></i></span><canvas class="reel__dust" data-dust aria-hidden="true"></canvas>
             <?php elseif ($kind === 'flash'): ?>
             <span class="reel__flash" aria-hidden="true"></span><span class="reel__flash reel__flash--b" aria-hidden="true"></span>
@@ -472,6 +472,8 @@ require __DIR__ . '/_chrome.php';
         <?php endif; ?>
 
       </div>
+
+      <?php require __DIR__ . '/_news.php'; ?>
 
       <?php if ($theatres): ?>
       <?php /* ── COMMUNITY: the theatres — words and photos live in v7/_theatres.php ─── */ ?>
