@@ -256,12 +256,22 @@ require __DIR__ . '/_chrome.php';
                 $ahead = array_values(array_filter($pick['showings'], fn($s) => $s['t'] > $now)); ?>
           <?php if ($done): ?><p class="spot__done"><?php echo $e($done); ?></p><?php endif; ?>
           <article class="spot">
+            <?php $times = $ahead ?: $pick['showings']; $show = count($times) > 3 ? 2 : 3;   // the time first, and biggest ?>
+            <div class="spot__when<?php echo $done ? ' spot__when--past' : ''; ?>">
+              <p class="spot__day">Tonight</p>
+              <ul class="spot__times<?php echo count($times) > 1 ? ' spot__times--many' : ''; ?>">
+                <?php foreach (array_slice($times, 0, $show) as $s): $where = $s['venue'] ?? $pick['venue']; $room = $s['loc'] ?? ''; ?>
+                <li><time datetime="<?php echo date('c', $s['t']); ?>"><?php echo str_replace(':00', '', date('g:i', $s['t'])); ?><small><?php echo date('a', $s['t']); ?></small></time>
+                  <span><?php echo $e(count($times) === 1 ? implode(', ', array_filter([$where, $room])) : ($room ?: ctx_venue_short($where))); ?></span></li>
+                <?php endforeach; ?>
+                <?php if (count($times) > $show): ?><li class="spot__rest">and <?php echo count($times) - $show; ?> more</li><?php endif; ?>
+              </ul>
+            </div>
             <div class="spot__top">
               <a class="spot__poster" href="<?php echo $e($pick['url'] ?: '/list'); ?>" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
                 <img src="<?php echo $e(str_replace('/t/p/w300/', '/t/p/w500/', $pick['poster'])); ?>" alt="" />
                 <?php echo ctx_shot_logo($pick, false, array_filter(array_column($pick['showings'], 'venue'))); ?></a>
               <div>
-                <p class="spot__when<?php echo $done ? ' spot__when--past' : ''; ?>">Tonight, <?php echo $e(ctx_showing_line($ahead ?: $pick['showings'])); ?></p>
                 <h3 class="spot__name<?php echo mb_strlen($pick['display_title']) > 18 ? ' spot__name--long' : ''; ?>"><?php echo $e($pick['display_title']); ?></h3>
                 <p class="spot__deck"><?php echo $e(implode(', ', array_filter([$pick['director'], $pick['year'], $pick['mpa'] ? 'rated ' . $pick['mpa'] : null]))); ?></p>
                 <?php echo ctx_scores($pick); ?>
