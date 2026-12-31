@@ -158,7 +158,6 @@ require dirname(__DIR__) . '/v7/_chrome.php';
 
       <div class="listing__head">
         <div class="listing__title">
-          <span class="card__n">01</span>
           <h1 class="listing__h">The List</h1>
           <?php // The scope word is driven by the Week/Today/Tomorrow control,
                 // not baked in — it used to keep saying the week's span while

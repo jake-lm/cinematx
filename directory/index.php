@@ -59,7 +59,6 @@ require dirname(__DIR__) . '/v7/_chrome.php';
 
       <div class="listing__head">
         <div class="listing__title">
-          <span class="card__n">05</span>
           <h1 class="listing__h">The Directory</h1>
           <span class="listing__sub"><span id="dir-count"><?php echo count($members); ?></span> members</span>
         </div>

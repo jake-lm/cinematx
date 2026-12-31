@@ -576,15 +576,6 @@ button, input, select, textarea {
   flex-wrap: wrap;
 }
 
-.card__n {
-  font-family: var(--f-ui);
-  font-size: var(--t-3xs);
-  font-weight: 600;
-  letter-spacing: var(--track);
-  text-transform: uppercase;
-  color: var(--red-hi);
-}
-
 .card__title {
   font-family: var(--f-ui);
   font-size: var(--t-2xs);

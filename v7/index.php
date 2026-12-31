@@ -90,9 +90,6 @@ foreach (require __DIR__ . '/_theatres.php' as $name => $t) {
     if ($next = ctx_theatre_next($name, $today['raw'], $upcoming, $now)) $theatres[$name] = $t + ['next' => $next];
 }
 
-// Cards number themselves in page order, so one that isn't showing leaves no gap.
-$card_n = 0;
-$no     = function () use (&$card_n) { return sprintf('%02d', ++$card_n); };
 
 // The Directory card is parked below (search "04 · The Directory") — no
 // point paying for this query while nothing renders it.
@@ -163,7 +160,6 @@ require __DIR__ . '/_chrome.php';
       <section class="card">
         <header class="lister">
           <div class="lister__top">
-            <span class="card__n"><?php echo $no(); ?></span>
             <h2 class="lister__title">Tonight in Austin</h2>
             <a class="card__more" href="/list">The full list &rarr;</a>
           </div>
@@ -208,7 +204,6 @@ require __DIR__ . '/_chrome.php';
       <section class="card" id="theatres">
         <header class="lister lister--plain">
           <div class="lister__top">
-            <span class="card__n"><?php echo $no(); ?></span>
             <h2 class="lister__title">The theatres</h2>
           </div>
           <p class="lister__say">Who we follow, and what each one has coming up next.</p>
@@ -252,7 +247,7 @@ require __DIR__ . '/_chrome.php';
           <div class="forecast-card__in">
             <div class="forecast-card__art" style="background-image:url('<?php echo $e($forecast_art_url); ?>')"></div>
             <div class="forecast-card__meta">
-              <span class="forecast-card__kicker"><?php echo $no(); ?> &mdash; Film Forecast</span>
+              <span class="forecast-card__kicker">Film Forecast</span>
               <h2 class="forecast-card__title"><?php echo $e($forecast_title); ?></h2>
               <?php if ($forecast_duration): ?>
               <div class="forecast-card__sub">
@@ -272,7 +267,6 @@ require __DIR__ . '/_chrome.php';
         <!-- Film Spotlight — chosen by ctx_film_spotlight() -->
         <section class="card">
           <div class="card__head">
-            <span class="card__n"><?php echo $no(); ?></span>
             <span class="card__title">Film Spotlight</span>
             <a class="card__more" href="<?php echo $e($pick['url'] ?: '/list'); ?>" target="_blank" rel="noopener"><?php echo $e($pick['venue']); ?> &rarr;</a>
           </div>
@@ -295,7 +289,6 @@ require __DIR__ . '/_chrome.php';
         <!-- Director Spotlight — the words live in v7/_spotlight.php -->
         <section class="card">
           <div class="card__head">
-            <span class="card__n"><?php echo $no(); ?></span>
             <span class="card__title">Director Spotlight</span>
             <a class="card__more" href="<?php echo $e($spot['link'][1]); ?>" target="_blank" rel="noopener"><?php echo $e($spot['link'][0]); ?> &rarr;</a>
           </div>
@@ -332,7 +325,6 @@ require __DIR__ . '/_chrome.php';
         <!-- 03 · The Journal -->
         <section class="card">
           <div class="card__head">
-            <span class="card__n">03</span>
             <span class="card__title">The Journal</span>
             <a class="card__more" href="/journal">Archive &rarr;</a>
           </div>
@@ -412,9 +404,9 @@ require __DIR__ . '/_chrome.php';
             </div>
             <div class="theatre-card__meta">
               <?php if ($is_live): ?>
-                <span class="theatre-card__kicker"><span class="dot"></span> 03 &mdash; On screen now</span>
+                <span class="theatre-card__kicker"><span class="dot"></span> On screen now</span>
               <?php else: ?>
-                <span class="theatre-card__kicker">03 &mdash; The Theatre<?php echo $show_ts ? ' · ' . date('D g:ia', $show_ts) : ''; ?></span>
+                <span class="theatre-card__kicker">The Theatre<?php echo $show_ts ? ' · ' . date('D g:ia', $show_ts) : ''; ?></span>
               <?php endif; ?>
               <h2 class="theatre-card__title"><?php echo $film ? $e($film['title']) : 'Dark tonight'; ?></h2>
               <?php if ($film): ?>
@@ -440,7 +432,6 @@ require __DIR__ . '/_chrome.php';
         <!-- 04 · The Directory -->
         <section class="card">
           <div class="card__head">
-            <span class="card__n">04</span>
             <span class="card__title">The Directory</span>
             <?php // /directory redirects guests to the front page, so it is a
                   // dead end for them — show the count without the link. ?>

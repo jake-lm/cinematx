@@ -486,7 +486,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
   flex-wrap: wrap;
 }
 
-.card__n     { @include label(var(--t-3xs), var(--red-hi)); }
 .card__title { @include label(var(--t-2xs), var(--text-2)); }
 .card__more  {
   margin-left: auto;
