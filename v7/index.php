@@ -266,13 +266,16 @@ require __DIR__ . '/_chrome.php';
         <?php if ($pick): ?>
         <!-- Film Spotlight — chosen by ctx_film_spotlight() -->
         <section class="card">
-          <?php $reel('Film Spotlight', 'spot'); ?>
+          <?php $reel('Film Spotlight', 'spot');
+                $done  = ctx_spot_status($pick, $now);
+                $ahead = array_values(array_filter($pick['showings'], fn($s) => $s['t'] > $now)); ?>
+          <?php if ($done): ?><p class="spot__done"><?php echo $e($done); ?></p><?php endif; ?>
           <article class="spot">
             <div class="spot__top">
               <a class="spot__poster" href="<?php echo $e($pick['url'] ?: '/list'); ?>" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
                 <img src="<?php echo $e(str_replace('/t/p/w300/', '/t/p/w500/', $pick['poster'])); ?>" alt="" /></a>
               <div>
-                <p class="spot__when">Tonight, <?php echo $e(ctx_showing_line($pick['showings'])); ?></p>
+                <p class="spot__when<?php echo $done ? ' spot__when--past' : ''; ?>">Tonight, <?php echo $e(ctx_showing_line($ahead ?: $pick['showings'])); ?></p>
                 <h3 class="spot__name<?php echo mb_strlen($pick['display_title']) > 18 ? ' spot__name--long' : ''; ?>"><?php echo $e($pick['display_title']); ?></h3>
                 <p class="spot__deck"><?php echo $e(implode(', ', array_filter([$pick['director'], $pick['year'], $pick['mpa'] ? 'rated ' . $pick['mpa'] : null]))); ?></p>
                 <?php echo ctx_scores($pick); ?>

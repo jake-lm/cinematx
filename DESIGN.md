@@ -151,7 +151,8 @@ Settled across sessions. Do not relitigate without a reason.
   the right to publish shows on localhost only). **Film
   Spotlight** is the best-liked film showing at 5pm or later: IMDb and Rotten Tomatoes
   counting equally, each trusted more the more people voted (`ctx_acclaim()`). One film holds it all day, played or
-  not, then can't come back for a week (`data/spotlight.json` remembers).
+  not, then can't come back for a week (`data/spotlight.json` remembers). A red banner
+  says when its last showing has started, then when it's over.
 - **Each section title has a scene of its own** (2026-12-30), on a strip that's
   dark in both themes (`.reel` in `v7.scss`): Screenings is dust floating in a
   warm glow, the two Spotlights are cut-out letters with a lamp passing behind them, Community is light

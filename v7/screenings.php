@@ -1289,7 +1289,7 @@ function ctx_spot_choose(array $today_raw, $now, array $resting = []) {
     if (!$best) return null;
     $print = preg_match('/\b(16|35|70)\s?mm\b/i', (string)($best['format'] ?? ''), $m) ? "showing on $m[1]mm" : null;
     $best['why'] = $best['rank'] === null ? ($print ? ucfirst($print) . '.' : null)
-                 : ($rested > $top ? 'One of the highest rated films' : 'The highest rated film') . ' playing tonight' . ($print ? ", $print" : '') . '.';
+                 : ($rested > $top ? 'One of the highest rated films' : 'The highest rated film') . ' tonight' . ($print ? ", $print" : '') . '.';
     return $best;
 }
 
@@ -1298,6 +1298,20 @@ function ctx_spot_key(array $f) {
     $t = mb_strtolower($f['display_title']);
     $t = trim(preg_replace('/\s*[(\[][^)\]]*[)\]]/u', '', $t)) ?: $t;
     return trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', $t));
+}
+
+/**
+ * What the Film Spotlight's banner says once there's nothing left to catch:
+ * every showing started, then every showing over (its runtime, and a quarter
+ * of an hour for the trailers). Null while one is still ahead.
+ */
+function ctx_spot_status(array $pick, $now) {
+    $starts = array_column($pick['showings'], 't');
+    if (!$starts || max($starts) > $now) return null;
+    $n    = count($starts);
+    $over = max($starts) + ((int)$pick['runtime'] + 15) * 60 <= $now;
+    if ($n === 1) return "Tonight\u{2019}s screening " . ($over ? 'is over' : 'has started');
+    return ($n === 2 ? 'Both' : 'All') . " of tonight\u{2019}s screenings " . ($over ? 'are over' : 'have started');
 }
 
 /**

@@ -2188,6 +2188,20 @@ button, input, select, textarea {
   color: var(--red-hi);
 }
 
+.spot__when--past {
+  color: var(--text-3);
+}
+
+.spot__done {
+  margin: 0;
+  padding: var(--s-3) var(--s-5);
+  background: var(--red);
+  color: #fff;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
 .spot__name--long {
   font-size: clamp(21px, 1.7vw, 28px);
   line-height: 1.08;
