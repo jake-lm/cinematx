@@ -319,8 +319,9 @@ function ctx_enrich(array $films) {
     // first, and the loop's early `continue`s would skip a score attached
     // inside it. See list/rt.php — null for most indie screenings, by design.
     foreach ($films as &$f) {
-        $f['rt']         = !empty($f['wikidata']) ? fetch_rt($f['wikidata']) : null;
+        [$f['rt'], $f['rt_votes']] = fetch_rt($f['wikidata'] ?? null);
         $f['imdb_score'] = !empty($f['imdb'])     ? fetch_imdb($f['imdb'])   : null;
+        $f['imdb_votes'] = !empty($f['imdb'])     ? fetch_imdb_votes($f['imdb']) : 0;
     }
     unset($f);
     return $films;
@@ -961,7 +962,7 @@ function ctx_by_film(array $films, $now) {
         $out[$k]['lines'][$line]['times'][$f['timestamp']] = $f['url'] ?? null;
     }
     foreach ($out as &$f) {
-        foreach (['venue', 'format'] as $k) {
+        foreach (['venue', 'format', 'loc'] as $k) {
             $all = array_unique(array_column($f['lines'], $k));
             $f["only_$k"] = count($all) === 1 ? reset($all) : null;
         }
@@ -970,12 +971,22 @@ function ctx_by_film(array $films, $now) {
     return array_values($out);
 }
 
+/** A film's audience scores in a line, or nothing. The popcorn is POPCORN_SVG in v7.js. */
+function ctx_scores(array $f) {
+    $out = '';
+    if (isset($f['rt']) && $f['rt'] >= 0 && $f['rt'] <= 100) $out .= '<span title="Rotten Tomatoes audience score"><svg viewBox="0 0 16 16" aria-hidden="true"><g fill="#FBE29A"><circle cx="4.6" cy="4.8" r="2.3"/><circle cx="8" cy="3.5" r="2.7"/><circle cx="11.4" cy="4.8" r="2.3"/></g><path fill="#E5412E" d="M3 6.5h10l-1.3 8.5H4.3z"/><path fill="none" stroke="#fff" stroke-width="1.2" d="M6.33 6.7 6.77 14.8M9.67 6.7 9.23 14.8"/></svg>' . (int)$f['rt'] . '%</span>';
+    if (!empty($f['imdb_score'])) $out .= '<span title="IMDb rating"><b class="hovercard__mark">IMDb</b>' . number_format((float)$f['imdb_score'], 1) . '</span>';
+    return $out === '' ? '' : '<p class="scores">' . $out . '</p>';
+}
+
 /**
- * One film's box in the by-film view: everything the hover card says, then its
- * showtimes, one row per day and place. Used by /list/ and list/films.php, so
- * the two pages can't drift. initList() folds the rows past the fourth, and
- * says a day's name once however many places it plays that day. $h is the
- * title's heading level, to suit the page.
+ * One film's box in the by-film view: its poster, run to the box's edges and
+ * lit from behind by its own colours, everything the hover card says, then a
+ * strip of the dates it plays. Only the chosen date's times show (initList()),
+ * so a week of showings takes no more room than one. A place is said once, by
+ * the theatre's name, unless the film moves around. Used by /list/ and
+ * list/films.php, so the two pages can't drift. $h is the title's heading
+ * level, to suit the page.
  */
 function ctx_film_box(array $f, $h = 'h3') {
     $e    = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
@@ -983,59 +994,62 @@ function ctx_film_box(array $f, $h = 'h3') {
         ? ' href="' . $e($u) . '"' . ($u[0] === '/' ? '' : ' target="_blank" rel="noopener"') : '';
     $bits = ctx_bits($f, false);
     if ($f['only_format']) $bits[] = $f['only_format'];
-    $rt   = isset($f['rt']) && $f['rt'] >= 0 && $f['rt'] <= 100 ? (int)$f['rt'] : null;
-    $imdb = !empty($f['imdb_score']) ? number_format((float)$f['imdb_score'], 1) : null;
+    if (!empty($f['genres'])) $bits[] = $f['genres'];
+    $poster = $f['poster'] ?? '';
+    $size   = fn($w) => preg_replace('#/t/p/w\d+/#', "/t/p/$w/", $poster);   // TMDB's; others come one size
+    $logo   = in_array($poster, [HYPERREAL_LOGO, WELUVVIDEO_LOGO], true);
+    $days   = [];
+    foreach ($f['lines'] as $l) $days[$l['day']][] = $l;
+    $venues = array_unique(array_column($f['lines'], 'venue'));
+    $where  = $f['only_venue'] ? implode(', ', array_filter([$f['only_venue'], $f['only_loc']])) : count($venues) . ' theatres';
     ob_start(); ?>
-<article class="film">
-  <div class="film__top">
-    <a class="film__art"<?php echo $link($f['url'] ?? ''); ?> tabindex="-1" aria-hidden="true">
-      <?php if (!empty($f['poster'])): ?><img src="<?php echo $e($f['poster']); ?>" alt="" loading="lazy" />
-      <?php else: ?><span class="film__blank"><?php echo $e($f['display_title']); ?></span><?php endif; ?>
-    </a>
+<article class="film<?php echo $logo ? ' film--logo' : '', mb_strlen($f['display_title']) > 26 ? ' film--long' : ''; ?>">
+  <?php if ($poster): ?><img class="film__glow" src="<?php echo $e($size('w92')); ?>" alt="" loading="lazy" /><?php endif; ?>
+  <a class="film__art"<?php echo $link($f['url'] ?? ''); ?> tabindex="-1" aria-hidden="true">
+    <?php if ($poster): ?><img src="<?php echo $e($size('w500')); ?>" alt="" loading="lazy" /><?php endif; ?>
+  </a>
+
+  <div class="film__body">
     <div class="film__head">
       <<?php echo $h; ?> class="film__title"><a<?php echo $link($f['url'] ?? ''); ?>><?php echo $e($f['display_title']); ?></a><?php if (!empty($f['series'])): ?><span class="shot__series"><?php echo $e($f['series']); ?></span><?php endif; ?></<?php echo $h; ?>>
       <?php if (!empty($f['director'])): ?><p class="film__by"><?php echo $e($f['director']); ?></p><?php endif; ?>
       <?php if ($bits): ?><p class="film__bits"><?php echo $e(implode(' · ', $bits)); ?></p><?php endif; ?>
-      <?php if (!empty($f['genres'])): ?><p class="film__bits"><?php echo $e($f['genres']); ?></p><?php endif; ?>
-      <?php if ($rt !== null || $imdb): ?>
-      <p class="film__scores">
-        <?php if ($rt !== null): // the hover card's popcorn, POPCORN_SVG in v7.js ?>
-        <span title="Rotten Tomatoes audience score"><svg viewBox="0 0 16 16" aria-hidden="true"><g fill="#FBE29A"><circle cx="4.6" cy="4.8" r="2.3"/><circle cx="8" cy="3.5" r="2.7"/><circle cx="11.4" cy="4.8" r="2.3"/></g><path fill="#E5412E" d="M3 6.5h10l-1.3 8.5H4.3z"/><path fill="none" stroke="#fff" stroke-width="1.2" d="M6.33 6.7 6.77 14.8M9.67 6.7 9.23 14.8"/></svg><?php echo $rt; ?>%</span>
-        <?php endif; if ($imdb): ?><span title="IMDb rating"><b class="hovercard__mark">IMDb</b><?php echo $imdb; ?></span><?php endif; ?>
-      </p>
-      <?php endif; ?>
+      <?php echo ctx_scores($f); ?>
     </div>
+
     <?php if (!empty($f['overview']) || !empty($f['cast'])): ?>
     <div class="film__about">
-      <?php if (!empty($f['overview'])): ?>
-      <div class="film__plot"><p><?php echo $e($f['overview']); ?></p><button class="film__read" type="button" aria-expanded="false" hidden>more</button></div>
-      <?php endif; if (!empty($f['cast'])): ?><p class="film__cast">With <?php echo $e($f['cast']); ?></p><?php endif; ?>
+      <div class="film__text">
+        <?php if (!empty($f['overview'])): ?><p><?php echo $e($f['overview']); ?></p><?php endif; ?>
+        <?php if (!empty($f['cast'])): ?><p class="film__cast">With <?php echo $e($f['cast']); ?></p><?php endif; ?>
+      </div>
+      <button class="film__read" type="button" aria-expanded="false" hidden>more</button>
     </div>
     <?php endif; ?>
-  </div>
 
-  <div class="film__when">
-    <?php $venues = array_unique(array_column($f['lines'], 'venue')); ?>
-    <p class="film__at"><?php echo $e($f['only_venue'] ?: count($venues) . ' theatres'); ?></p>
-    <ul class="film__days">
-      <?php foreach ($f['lines'] as $l):
-        $place = implode(' · ', array_filter([
-            $f['only_format'] ? null : $l['format'],
-            $f['only_venue'] ? $l['loc'] : trim(ctx_venue_short($l['venue']) . ' ' . $l['loc']),
-            $l['member'] ? 'By a member' : null,
-        ])); ?>
-      <li class="film__day" data-day="<?php echo $l['day']; ?>" data-t="<?php echo $l['t']; ?>" data-venue="<?php echo $e(ctx_slug($l['venue'])); ?>" data-source="<?php echo $l['member'] ? 'user' : 'venue'; ?>" data-count="<?php echo count($l['times']); ?>">
-        <span class="film__date"><?php echo $e($l['label']); ?></span>
-        <span class="film__times"><?php foreach ($l['times'] as $t => $u): ?><a class="film__time"<?php echo $link($u); ?>><?php echo str_replace(':00', '', date('g:ia', $t)); ?></a><?php endforeach; ?></span>
-        <?php if ($place !== ''): ?><span class="film__place"><?php echo $e($place); ?></span><?php endif; ?>
-      </li>
-      <?php endforeach; ?>
-    </ul>
-  </div>
-
-  <div class="film__foot">
-    <button class="film__more" type="button" aria-expanded="false" hidden></button>
-    <?php if (!empty($f['wiki'])): ?><a class="film__wiki"<?php echo $link($f['wiki']); ?>>Wikipedia <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><?php endif; ?>
+    <div class="film__when">
+      <p class="film__at"><span><?php echo $e($where); ?></span><?php if (!empty($f['wiki'])): ?><a class="film__wiki"<?php echo $link($f['wiki']); ?>>Wikipedia</a><?php endif; ?></p>
+      <div class="film__dates">
+        <?php foreach ($days as $key => $lines): $t = $lines[0]['t'];
+          $near = in_array($lines[0]['label'], ['Today', 'Tomorrow'], true); ?>
+        <button class="film__date<?php echo $lines[0]['label'] === 'Today' ? ' is-today' : ''; ?>" type="button" data-day="<?php echo $key; ?>" aria-label="<?php echo ($near ? $lines[0]['label'] . ', ' : '') . date('l j F', $t); ?>"><small><?php echo $lines[0]['label'] === 'Today' ? 'Today' : date('D', $t); ?></small><?php echo date('j', $t); ?></button>
+        <?php endforeach; ?>
+      </div>
+      <div class="film__shows">
+        <?php foreach ($days as $key => $lines): ?>
+        <div class="film__day" data-day="<?php echo $key; ?>">
+          <?php foreach ($lines as $l):
+            $place = implode(' · ', array_filter([
+                $f['only_format'] ? null : $l['format'],
+                $f['only_venue'] ? ($f['only_loc'] === null ? $l['loc'] : null) : trim(ctx_venue_short($l['venue']) . ' ' . $l['loc']),
+                $l['member'] ? 'By a member' : null,
+            ])); ?>
+          <span class="film__line" data-t="<?php echo $l['t']; ?>" data-venue="<?php echo $e(ctx_slug($l['venue'])); ?>" data-source="<?php echo $l['member'] ? 'user' : 'venue'; ?>"><?php foreach ($l['times'] as $t => $u): ?><a class="film__time"<?php echo $link($u); ?>><?php echo str_replace(':00', '', date('g:ia', $t)); if ($place !== ''): ?> <small><?php echo $e($place); ?></small><?php endif; ?></a><?php endforeach; ?></span>
+          <?php endforeach; ?>
+        </div>
+        <?php endforeach; ?>
+      </div>
+    </div>
   </div>
 </article>
 <?php return ob_get_clean();
@@ -1225,18 +1239,34 @@ function ctx_theatre_next($venue, array $today_raw, array $upcoming, $now, $n = 
 }
 
 /**
- * The front page's Film Spotlight: one film still to play today, chosen by what
- * makes it worth going out for — a real print, a single showing, some age — and
- * `why` says so in words. The same listings always give the same answer, so it
- * holds still through the day until that film has started. Null if nothing fits.
+ * How well a film is liked, for ranking: its IMDb rating and Rotten Tomatoes
+ * audience score, counting equally. Two corrections first.
  *
- * $skip is the film already leading the landing; it only wins if it's alone.
+ * Each is pulled toward an ordinary film's score (6.8, 68%) as if that many
+ * people more had voted ordinary: 3,000 on IMDb, 500 on RT. So a 9.0 from two
+ * hundred friends of the director doesn't beat an 8.4 from a million, and a
+ * missing score counts as ordinary, neither prize nor penalty.
+ *
+ * Then each is measured in how far scores usually spread (0.95 points, 17
+ * points), because an 8.4 on IMDb is rarer than an 84% on RT.
+ *
+ * 0 is ordinary, 1.5 is a classic. Null with no score at all.
  */
-function ctx_film_spotlight(array $today_raw, array $upcoming, $now, $skip = null) {
-    $key  = fn($f) => mb_strtolower(ctx_clean_title($f['title']));
-    $runs = array_count_values(array_map($key, $upcoming));
-    $best = null; $top = -INF;
+function ctx_acclaim(array $f) {
+    if (!isset($f['rt']) && empty($f['imdb_score'])) return null;
+    $lean = fn($score, $votes, $usual, $weight) => ($score * $votes + $usual * $weight) / ($votes + $weight);
+    $imdb = empty($f['imdb_score']) ? 6.8 : $lean($f['imdb_score'], $f['imdb_votes'] ?? 0, 6.8, 3000);
+    $rt   = !isset($f['rt'])        ? 68  : $lean($f['rt'], $f['rt_votes'] ?: 50, 68, 500);      // no band given: under 50, or not read yet
+    return (($imdb - 6.8) / 0.95 + ($rt - 68) / 17) / 2;
+}
 
+/**
+ * The front page's Film Spotlight: the best-liked film still to play today, by
+ * ctx_acclaim(). It holds still through the day until that film has started,
+ * then passes to the next. Null if nothing fits.
+ */
+function ctx_film_spotlight(array $today_raw, $now) {
+    $best = null; $top = -INF;
     foreach (ctx_still_to_come($today_raw, $now) as $f) {
         if (($f['source'] ?? '') === 'user' || empty($f['poster']) || empty($f['director'])) continue;
         if (in_array($f['poster'], [HYPERREAL_LOGO, WELUVVIDEO_LOGO], true)) continue;
@@ -1244,22 +1274,14 @@ function ctx_film_spotlight(array $today_raw, array $upcoming, $now, $skip = nul
         if (stripos((string)($f['url'] ?? ''), 'master-pancake') !== false) continue;
         if (mb_strlen((string)$f['overview']) < 60 || (int)$f['runtime'] < 40) continue;
 
-        $print = preg_match('/\b(16|35|70)\s?mm\b/i', (string)($f['format'] ?? ''), $m) ? $m[1] . 'mm' : null;
-        $once  = ($runs[$key($f)] ?? 0) === 1;
-        $age   = $f['year'] ? (int)date('Y', $now) - (int)$f['year'] : 0;
-
-        $score = ($print ? 3 : 0) + ($once ? 2 : 0) + ($age >= 20 ? 2 : 0)
-               - (!empty($f['first_run']) ? 3 : 0)
-               - (($runs[$key($f)] ?? 0) > 4 ? 3 : 0)        // a long run would win every day it's on
-               - ($skip !== null && $f['display_title'] === $skip ? 4 : 0)
-               + hexdec(substr(md5(date('Ymd', $now) . $f['display_title']), 0, 4)) / 65536;   // settles ties, differently each day
+        $rank  = ctx_acclaim($f);
+        $score = $rank ?? -99;                              // unrated only wins if nothing is rated
         if ($score <= $top) continue;
-
-        $top = $score;
-        $f['why'] = $print && $once ? "On $print, and it’s the last showing on the calendar."
-                  : ($print ? "Showing on $print."
-                  : ($once  ? 'The last showing on the calendar.' : null));
+        $top  = $score;
         $best = $f;
+        $print = preg_match('/\b(16|35|70)\s?mm\b/i', (string)($f['format'] ?? ''), $m) ? "showing on $m[1]mm" : null;
+        $best['why'] = $rank === null ? ($print ? ucfirst($print) . '.' : null)
+                     : 'The highest rated film still to play today' . ($print ? ", $print" : '') . '.';
     }
     return $best;
 }

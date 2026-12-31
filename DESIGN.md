@@ -141,8 +141,8 @@ Settled across sessions. Do not relitigate without a reason.
   **one full-width panel per theatre**: its photo, a line or two about it, and its
   next five films (words and photos in `v7/_theatres.php`; a photo we don't yet have
   the right to publish shows on localhost only). **Film
-  Spotlight** chooses itself from today's listings; `ctx_film_spotlight()` holds
-  the rules, and the reason it gives has to be true of that film.
+  Spotlight** is the best-liked film still to play today: IMDb and Rotten Tomatoes
+  counting equally, each trusted more the more people voted (`ctx_acclaim()`).
 - **Each section title has a scene of its own** (2026-12-30), on a strip that's
   dark in both themes (`.reel` in `v7.scss`): Screenings is dust floating in a
   warm glow, the two Spotlights are cut-out letters with a lamp passing behind them, Community is light
@@ -151,12 +151,13 @@ Settled across sessions. Do not relitigate without a reason.
   heaviest, cut with a halftone dot mesh (`halftone()`), all slow. A script face and a 3-2-1
   countdown were tried the same day and dropped: too much.
 - **The List reads two ways** (2026-12-30), on its own page and the front page: **by time**, a day at a time, or
-  **by film**, two boxes to a row with a film in each (`ctx_by_film()`, `ctx_film_box()`). A box says all the hover
-  card does, then its showtimes, a row per day and place, times linked to tickets. Boxes in a row share their lines,
-  so four lines of description and four rows of times show and a click opens the rest. Films follow their next
-  showing; counts are films, not screenings. It replaced the front page's In depth view, which said the same a day
-  at a time. The front page fetches it when asked (`list/films.php`) and shows six at first. The choice is
-  remembered, and `?by=film` links to it.
+  **by film**, two boxes to a row with a film in each (`ctx_by_film()`, `ctx_film_box()`). The poster is the loud
+  element: it runs to the box's edges and fades into a glow made from its own colours, on top in a narrow box and
+  down the left in a wide one. Everything else is compact. Showtimes are a strip of dates with only the chosen
+  date's times under it, because most films play once and a full timetable was mostly empty space; a place is said
+  once unless the film moves around. Films follow their next showing; counts are films, not screenings. It replaced
+  the front page's In depth view. The front page fetches it when asked (`list/films.php`) and shows six at first.
+  The choice is remembered, and `?by=film` links to it.
 - **A theatre's photo is a banner behind its name**, 210px (190 on phones), not a picture above it: the big
   photos pushed the films out of sight. It sits right and fades under the words so the sign stays visible.
 - **On Instagram** stays in view beside the theatres, which keep to the left column (`v7/_gram.php`,

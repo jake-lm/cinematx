@@ -88,6 +88,11 @@ function fetch_imdb($tt) {
     return (float)$row[0];
 }
 
+/** How many people that rating is from. */
+function fetch_imdb_votes($tt) {
+    return $tt ? (int)(imdb_cache()[$tt][1] ?? 0) : 0;
+}
+
 /**
  * Warmer step: pulls the given ids out of the downloaded file into the
  * small cache. Only scans when it has to — a new id it hasn't seen, or a

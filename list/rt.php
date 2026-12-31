@@ -32,9 +32,9 @@ const RT_TTL = 7 * 86400;
 // rather than sending a couple of hundred requests to RT in one burst.
 const RT_MAX_PER_RUN = 40;
 
-// Bump when the way a page or its address is read changes. Blanks saved by an
-// older reader are then looked up again at once, not after RT_TTL.
-const RT_READER = 2;
+// Bump when the way a page or its address is read changes. What an older reader
+// saved is then looked up again at once, not after RT_TTL.
+const RT_READER = 3;
 
 function rt_http($url) {
     $ch = curl_init($url);
@@ -73,7 +73,9 @@ function rt_slug_from_wikidata($qid) {
 }
 
 /**
- * Both scores on an RT page, each null when the page has none yet.
+ * Both scores on an RT page, each null when the page has none yet, and how many
+ * people the audience score speaks for. RT only gives that in bands ("50,000+
+ * Ratings"), so it's the least it could be.
  * The audience score is the Popcornmeter the page leads with: verified ticket
  * buyers for newer films, everyone for older ones.
  */
@@ -86,6 +88,7 @@ function rt_parse_scores($html) {
     return [
         'critics'  => $pick('/"criticsScore":\{[^}]*?"scorePercent":"(\d{1,3})%"/'),
         'audience' => $pick('/"audienceScore":\{[^}]*?"scorePercent":"(\d{1,3})%"/'),
+        'votes'    => preg_match('/"audienceScore":\{[^}]*?"bandedRatingCount":"([\d,]+)\+/', $html, $m) ? (int)str_replace(',', '', $m[1]) : null,
     ];
 }
 
@@ -101,13 +104,15 @@ function rt_tally($scored = null) {
 }
 
 /**
- * The audience score (0–100) for a Wikidata film id, or null.
+ * [audience score 0–100, how many ratings it's from] for a Wikidata film id,
+ * each null when there isn't one.
  * Serves the cache, stale or not, unless the warmer has switched live
  * fetching on.
  */
 function fetch_rt($qid) {
     static $cache = null, $fetched = 0, $blocked = false;
-    if (!$qid) return null;
+    $answer = fn($e) => [$e['audience'] ?? null, $e['votes'] ?? null];
+    if (!$qid) return $answer(null);
 
     $file = __DIR__ . '/cache_rt.json';
     if ($cache === null) {
@@ -116,18 +121,18 @@ function fetch_rt($qid) {
 
     $have  = $cache[$qid] ?? null;
     $fresh = $have && (time() - (int)($have['at'] ?? 0)) < RT_TTL
-          && (isset($have['audience']) || ($have['v'] ?? 1) === RT_READER);
+          && ($have['v'] ?? 1) === RT_READER;
     $live  = defined('CTX_RT_LIVE') && CTX_RT_LIVE;
-    if ($fresh || !$live || $blocked || $fetched >= RT_MAX_PER_RUN) return $have['audience'] ?? null;
+    if ($fresh || !$live || $blocked || $fetched >= RT_MAX_PER_RUN) return $answer($have);
 
     $fetched++;
     $slug = $have['slug'] ?? null;
     if (!$slug) {
         $slug = rt_slug_from_wikidata($qid);
-        if ($slug === false) return $have['audience'] ?? null;   // transient — retry next run
+        if ($slug === false) return $answer($have);   // transient — retry next run
     }
 
-    $entry = ['slug' => $slug, 'score' => null, 'audience' => null, 'at' => time(), 'v' => RT_READER];
+    $entry = ['slug' => $slug, 'score' => null, 'audience' => null, 'votes' => null, 'at' => time(), 'v' => RT_READER];
     if ($slug) {
         usleep(300000);
         [$code, $html] = rt_http('https://www.rottentomatoes.com/' . $slug);
@@ -139,17 +144,18 @@ function fetch_rt($qid) {
             rt_tally($got['critics'] !== null || $got['audience'] !== null);
             $entry['score']    = $got['critics']  ?? ($have['score']    ?? null);
             $entry['audience'] = $got['audience'] ?? ($have['audience'] ?? null);
+            $entry['votes']    = $got['votes']    ?? ($have['votes']    ?? null);
         } elseif ($code === 404) {
             $entry['slug'] = null;   // stale id — re-resolve through Wikidata next time
         } else {
             // Blocked, rate-limited or down. Stop for this run rather than
             // keep knocking, and keep whatever score we already had.
             $blocked = true;
-            return $have['audience'] ?? null;
+            return $answer($have);
         }
     }
 
     $cache[$qid] = $entry;
     file_put_contents($file, json_encode($cache), LOCK_EX);
-    return $entry['audience'];
+    return $answer($entry);
 }

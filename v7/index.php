@@ -87,7 +87,7 @@ if ($forecast_episode) {
 
 $hero = ctx_next_up($conn, $now, $today);
 
-$pick = ctx_film_spotlight($today['raw'], $upcoming, $now, $hero['films'][0]['display_title'] ?? null);
+$pick = ctx_film_spotlight($today['raw'], $now);
 
 /**
  * A section's title, on a dark strip with a scene of its own ("Section titles"
@@ -266,6 +266,7 @@ require __DIR__ . '/_chrome.php';
                 <p class="spot__when">Today, <?php echo $e(ctx_showing_line($pick['showings'])); ?></p>
                 <h3 class="spot__name<?php echo mb_strlen($pick['display_title']) > 18 ? ' spot__name--long' : ''; ?>"><?php echo $e($pick['display_title']); ?></h3>
                 <p class="spot__deck"><?php echo $e(implode(', ', array_filter([$pick['director'], $pick['year'], $pick['mpa'] ? 'rated ' . $pick['mpa'] : null]))); ?></p>
+                <?php echo ctx_scores($pick); ?>
                 <?php if ($pick['why']): ?><p class="spot__why"><?php echo $e($pick['why']); ?></p><?php endif; ?>
               </div>
             </div>

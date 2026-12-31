@@ -560,15 +560,14 @@
       by:     'time'
     };
 
-    // By film: a box for every film, its showtimes in rows (ctx_film_box()).
-    // Narrowing hides rows, then any film left with none, and re-sorts so the
+    // By film: a box for every film and a strip of its dates (ctx_film_box()).
+    // Narrowing hides dates, then any film left with none, and re-sorts so the
     // order still follows the next showing you can see. The front page fetches
     // the boxes when they're first wanted (data-src) and shows them data-step
     // at a time; /list/ has them all from the start.
     var films = $('#films');
     var asked = new URLSearchParams(window.location.search).get('by');
     if (films && (asked || store.get('ctx-by')) === 'film') state.by = 'film';
-    var ROWS  = 4;      // showtime rows a box shows before the rest fold away
     var step  = films ? parseInt(films.getAttribute('data-step'), 10) || Infinity : 0;
     var limit = step;
     var grid  = films && $('.films__grid', films);
@@ -592,16 +591,19 @@
     function applyFilms(inScope) {
       var out = { shown: 0, all: 0, venues: {} };
       var cards = $$('.film', grid).map(function (card) {
-        var here = {}, first = null, day = null;
-        $$('.film__day', card).forEach(function (row) {
-          var key = row.getAttribute('data-day');
-          var scoped = inScope(key), ok = scoped && matches(row);
-          if (scoped) here[row.getAttribute('data-venue')] = true;
-          row.classList.toggle('is-hidden', !ok);
-          row.classList.toggle('is-next', ok && !first);
-          row.classList.toggle('is-same', ok && key === day);
-          if (ok) { first = first || row; day = key; }
+        var here = {}, first = null, open = [];
+        $$('.film__day', card).forEach(function (day) {
+          var key = day.getAttribute('data-day'), scoped = inScope(key), any = false;
+          $$('.film__line', day).forEach(function (line) {
+            var ok = scoped && matches(line);
+            if (scoped) here[line.getAttribute('data-venue')] = true;
+            line.classList.toggle('is-hidden', !ok);
+            if (ok) { first = first || line; any = true; }
+          });
+          day.classList.toggle('is-hidden', !any);
+          if (any) open.push(key);
         });
+        showDay(card, open);
         Object.keys(here).forEach(function (v) { out.venues[v] = (out.venues[v] || 0) + 1; });
         if (Object.keys(here).length) out.all++;
         if (first) out.shown++;
@@ -616,45 +618,58 @@
       return out;
     }
 
-    // Past the fourth row, "9 more showings" opens the rest; past the fourth
-    // line of a description, "more" does. Heights are measured, all of them
+    // The date that was picked, or the first one left if it's been narrowed away.
+    function showDay(card, open) {
+      var day = card.getAttribute('data-picked');
+      if (open.indexOf(day) < 0) day = open[0];
+      card.classList.toggle('is-one', open.length === 1);
+      $$('.film__date', card).forEach(function (b) {
+        var key = b.getAttribute('data-day');
+        b.classList.toggle('is-hidden', open.indexOf(key) < 0);
+        b.classList.toggle('is-on', key === day); b.setAttribute('aria-pressed', key === day);
+      });
+      $$('.film__day', card).forEach(function (d) { d.classList.toggle('is-on', d.getAttribute('data-day') === day); });
+    }
+
+    // A description's first few lines (--lines), then "more". Heights are all measured
     // before any is set, so a hundred boxes cost one layout.
     function fold() {
       if (state.by !== 'film') return;
-      $$('.film:not(.is-hidden)', grid).map(function (card) {
-        var list = $('.film__days', card), btn = $('.film__more', card), plot = $('.film__plot p', card), read = $('.film__read', card);
-        var rows = $$('.film__day:not(.is-hidden)', list), long = rows.length > ROWS;
-        var open = long && btn.getAttribute('aria-expanded') === 'true';
-        return { list: list, btn: btn, rows: rows, long: long, open: open, plot: plot, read: read,
-                 h: !long ? '' : (open ? list.scrollHeight : rows[ROWS].offsetTop) + 'px',
-                 text: plot ? plot.scrollHeight : 0, cut: plot ? 4 * parseFloat(getComputedStyle(plot).lineHeight) : 0 };
+      $$('.film:not(.is-hidden) .film__text', grid).map(function (text) {
+        var css = getComputedStyle(text);
+        return { text: text, read: text.nextElementSibling, full: text.scrollHeight,
+                 cut: css.getPropertyValue('--lines') * parseFloat(css.lineHeight) };
       }).forEach(function (c) {
-        var rest = 0;
-        c.list.style.maxHeight = c.h;
-        c.btn.hidden = !c.long;
-        c.rows.forEach(function (row, i) {
-          row.inert = c.long && !c.open && i >= ROWS;
-          if (i >= ROWS) rest += weight(row);
-        });
-        c.btn.textContent = c.open ? 'Show fewer' : rest + (rest === 1 ? ' more showing' : ' more showings');
-        if (!c.plot) return;
-        var reading = c.read.getAttribute('aria-expanded') === 'true';
-        c.read.hidden = c.text <= c.cut + 2;
-        c.read.textContent = reading ? 'less' : 'more';
-        c.plot.style.maxHeight = reading ? c.text + 'px' : '';
+        var open = c.read.getAttribute('aria-expanded') === 'true', long = c.full > c.cut + 6;   // a few pixels over isn't a line
+        c.read.hidden = !long;
+        c.read.textContent = open ? 'less' : 'more';
+        c.text.classList.toggle('is-cut', long && !open);
+        c.text.style.maxHeight = (long && !open ? c.cut : c.full) + 'px';
       });
     }
 
     if (films) {
       films.addEventListener('click', function (e) {
-        var btn = e.target.closest('.film__more, .film__read');
+        var btn = e.target.closest('.film__read'), date = e.target.closest('.film__date');
         if (btn) {
           btn.setAttribute('aria-expanded', btn.getAttribute('aria-expanded') === 'true' ? 'false' : 'true');
           fold();
+        } else if (date) {
+          var card = date.closest('.film');
+          card.setAttribute('data-picked', date.getAttribute('data-day'));
+          showDay(card, $$('.film__date:not(.is-hidden)', card).map(function (b) { return b.getAttribute('data-day'); }));
         } else if (next && e.target.closest('.films__next')) {
           limit += step;
           apply();
         }
+      });
+      // A light on the box that follows the pointer (.film::after).
+      films.addEventListener('pointermove', function (e) {
+        var card = e.pointerType === 'mouse' && e.target.closest('.film');
+        if (!card) return;
+        var box = card.getBoundingClientRect();
+        card.style.setProperty('--x', e.clientX - box.left + 'px');
+        card.style.setProperty('--y', e.clientY - box.top + 'px');
       });
       // Watched rather than the window: opening the side menu changes it too.
       var width = 0;
