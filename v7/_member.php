@@ -14,7 +14,7 @@ $star_roles = array_column(ctx_roles_grouped(ctx_user_roles($conn, $star['id']))
 $star_site  = preg_match('#^https?://#i', (string)$star['website']) ? $star['website'] : null;
 $star_page  = $state === 'member' ? '/users/profile.php?id=' . (int)$star['id'] : null;
 ?>
-        <!-- Featured Member -->
+        <?php /* Featured Member */ ?>
         <section class="card">
           <?php $reel('Featured Member', 'spot-member'); ?>
           <div class="spot star">

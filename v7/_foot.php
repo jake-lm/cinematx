@@ -18,7 +18,7 @@ $ctx_video   = $ctx_video   ?? false;
 $ctx_overlay = $ctx_overlay ?? true;
 $signed    = ctx_me($conn) !== null;
 ?>
-</div><!-- /.app -->
+</div><?php /* /.app */ ?>
 
 <div class="scrim" id="scrim"></div>
 

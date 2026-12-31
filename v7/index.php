@@ -137,7 +137,7 @@ require __DIR__ . '/_chrome.php';
 
   <main class="canvas">
 
-    <!-- ── THE LANDING ─────────────────────────────────────────────────── -->
+    <?php /* ── THE LANDING ─────────────────────────────────────────────────── */ ?>
     <div class="landing">
     <?php // Projector light from the bottom-right corner; see initProjector(). ?>
     <div class="beam" aria-hidden="true"><div class="beam__cone"></div><div class="beam__cone beam__cone--b"></div><canvas class="beam__dust" data-dust></canvas></div>
@@ -192,7 +192,7 @@ require __DIR__ . '/_chrome.php';
 
       <div class="main-col">
 
-      <!-- ── THE LIST — rank 1 ───────────────────────────────────────── -->
+      <?php /* ── THE LIST — rank 1 ───────────────────────────────────────── */ ?>
       <section class="card">
         <?php $reel('Screenings', 'glow', ['The full list', '/list']); ?>
         <header class="lister">
@@ -238,11 +238,11 @@ require __DIR__ . '/_chrome.php';
 
       </div>
 
-      <!-- ── SIDE ────────────────────────────────────────────────────── -->
+      <?php /* ── SIDE ────────────────────────────────────────────────────── */ ?>
       <div class="side">
 
         <?php if ($forecast_episode): ?>
-        <!-- Film Forecast -->
+        <?php /* Film Forecast */ ?>
         <section class="forecast-card">
           <div class="forecast-card__in">
             <div class="forecast-card__art" style="background-image:url('<?php echo $e($forecast_art_url); ?>')"></div>
@@ -264,7 +264,7 @@ require __DIR__ . '/_chrome.php';
         <?php endif; ?>
 
         <?php if ($pick): ?>
-        <!-- Film Spotlight — chosen by ctx_film_spotlight() -->
+        <?php /* Film Spotlight — chosen by ctx_film_spotlight() */ ?>
         <section class="card">
           <?php $reel('Film Spotlight', 'spot');
                 $done  = ctx_spot_status($pick, $now);
@@ -291,7 +291,7 @@ require __DIR__ . '/_chrome.php';
         </section>
         <?php endif; ?>
 
-        <!-- Director Spotlight — the words live in v7/_spotlight.php -->
+        <?php /* Director Spotlight — the words live in v7/_spotlight.php */ ?>
         <section class="card">
           <?php $reel('Director Spotlight', 'spot-left'); ?>
           <div class="card__body">
@@ -324,7 +324,7 @@ require __DIR__ . '/_chrome.php';
               // uncomment the ctx_journal() lines above to bring it back.
               // /journal and the articles themselves are untouched. ?>
         <?php if (false): ?>
-        <!-- 03 · The Journal -->
+        <?php /* 03 · The Journal */ ?>
         <section class="card">
           <div class="card__head">
             <span class="card__title">The Journal</span>
@@ -391,7 +391,7 @@ require __DIR__ . '/_chrome.php';
               // untouched and ready; this was always the one place deciding
               // whether the card renders on the front page at all. ?>
         <?php if (false): ?>
-        <!-- 03 · The Theatre -->
+        <?php /* 03 · The Theatre */ ?>
         <section class="theatre-card<?php echo $is_live ? ' theatre-card--live' : ''; ?>" id="theatre-card">
           <div class="theatre-card__in">
             <div class="theatre-card__poster" <?php if ($film): ?>style="background-image:url('/motw/<?php echo $e($film['poster']); ?>.png')"<?php endif; ?>>
@@ -431,7 +431,7 @@ require __DIR__ . '/_chrome.php';
               // was widened to give the Journal the space this used to take,
               // and would need a third row again too. ?>
         <?php if (false): ?>
-        <!-- 04 · The Directory -->
+        <?php /* 04 · The Directory */ ?>
         <section class="card">
           <div class="card__head">
             <span class="card__title">The Directory</span>
@@ -474,7 +474,7 @@ require __DIR__ . '/_chrome.php';
       </div>
 
       <?php if ($theatres): ?>
-      <!-- ── COMMUNITY: the theatres — words and photos live in v7/_theatres.php ─── -->
+      <?php /* ── COMMUNITY: the theatres — words and photos live in v7/_theatres.php ─── */ ?>
       <section class="houses" id="community">
         <div class="houses__col">
         <header class="card">

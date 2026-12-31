@@ -46,7 +46,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
   <main class="canvas">
     <div class="listing">
 
-      <!-- ── Who ─────────────────────────────────────────────────────── -->
+      <?php /* ── Who ─────────────────────────────────────────────────────── */ ?>
       <header class="who<?php echo !empty($who['banner']) ? ' who--banner' : ''; ?>"
               <?php if (!empty($who['banner'])): ?>style="background-image:url('/uploads/banners/<?php echo $e($who['banner']); ?>')"<?php endif; ?>>
         <?php if (!empty($who['banner'])): ?><div class="who__scrim"></div><?php endif; ?>
@@ -118,7 +118,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
 
       <div class="profile">
 
-        <!-- ── Writing ───────────────────────────────────────────────── -->
+        <?php /* ── Writing ───────────────────────────────────────────────── */ ?>
         <section class="profile__main">
           <div class="day__label">
             <span class="day__name">Writing</span>
@@ -147,7 +147,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
 
         </section>
 
-        <!-- ── Letterboxd ────────────────────────────────────────────── -->
+        <?php /* ── Letterboxd ────────────────────────────────────────────── */ ?>
         <aside class="profile__side">
           <?php if ($favorites || $recent): ?>
           <section class="card">

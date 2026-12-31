@@ -197,8 +197,8 @@ require dirname(__DIR__) . '/v7/_chrome.php';
             </label>
           </div>
 
-          <!-- Venue and member-submitted collapse into one narrowing control,
-               so the page asks for two decisions rather than three. -->
+          <?php /* Venue and member-submitted collapse into one narrowing control,
+               so the page asks for two decisions rather than three. */ ?>
           <div class="chips">
             <button class="chip is-on" data-narrow="all">All<span class="chip__n"><?php echo $n_screenings; ?></span></button>
             <?php foreach ($venues as $v): $vs = ctx_slug($v); ?>

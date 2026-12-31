@@ -26,24 +26,22 @@ $root       = dirname(__DIR__);
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title><?php echo ctx_e($ctx_title); ?></title>
 <?php if (!empty($ctx_meta)) echo $ctx_meta; ?>
+<?php // The theme, set before first paint. Notes stay in PHP so visitors don't see them.
+      // Dark is the default, set on <html> above so it holds even without this
+      // script. Only a stored choice changes it. Choices saved while light was the
+      // default are dropped once ('ctx-theme-reset'): most were just someone
+      // switching to dark and back, and they'd hide the new default.
+      // The admin panel never gets Marquee, which $ctx_shell decides here. A bare
+      // 'ctx-theme' is a light/dark choice from before Marquee existed. ?>
 <script>try{
-  // Dark is the default, set on <html> above so it holds even without this
-  // script. Only a stored choice changes it.
-  // Choices saved while light was the default are dropped once: most were just
-  // someone switching to dark and back, and they'd hide the new default.
   if (localStorage.getItem('ctx-theme-reset') !== '2026-12-30') {
     ['ctx-theme', 'ctx-theme-family', 'ctx-theme-mode-paper', 'ctx-theme-mode-marquee']
       .forEach(function (k) { localStorage.removeItem(k); });
     localStorage.setItem('ctx-theme-reset', '2026-12-30');
   }
-  // The admin panel never gets Marquee — decided server-side, not by a
-  // runtime check, since $ctx_shell is exactly how the rest of the shell
-  // already tells an admin page apart from a public one.
   var isAdmin = <?php echo $ctx_shell === 'admin-shell' ? 'true' : 'false'; ?>;
   var fam  = isAdmin ? 'paper' : (localStorage.getItem('ctx-theme-family') || 'paper');
   var mode = localStorage.getItem('ctx-theme-mode-' + fam);
-  // One-time bridge for a stored preference from before Marquee existed,
-  // when there was only a single 'ctx-theme' light/dark flag.
   if (mode === null && fam === 'paper') mode = localStorage.getItem('ctx-theme');
   var theme = fam === 'marquee' ? (mode === 'light' ? 'marquee' : 'marquee-dark')
                                  : (mode === 'light' ? 'light' : 'dark');
@@ -65,6 +63,7 @@ $root       = dirname(__DIR__);
 <?php endif; ?>
 <script src="/js/v7.js?v=<?php echo filemtime($root . '/js/v7.js'); ?>" defer></script>
 </head>
+<?php // Zoidberg is there on purpose, for anyone who views the source. ?>
 <!--
 
 

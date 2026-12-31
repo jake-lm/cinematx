@@ -65,7 +65,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
 
       <div class="dash-card">
 
-        <!-- ── Write ──────────────────────────────────────────────────── -->
+        <?php /* ── Write ──────────────────────────────────────────────────── */ ?>
         <div class="dash-panel" id="panel-write">
           <div class="write-wrap">
             <input type="text" id="post-title"    class="write-title"    placeholder="Title"    autocomplete="off" />
@@ -126,7 +126,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
           </div>
         </div>
 
-        <!-- ── Posts ──────────────────────────────────────────────────── -->
+        <?php /* ── Posts ──────────────────────────────────────────────────── */ ?>
         <div class="dash-panel" id="panel-posts">
           <?php if ($all_posts): ?>
           <ul class="drafts-list">
@@ -163,7 +163,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
           <?php endif; ?>
         </div>
 
-        <!-- ── Screenings ─────────────────────────────────────────────── -->
+        <?php /* ── Screenings ─────────────────────────────────────────────── */ ?>
         <div class="dash-panel" id="panel-events" data-admin="<?php echo (int)$me['admin']; ?>">
           <div class="write-wrap">
             <p class="write-say"><?php echo $me['admin'] ? 'Yours go straight on The List.' : 'Showing something? Send it in. An admin looks it over, then it goes on The List.'; ?></p>
@@ -229,7 +229,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
           <?php endif; ?>
         </div>
 
-        <!-- ── Account ────────────────────────────────────────────────── -->
+        <?php /* ── Account ────────────────────────────────────────────────── */ ?>
         <div class="dash-panel" id="panel-account">
           <div class="profile-photo-wrap">
             <div class="profile-photo-circle" id="profile-photo-circle">
@@ -320,7 +320,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
           </form>
         </div>
 
-      </div><!-- /.dash-card -->
+      </div><?php /* /.dash-card */ ?>
     </div>
   </main>
 
