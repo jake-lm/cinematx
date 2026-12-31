@@ -116,6 +116,8 @@ function tmdb_known_director_hint($title) {
 // first against what the venue actually says is playing, the same way the
 // director hints were found.
 const TMDB_KNOWN_YEAR_HINTS = [
+    // Jeremy Saulnier's debut at Alamo; TMDB ranks a 2022 French comedy first.
+    'murder party' => 2007,
     // "Friday the 13th" (1980, Sean S. Cunningham) — the original slasher,
     // Paramount's Oct. 2 Panic double feature. Popularity picks the 2009
     // remake instead.

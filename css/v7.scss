@@ -1137,6 +1137,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .spot__year { margin-left: var(--s-1); font-family: var(--f-ui); font-size: var(--t-xs); font-weight: 400; color: var(--text-3); }
 .spot__line { display: block; margin-top: 2px; font-size: var(--t-sm); line-height: 1.4; color: var(--text-3); }
 
+// Film Spotlight, sharing the shape above.
+.spot__poster {
+  flex: none; display: block; width: clamp(96px, 32%, 148px); aspect-ratio: 2 / 3;
+  border-radius: var(--radius); overflow: hidden; background: var(--surface-3);
+  img { display: block; width: 100%; height: 100%; object-fit: cover; }
+}
+.spot__when { margin: 0 0 var(--s-2); font-size: var(--t-sm); font-weight: 600; color: var(--red-hi); }
+.spot__name--long { font-size: clamp(21px, 1.7vw, 28px); line-height: 1.08; text-wrap: balance; }
+.spot__why { margin: var(--s-3) 0 0; font-size: var(--t-sm); line-height: 1.4; color: var(--text-3); }
+.spot__body--clip { margin-bottom: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
+
 // ── 03 · The Journal — rank 3, parked ──────────────────────────────────────────────
 
 // A flex column filling .card__body's full (concrete, one-screen-locked)
@@ -4544,18 +4555,82 @@ a.seg__btn { text-decoration: none; }
 .hero__next-v { font-weight: 400; color: var(--text-3); }
 
 // ── The cards below ────────────────────────────────────────────────────────
-// The list runs its natural length with the page. Forecast and the Journal
-// stay one screen tall beside it, as they were when the index was locked.
+// Both columns run their natural length. The side one is anchored to the foot
+// of its column and held to the foot of the screen, so it scrolls with the page
+// and then stays put while a longer list carries on beside it.
 
-.canvas__in--index { scroll-margin-top: calc(var(--bar) + var(--s-6)); align-items: start; }
+.canvas__in--index { scroll-margin-top: calc(var(--bar) + var(--s-6)); height: auto; }
+.main-col { display: grid; gap: var(--s-6); align-content: start; min-width: 0; }
+.canvas__in--index .side { grid-template-rows: none; grid-auto-rows: auto; }
 
 @media (min-width: 981px) {
-  .canvas__in--index .side {
-    position: sticky; top: calc(var(--bar) + var(--s-6));
-    height: calc(100dvh - var(--bar) - var(--s-6) * 2);
-    .card { height: 100%; }
-    .card__body { overflow-y: auto; }
-  }
+  .canvas__in--index .side { align-self: end; position: sticky; bottom: var(--s-6); }
+}
+
+// A card that opens by saying what it is, rather than with a labelled strip.
+.lister { padding: var(--s-5) var(--s-4) 0; border-bottom: 1px solid var(--line); }
+.lister--plain { padding-bottom: var(--s-5); }
+.lister__top { display: flex; align-items: baseline; gap: var(--s-3); }
+.lister__title {
+  margin: 0;
+  font-family: var(--f-display); font-size: clamp(22px, 1.9vw, 30px); font-weight: 600;
+  line-height: 1.1; letter-spacing: -0.025em; color: var(--text);
+}
+.lister__say {
+  margin: var(--s-3) 0 0; max-width: 40em; text-wrap: pretty;
+  font-family: var(--f-read); font-size: var(--t-md); line-height: 1.5; color: var(--text-2);
+}
+.lister--plain .lister__say { margin-top: var(--s-2); }
+.lister__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); margin-top: var(--s-4); }
+
+// Plain words, the chosen one underlined on the card's own rule.
+.tabs { display: flex; gap: var(--s-5); min-width: 0; overflow-x: auto; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+.tab {
+  flex: none; padding: var(--s-3) 0;
+  background: none; border: none; border-bottom: 2px solid transparent; cursor: pointer;
+  font-family: var(--f-ui); font-size: 13px; font-weight: 500; color: var(--text-3);
+  transition: color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+  &:hover { color: var(--text); }
+  &.is-on { color: var(--text); border-color: var(--red-hi); }
+  &.is-hidden { display: none; }
+}
+.views { flex: none; display: flex; margin-right: -8px; }
+.views__b {
+  width: 32px; height: 32px;
+  background: none; border: none; cursor: pointer;
+  font-size: 13px; color: var(--text-4);
+  transition: color var(--t-fast) var(--ease);
+  &:hover, &.is-on { color: var(--text); }
+}
+
+// ── The theatres ───────────────────────────────────────────────────────────
+
+.house {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: var(--s-6);
+  padding: var(--s-5) var(--s-4);
+  & + & { border-top: 1px solid var(--line); }
+}
+.house__name {
+  margin: 0; font-family: var(--f-display); font-size: var(--t-xl); font-weight: 600; line-height: 1.15; letter-spacing: -0.02em;
+  a { color: var(--text); text-decoration: none; &:hover { color: var(--red-hi); } }
+}
+.house__where { margin: var(--s-1) 0 0; font-size: var(--t-sm); color: var(--text-3); }
+.house__say { margin: var(--s-3) 0 0; font-family: var(--f-read); font-size: var(--t-md); line-height: 1.5; color: var(--text-2); text-wrap: pretty; }
+.house__day { margin: 0 0 var(--s-3); font-size: var(--t-sm); font-weight: 600; color: var(--red-hi); }
+.house__film {
+  display: flex; align-items: center; gap: var(--s-3);
+  color: var(--text); text-decoration: none;
+  & + & { margin-top: var(--s-3); }
+  img, .house__blank { flex: none; display: block; width: 34px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 3px; background: var(--surface-3); }
+  &:hover .house__title, &:focus-visible .house__title { color: var(--red-hi); }
+}
+.house__title { display: block; font-size: 14px; font-weight: 600; line-height: 1.25; }
+.house__time  { display: block; margin-top: 2px; font-size: var(--t-sm); color: var(--text-3); }
+.house__more  { display: inline-block; margin-top: var(--s-3); font-size: var(--t-sm); color: var(--text-3); text-decoration: none; &:hover { color: var(--red-hi); } }
+
+@media (max-width: 560px) {
+  .house { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
+  .tabs { gap: var(--s-4); }
 }
 
 html { scroll-behavior: smooth; }

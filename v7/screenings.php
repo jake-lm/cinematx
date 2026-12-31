@@ -1148,3 +1148,95 @@ function ctx_next_up($conn, $now, array $today, $n = 3) {
     }
     return ['label' => '', 'films' => []];
 }
+
+/**
+ * Groups screenings into one entry per film, each carrying every showing still
+ * ahead of $now — uncapped, unlike ctx_fold_repeats(), since these are read as
+ * a short line of times rather than stacked on a poster.
+ */
+function ctx_still_to_come(array $raw, $now) {
+    $films = [];
+    foreach ($raw as $f) {
+        if ($f['timestamp'] <= $now) continue;
+        $k = mb_strtolower($f['display_title']) . '|' . $f['venue'];
+        if (!isset($films[$k])) $films[$k] = ['showings' => []] + $f;
+        $films[$k]['showings'][$f['timestamp'] . ($f['location'] ?? '')] = ['t' => $f['timestamp'], 'loc' => $f['location'] ?? ''];
+    }
+    foreach ($films as &$f) {
+        usort($f['showings'], fn($a, $b) => $a['t'] <=> $b['t']);
+        $f['timestamp'] = $f['showings'][0]['t'];
+    }
+    unset($f);
+    usort($films, fn($a, $b) => $a['timestamp'] <=> $b['timestamp']);
+    return $films;
+}
+
+/** "7pm Lakeline, 7:30pm Mueller, and 2 more" */
+function ctx_showing_line(array $showings, $max = 2) {
+    $bits = array_map(
+        fn($s) => str_replace(':00', '', date('g:ia', $s['t'])) . ($s['loc'] !== '' ? ' ' . $s['loc'] : ''),
+        array_slice($showings, 0, $max)
+    );
+    $more = count($showings) - $max;
+    return implode(', ', $bits) . ($more > 0 ? ", and $more more" : '');
+}
+
+/**
+ * What one theatre has next: the rest of today, or, once today has nothing
+ * left, the next day that does. Null if the calendar is empty.
+ * $upcoming is fetch_all_screenings() from now on, not yet enriched.
+ */
+function ctx_theatre_next($venue, array $today_raw, array $upcoming, $now, $n = 3) {
+    $here = fn($f) => $f['venue'] === $venue && ($f['source'] ?? '') !== 'user';
+
+    $films = ctx_still_to_come(array_filter($today_raw, $here), $now);
+    $label = 'Today';
+    if (!$films) {
+        $later = array_values(array_filter($upcoming, $here));
+        if (!$later) return null;
+        $day   = date('Ymd', $later[0]['timestamp']);
+        $films = ctx_still_to_come(ctx_enrich(array_filter($later, fn($f) => date('Ymd', $f['timestamp']) === $day)), $now);
+        $label = $day === date('Ymd', strtotime('tomorrow', $now)) ? 'Tomorrow' : date('l, F j', $later[0]['timestamp']);
+    }
+    return ['label' => $label, 'films' => array_slice($films, 0, $n), 'more' => max(0, count($films) - $n)];
+}
+
+/**
+ * The front page's Film Spotlight: one film still to play today, chosen by what
+ * makes it worth going out for — a real print, a single showing, some age — and
+ * `why` says so in words. The same listings always give the same answer, so it
+ * holds still through the day until that film has started. Null if nothing fits.
+ *
+ * $skip is the film already leading the landing; it only wins if it's alone.
+ */
+function ctx_film_spotlight(array $today_raw, array $upcoming, $now, $skip = null) {
+    $key  = fn($f) => mb_strtolower(ctx_clean_title($f['title']));
+    $runs = array_count_values(array_map($key, $upcoming));
+    $best = null; $top = -INF;
+
+    foreach (ctx_still_to_come($today_raw, $now) as $f) {
+        if (($f['source'] ?? '') === 'user' || empty($f['poster']) || empty($f['director'])) continue;
+        if (in_array($f['poster'], [HYPERREAL_LOGO, WELUVVIDEO_LOGO], true)) continue;
+        // Comedians talking over a film isn't the film, and Alamo only says so in the link.
+        if (stripos((string)($f['url'] ?? ''), 'master-pancake') !== false) continue;
+        if (mb_strlen((string)$f['overview']) < 60 || (int)$f['runtime'] < 40) continue;
+
+        $print = preg_match('/\b(16|35|70)\s?mm\b/i', (string)($f['format'] ?? ''), $m) ? $m[1] . 'mm' : null;
+        $once  = ($runs[$key($f)] ?? 0) === 1;
+        $age   = $f['year'] ? (int)date('Y', $now) - (int)$f['year'] : 0;
+
+        $score = ($print ? 3 : 0) + ($once ? 2 : 0) + ($age >= 20 ? 2 : 0)
+               - (!empty($f['first_run']) ? 3 : 0)
+               - (($runs[$key($f)] ?? 0) > 4 ? 3 : 0)        // a long run would win every day it's on
+               - ($skip !== null && $f['display_title'] === $skip ? 4 : 0)
+               + hexdec(substr(md5(date('Ymd', $now) . $f['display_title']), 0, 4)) / 65536;   // settles ties, differently each day
+        if ($score <= $top) continue;
+
+        $top = $score;
+        $f['why'] = $print && $once ? "On $print, and it’s the last showing on the calendar."
+                  : ($print ? "Showing on $print."
+                  : ($once  ? 'The last showing on the calendar.' : null));
+        $best = $f;
+    }
+    return $best;
+}

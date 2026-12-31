@@ -1,7 +1,8 @@
 <?php
 // ═══════════════════════════════════════════════════════════════════════════
 //  CINEMA, TX — front page
-//  Weight order: 1 The List · 2 Film Forecast · 3 Director Spotlight
+//  The List, then the theatres under it; beside them Film Forecast, Film
+//  Spotlight and Director Spotlight.
 //  (The Journal is parked — see "03 · The Journal" below —
 //   The Theatre is parked — see "03 · The Theatre" below —
 //   and 4 The Directory is parked too — see "04 · The Directory")
@@ -37,15 +38,9 @@ if ($state === 'onboard' || $state === 'gated') {
 // the index page stays light, and most visits never ask for tomorrow at all.
 $today = ctx_day_films($conn, $now, 0);
 
-// The header count and each chip's own number screen screenings, not
-// folded cards — see ctx_day_films()'s note on 'raw' vs 'films' for why —
-// and both start out reflecting today alone, matching what's actually on
-// screen on first paint. initList()'s apply() (v7.js) then keeps every one
-// of them live as "Load another day" pulls in further days, the same way it
-// already keeps the header's own total honest.
-$n_screenings = count($today['raw']);
-$counts       = ctx_venue_counts($today['raw']);
-$ctx_stack    = ctx_stack_pref();
+// Only used to leave out the tabs of theatres with nothing on today. From then
+// on initList()'s apply() (v7.js) shows and hides them as days are loaded.
+$counts = ctx_venue_counts($today['raw']);
 
 // The chip *list* itself can't wait for "See more," though — a venue with
 // nothing on today's page still needs its button there from the start, or
@@ -53,7 +48,8 @@ $ctx_stack    = ctx_stack_pref();
 // Venue is set by the scrapers themselves, before ctx_enrich() ever runs,
 // so asking this far ahead costs a handful of cache reads, not a single
 // TMDB lookup — nothing here touches ctx_enrich().
-$venues = ctx_venues(fetch_all_screenings($conn, $now, strtotime('+' . CTX_LOOKAHEAD_DAYS . ' days', $now)));
+$upcoming = fetch_all_screenings($conn, $now, strtotime('+' . CTX_LOOKAHEAD_DAYS . ' days', $now));
+$venues   = ctx_venues($upcoming);
 
 $ctx_extra_sheets = ctx_day_sheets($today);
 
@@ -86,6 +82,17 @@ if ($forecast_episode) {
 }
 
 $hero = ctx_next_up($conn, $now, $today);
+
+$pick = ctx_film_spotlight($today['raw'], $upcoming, $now, $hero['films'][0]['display_title'] ?? null);
+
+$theatres = [];
+foreach (require __DIR__ . '/_theatres.php' as $name => $t) {
+    if ($next = ctx_theatre_next($name, $today['raw'], $upcoming, $now)) $theatres[$name] = $t + ['next' => $next];
+}
+
+// Cards number themselves in page order, so one that isn't showing leaves no gap.
+$card_n = 0;
+$no     = function () use (&$card_n) { return sprintf('%02d', ++$card_n); };
 
 // The Directory card is parked below (search "04 · The Directory") — no
 // point paying for this query while nothing renders it.
@@ -150,42 +157,32 @@ require __DIR__ . '/_chrome.php';
 
     <div class="canvas__in canvas__in--index" id="tonight">
 
-      <!-- ── 01 · THE LIST — rank 1 ──────────────────────────────────── -->
+      <div class="main-col">
+
+      <!-- ── THE LIST — rank 1 ───────────────────────────────────────── -->
       <section class="card">
-        <div class="card__head">
-          <span class="card__n">01</span>
-          <span class="card__title">Tonight in Austin</span>
-          <a class="card__more" href="/list"><span id="list-count"><?php echo $n_screenings; ?></span>
-                <span id="list-noun"><?php echo $n_screenings === 1 ? 'screening' : 'screenings'; ?></span> &rarr;</a>
-        </div>
-
-        <div class="controls">
-          <div class="seg">
-            <button class="seg__btn" data-view="depth" title="In depth"><i class="fa-solid fa-square"></i></button>
-            <button class="seg__btn is-on" data-view="grid" title="Posters"><i class="fa-solid fa-grip"></i></button>
-            <button class="seg__btn" data-view="rows" title="List"><i class="fa-solid fa-list"></i></button>
+        <header class="lister">
+          <div class="lister__top">
+            <span class="card__n"><?php echo $no(); ?></span>
+            <h2 class="lister__title">Tonight in Austin</h2>
+            <a class="card__more" href="/list">The full list &rarr;</a>
           </div>
+          <p class="lister__say">Everything on today at the theatres we follow, straight from their own calendars. Pick a theatre to narrow it down, or a poster to go to its page.</p>
 
-          <button class="ibtn" id="stack-trigger" type="button" title="Display options" aria-expanded="false" aria-haspopup="true">
-            <i class="fa-solid fa-sliders"></i>
-          </button>
-          <div class="stack-menu" id="stack-menu">
-            <label class="stack-menu__opt">
-              <input type="checkbox" id="stack-toggle" <?php echo $ctx_stack ? 'checked' : ''; ?>>
-              <span>Stack films</span>
-            </label>
+          <div class="lister__bar">
+            <div class="tabs" role="group" aria-label="Theatre">
+              <button class="tab is-on" data-narrow="all">All</button>
+              <?php foreach ($venues as $v): $vs = ctx_slug($v); ?>
+              <button class="tab<?php echo empty($counts[$vs]) ? ' is-hidden' : ''; ?>" data-narrow="venue:<?php echo $e($vs); ?>"><?php echo $e(ctx_venue_short($v)); ?></button>
+              <?php endforeach; ?>
+            </div>
+            <div class="views" role="group" aria-label="View">
+              <button class="views__b" data-view="depth" title="In depth" aria-label="In depth"><i class="fa-solid fa-square"></i></button>
+              <button class="views__b is-on" data-view="grid" title="Posters" aria-label="Posters"><i class="fa-solid fa-grip"></i></button>
+              <button class="views__b" data-view="rows" title="List" aria-label="List"><i class="fa-solid fa-list"></i></button>
+            </div>
           </div>
-
-          <div class="chips">
-            <button class="chip is-on" data-narrow="all">All<span class="chip__n"><?php echo $n_screenings; ?></span></button>
-            <?php foreach ($venues as $v): $vs = ctx_slug($v); ?>
-            <button class="chip" data-narrow="venue:<?php echo $e($vs); ?>">
-              <?php echo $e(ctx_venue_short($v)); ?>
-              <span class="chip__n"><?php echo (int)($counts[$vs] ?? 0); ?></span>
-            </button>
-            <?php endforeach; ?>
-          </div>
-        </div>
+        </header>
 
         <div class="card__body">
           <div class="list-panel">
@@ -206,16 +203,56 @@ require __DIR__ . '/_chrome.php';
         </div>
       </section>
 
-      <!-- ── SIDE — ranks 2, 3, 4 ────────────────────────────────────── -->
+      <?php if ($theatres): ?>
+      <!-- ── THE THEATRES — the words live in v7/_theatres.php ───────── -->
+      <section class="card" id="theatres">
+        <header class="lister lister--plain">
+          <div class="lister__top">
+            <span class="card__n"><?php echo $no(); ?></span>
+            <h2 class="lister__title">The theatres</h2>
+          </div>
+          <p class="lister__say">Who we follow, and what each one has coming up next.</p>
+        </header>
+
+        <?php foreach ($theatres as $name => $t): ?>
+        <article class="house">
+          <div class="house__about">
+            <h3 class="house__name"><a href="<?php echo $e($t['link']); ?>" target="_blank" rel="noopener"><?php echo $e($name); ?></a></h3>
+            <p class="house__where"><?php echo $e($t['where']); ?></p>
+            <p class="house__say"><?php echo $e($t['about']); ?></p>
+          </div>
+          <div class="house__next">
+            <p class="house__day"><?php echo $e($t['next']['label']); ?></p>
+            <?php foreach ($t['next']['films'] as $f): ?>
+            <a class="house__film" href="<?php echo $e($f['url'] ?: $t['link']); ?>" target="_blank" rel="noopener"<?php echo ctx_screening_hover($f); ?>>
+              <?php if (!empty($f['poster'])): ?><img src="<?php echo $e($f['poster']); ?>" alt="" loading="lazy" /><?php else: ?><span class="house__blank"></span><?php endif; ?>
+              <span>
+                <span class="house__title"><?php echo $e($f['display_title']); ?></span>
+                <span class="house__time"><?php echo $e(ctx_showing_line($f['showings'])); ?></span>
+              </span>
+            </a>
+            <?php endforeach; ?>
+            <?php if ($t['next']['more']): ?>
+            <a class="house__more" href="/list"><?php echo $t['next']['more'], $t['next']['label'] === 'Today' ? ' more today' : ' more that day'; ?> &rarr;</a>
+            <?php endif; ?>
+          </div>
+        </article>
+        <?php endforeach; ?>
+      </section>
+      <?php endif; ?>
+
+      </div>
+
+      <!-- ── SIDE ────────────────────────────────────────────────────── -->
       <div class="side">
 
         <?php if ($forecast_episode): ?>
-        <!-- 02 · Film Forecast -->
+        <!-- Film Forecast -->
         <section class="forecast-card">
           <div class="forecast-card__in">
             <div class="forecast-card__art" style="background-image:url('<?php echo $e($forecast_art_url); ?>')"></div>
             <div class="forecast-card__meta">
-              <span class="forecast-card__kicker">02 &mdash; Film Forecast</span>
+              <span class="forecast-card__kicker"><?php echo $no(); ?> &mdash; Film Forecast</span>
               <h2 class="forecast-card__title"><?php echo $e($forecast_title); ?></h2>
               <?php if ($forecast_duration): ?>
               <div class="forecast-card__sub">
@@ -231,10 +268,34 @@ require __DIR__ . '/_chrome.php';
         </section>
         <?php endif; ?>
 
-        <!-- 03 · Director Spotlight — the words live in v7/_spotlight.php -->
+        <?php if ($pick): ?>
+        <!-- Film Spotlight — chosen by ctx_film_spotlight() -->
         <section class="card">
           <div class="card__head">
-            <span class="card__n">03</span>
+            <span class="card__n"><?php echo $no(); ?></span>
+            <span class="card__title">Film Spotlight</span>
+            <a class="card__more" href="<?php echo $e($pick['url'] ?: '/list'); ?>" target="_blank" rel="noopener"><?php echo $e($pick['venue']); ?> &rarr;</a>
+          </div>
+          <article class="spot">
+            <div class="spot__top">
+              <a class="spot__poster" href="<?php echo $e($pick['url'] ?: '/list'); ?>" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+                <img src="<?php echo $e(str_replace('/t/p/w300/', '/t/p/w500/', $pick['poster'])); ?>" alt="" /></a>
+              <div>
+                <p class="spot__when">Today, <?php echo $e(ctx_showing_line($pick['showings'])); ?></p>
+                <h2 class="spot__name<?php echo mb_strlen($pick['display_title']) > 18 ? ' spot__name--long' : ''; ?>"><?php echo $e($pick['display_title']); ?></h2>
+                <p class="spot__deck"><?php echo $e(implode(', ', array_filter([$pick['director'], $pick['year']]))); ?></p>
+                <?php if ($pick['why']): ?><p class="spot__why"><?php echo $e($pick['why']); ?></p><?php endif; ?>
+              </div>
+            </div>
+            <p class="spot__body spot__body--clip"><?php echo $e($pick['overview']); ?></p>
+          </article>
+        </section>
+        <?php endif; ?>
+
+        <!-- Director Spotlight — the words live in v7/_spotlight.php -->
+        <section class="card">
+          <div class="card__head">
+            <span class="card__n"><?php echo $no(); ?></span>
             <span class="card__title">Director Spotlight</span>
             <a class="card__more" href="<?php echo $e($spot['link'][1]); ?>" target="_blank" rel="noopener"><?php echo $e($spot['link'][0]); ?> &rarr;</a>
           </div>
