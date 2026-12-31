@@ -65,7 +65,7 @@ return [
     ],
     'Flick Clique' => [
         'where' => 'Sekrit Theater, Southeast Austin',
-        'about' => 'A classic film club for teenagers, usually on the first Monday of the month.',
+        'about' => 'A classic film club run by teenagers, usually on the first Monday of the month.',
         'link'  => 'https://www.flickclique.org/austin-flick-clique',
         'photo' => [
             'src'  => 'https://images.squarespace-cdn.com/content/v1/66bedc183903e96cad45df28/c39cd228-06f6-456a-b015-e33a5e5cce57/Screenshot+2026-09-06+at+1.22.20%E2%80%AFPM.png?format=1500w',
