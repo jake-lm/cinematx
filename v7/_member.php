@@ -16,7 +16,7 @@ $star_page  = $state === 'member' ? '/users/profile.php?id=' . (int)$star['id'] 
 ?>
         <?php /* Featured Member */ ?>
         <section class="card">
-          <?php $reel('Featured Member', 'spot-member'); ?>
+          <?php $reel('Featured Member', 'spot'); ?>
           <div class="spot star">
             <div class="star__top">
               <span class="star__face"><?php if ($star['photo']): ?><img src="/uploads/profiles/<?php echo ctx_e($star['photo']); ?>" alt="" /><?php else: echo ctx_e(mb_substr($star['name'], 0, 1)); endif; ?></span>

@@ -91,18 +91,29 @@ $pick = ctx_film_spotlight($today['raw'], $now);
 
 /**
  * A section's title, on a dark strip with a scene of its own ("Section titles"
- * in v7.scss). $kind is glow, spot, spot-left, spot-member, mix, set, press or flash; $link [text, href].
+ * in v7.scss). $kind is glow, marquee, slate, spot, mix, set, press or flash; $link [text, href].
+ * The words in $own are in lettering of their own, and the rest in the usual dots.
  */
-$reel = function ($title, $kind, $link = null) use (&$e) { ?>
-          <div class="reel reel--<?php echo str_replace(['spot-left', 'spot-member', 'set', 'press'], ['spot reel--left', 'spot reel--member', 'mix reel--set', 'mix reel--press'], $kind); ?>">
+$reel = function ($title, $kind, $link = null) use (&$e) {
+    $own  = ['marquee' => ['Film', 'Spotlight'], 'slate' => ['Director'], 'flash' => ['Instagram']][$kind] ?? null;
+    $name = $e($title);
+    if ($own) $name = implode(' ', array_map(fn($w) => in_array($w, $own, true) ? '<span class="reel__own" data-word="' . $w . '">' . $w . '</span>' : '<span class="reel__dots">' . $w . '</span>', explode(' ', $title)));
+    if ($kind === 'marquee') $name = str_replace('<span class="reel__own" data-word="Spotlight">Spotlight</span>',      // one letter's coming loose
+        '<span><span class="reel__own" data-word="Spot">Spot</span><i class="reel__slip" data-word="l">l</i><span class="reel__own" data-word="ight">ight</span></span>', $name);
+    ?>
+          <div class="reel reel--<?php echo str_replace(['set', 'press'], ['mix reel--set', 'mix reel--press'], $kind); ?>">
             <?php if ($kind === 'glow'): ?>
             <span class="reel__light" aria-hidden="true"></span><canvas class="reel__dust" data-dust aria-hidden="true"></canvas>
             <?php elseif (in_array($kind, ['mix', 'set', 'press'], true)): ?>
             <span class="reel__mix" aria-hidden="true"><i></i></span><canvas class="reel__dust" data-dust aria-hidden="true"></canvas>
+            <?php elseif ($kind === 'marquee'): ?>
+            <span class="reel__bulbs" aria-hidden="true"></span><span class="reel__bulbs reel__bulbs--foot" aria-hidden="true"></span>
+            <?php elseif ($kind === 'slate'): ?>
+            <span class="reel__stick" aria-hidden="true"></span><span class="reel__stick reel__stick--top" aria-hidden="true"></span>
             <?php elseif ($kind === 'flash'): ?>
             <span class="reel__flash" aria-hidden="true"></span><span class="reel__flash reel__flash--b" aria-hidden="true"></span>
             <?php endif; ?>
-            <h2 class="reel__title"><?php echo $kind === 'flash' ? preg_replace('/^(.*?) (Instagram)$/', '<span class="reel__dots">$1</span> <span class="reel__script">$2</span>', $e($title)) : $e($title); ?></h2>
+            <h2 class="reel__title"><?php echo $name; ?></h2>
             <?php if ($link): ?><a class="reel__more" href="<?php echo $e($link[1]); ?>"><?php echo $e($link[0]); ?> &rarr;</a><?php endif; ?>
           </div>
 <?php };
@@ -267,7 +278,7 @@ require __DIR__ . '/_chrome.php';
         <?php if ($pick): ?>
         <?php /* Film Spotlight — chosen by ctx_film_spotlight() */ ?>
         <section class="card">
-          <?php $reel('Film Spotlight', 'spot');
+          <?php $reel('Film Spotlight', 'marquee');
                 $done  = ctx_spot_status($pick, $now);
                 $ahead = array_values(array_filter($pick['showings'], fn($s) => $s['t'] > $now)); ?>
           <?php if ($done): ?><p class="spot__done"><?php echo $e($done); ?></p><?php endif; ?>
@@ -295,7 +306,7 @@ require __DIR__ . '/_chrome.php';
 
         <?php /* Director Spotlight — the words live in v7/_spotlight.php */ ?>
         <section class="card">
-          <?php $reel('Director Spotlight', 'spot-left'); ?>
+          <?php $reel('Director Spotlight', 'slate'); ?>
           <div class="card__body">
             <article class="spot">
               <div class="spot__top">

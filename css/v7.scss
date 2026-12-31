@@ -19,6 +19,7 @@
 @use "sass:math";
 @import url("https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..900&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&family=Anton&display=swap");
 @import url("https://fonts.googleapis.com/css2?family=Grand+Hotel&text=Instagram&display=swap");   // nine letters, for On Instagram's title
+@import url("https://fonts.googleapis.com/css2?family=Permanent+Marker&text=Director&display=swap");   // and Director Spotlight's
 
 :root {
   // ── Paper (default) ──────────────────────────────────────────────────────
@@ -4987,11 +4988,11 @@ a.seg__btn { text-decoration: none; }
 @keyframes glow-drift { from { transform: translateX(-7%); opacity: 0.75; } 50% { opacity: 1; } to { transform: translateX(8%); opacity: 0.8; } }
 .reel__dust { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; color: rgba(255, 240, 214, 0.9); }
 
-// The spotlights: the letters are cut out of the strip and the lamp is behind
+// Featured Member, a spotlight: the letters are cut out of the strip and the lamp is behind
 // it, so its light only ever shows through them, crossing end to end and back at
 // one steady pace. What the light isn't on stays bright enough to read.
 .reel--spot {
-  --tint: #FFC978; --reel-pad: var(--s-5);
+  --tint: #F2A79E; --reel-pad: var(--s-5);
   .reel__title {
     font-size: clamp(31px, 8.6cqi, 42px);
     color: transparent;
@@ -4999,11 +5000,9 @@ a.seg__btn { text-decoration: none; }
       radial-gradient(circle 2.1em at var(--x) 46%, #FFFDF6 0 34%, var(--tint) 62%, transparent 100%),
       #8C8579;
     -webkit-background-clip: text; background-clip: text;
-    animation: spot-cross 8s linear infinite alternate;
+    animation: spot-cross 11s linear infinite alternate;
   }
 }
-.reel--member { --tint: #F2A79E; .reel__title { animation-duration: 11s; } }
-.reel--left { --tint: #A9C2FF; .reel__title { animation-duration: 9.5s; animation-direction: alternate-reverse; } }
 @keyframes spot-cross { from { --x: -14%; } to { --x: 114%; } }   // turns round just past the ends
 
 // Community: light from several places at once, drifting across one another and
@@ -5021,22 +5020,65 @@ a.seg__btn { text-decoration: none; }
 
 .reel--press { --reel-pad: var(--s-5); --one: 236, 228, 208; --two: 150, 170, 196; --three: 196, 84, 78; }   // In the News: newsprint and a red pencil
 
+// Titles with a word in lettering of its own (.reel__own). Those strokes are thin enough
+// for the dots to fray their edges, so the letters themselves are a solid outline and
+// the dotted copy sits inside it.
+.reel--marquee, .reel--slate, .reel--flash {
+  .reel__title { display: flex; align-items: baseline; gap: 0.16em; padding: 0; mask: none; }
+  .reel__dots { padding: 0.1em 0.04em 0.16em 0; mask: halftone(4, 60, 0.5, 1.3) 0 0 / 32px 60px; }
+}
+.reel__own, .reel__slip {
+  --ink: #fff;
+  position: relative; display: inline-block; color: transparent; -webkit-text-stroke: 1.5px var(--ink); font-style: normal; line-height: 1; letter-spacing: 0;
+  &::before { content: attr(data-word) / ''; position: absolute; inset: 0; padding: inherit; color: var(--ink); -webkit-text-stroke: 0; mask: halftone(3, 90, 0.45, 0.85) 0 0 / 24px 90px; }
+}
+
+// Film Spotlight: the marquee out front. A lit sign with the letters hung on its rails,
+// one of them slipping, and bulbs along the top and foot taking turns.
+.reel--marquee {
+  --reel-pad: var(--s-5); --edge: 13px; border-color: #4A1014;
+  background:
+    linear-gradient(rgba(60, 30, 10, 0.3), rgba(60, 30, 10, 0.3)) 0 calc(50% - 21px) / 100% 1px no-repeat, linear-gradient(rgba(60, 30, 10, 0.3), rgba(60, 30, 10, 0.3)) 0 calc(50% + 21px) / 100% 1px no-repeat,
+    radial-gradient(ellipse 62% 120% at 42% 50%, #FFF8E2, #F6E4B4 60%, #DDBD7C);
+  .reel__title { gap: 0.26em; font-family: 'Anton', Impact, sans-serif; font-size: clamp(33px, 2.55vw, 38px); font-weight: 400; text-transform: uppercase; }
+  .reel__own, .reel__slip { --ink: #1D1713; letter-spacing: 0.045em; }
+  .reel__title > .reel__own { --ink: #A8242A; }
+  .reel__slip { transform: rotate(7deg) translateY(2px); transform-origin: 20% 0; }
+}
+.reel__bulbs {
+  position: absolute; z-index: -1; inset: 0 0 auto; height: var(--edge); background: linear-gradient(#5E1519, #7E2127); box-shadow: 0 1px 6px rgba(70, 30, 10, 0.45);
+  &::before, &::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 25% 50%, #FFFBEA 0 2px, #FFD27A 3px, rgba(255, 178, 74, 0.42) 4.2px, transparent 7.5px) 0 0 / 30px 100% round; animation: bulbs 1.8s ease-in-out infinite alternate; }
+  &::after { background-image: radial-gradient(circle at 75% 50%, #FFFBEA 0 2px, #FFD27A 3px, rgba(255, 178, 74, 0.42) 4.2px, transparent 7.5px); animation-delay: -1.8s; }
+}
+.reel__bulbs--foot { inset: auto 0 0; box-shadow: 0 -1px 6px rgba(70, 30, 10, 0.45); &::before { animation-delay: -1.8s; } &::after { animation-delay: 0s; } }
+@keyframes bulbs { 0%, 25% { opacity: 1; } 75%, 100% { opacity: 0.34; } }
+
+// Director Spotlight: a clapperboard, the name written on the slate. The top stick
+// is hinged at the left and comes down now and then.
+.reel--slate {
+  --reel-pad: var(--s-5); --edge: 12px;
+  padding-top: calc(var(--edge) * 2); background: radial-gradient(ellipse 80% 130% at 30% 70%, #2C3A41, #1A2328 75%); color: #F3F1EA;
+  .reel__title { gap: 0.24em; font-size: clamp(30px, 2.4vw, 36px); }
+  .reel__own { --ink: #F3F1EA; font-family: 'Permanent Marker', var(--f-display); font-size: 1.02em; font-weight: 400; transform: rotate(-2.5deg); -webkit-text-stroke-width: 1px; }
+}
+.reel__stick {
+  position: absolute; z-index: -1; inset: var(--edge) 0 auto; height: var(--edge); border-bottom: 1px solid #0B0E10;
+  background: linear-gradient(115deg, #E9C22E 0 14.3%, #35B4C6 0 28.6%, #4FA94D 0 42.9%, #C14A9B 0 57.2%, #D23B35 0 71.5%, #3C5CC0 0 85.8%, #EFEBDF 0);
+}
+.reel__stick--top {
+  inset: 0 -8px auto 0; transform-origin: 0 100%; animation: clap 9s linear infinite;
+  background: repeating-linear-gradient(-65deg, #F3EFE4 0 20px, #14181A 20px 40px);
+}
+@keyframes clap { 0%, 82% { transform: none; } 90%, 94% { transform: rotate(-4.5deg); animation-timing-function: cubic-bezier(0.7, 0, 1, 0.6); } 95.4%, 100% { transform: none; } }
+
 // On Instagram: their colours, a shade deeper so the letters read, and flashbulbs
 // going off now and then. Violet on the left, where the title is; it's pale at the other end.
 .reel--flash {
   --reel-pad: var(--s-5); color: #fff;
   background: radial-gradient(ellipse 60% 150% at 104% 118%, #F8B550, rgba(240, 122, 58, 0.9) 34%, transparent 74%), linear-gradient(98deg, #4B3BB5, #8E2C9F 34%, #C92C6D 66%, #DD4A48);
-  .reel__title { display: flex; align-items: baseline; gap: 0.16em; padding: 0; mask: none; }
-  .reel__dots { padding: 0.1em 0.04em 0.16em 0; mask: halftone(4, 60, 0.5, 1.3) 0 0 / 32px 60px; }
 }
-// The nearest free script to Instagram's own lettering. Its strokes are thin enough for
-// the dots to fray their edges, so the letters themselves are a solid outline and the
-// dotted copy sits inside it.
-.reel__script {
-  position: relative; top: -2px; margin: -0.2em 0; padding: 0.2em 0.1em 0.3em 0.04em; color: transparent; -webkit-text-stroke: 1.5px #fff;
-  font-family: 'Grand Hotel', var(--f-display); font-size: 1.3em; font-weight: 400; line-height: 1; letter-spacing: 0;
-  &::before { content: 'Instagram' / ''; position: absolute; inset: 0; padding: inherit; color: #fff; -webkit-text-stroke: 0; mask: halftone(3, 90, 0.45, 0.85) 0 0 / 24px 90px; }
-}
+// The nearest free script to Instagram's own lettering.
+.reel--flash .reel__own { top: -2px; margin: -0.2em 0; padding: 0.2em 0.1em 0.3em 0.04em; font-family: 'Grand Hotel', var(--f-display); font-size: 1.3em; font-weight: 400; }
 .reel__flash {
   position: absolute; z-index: -1; inset: 0; opacity: 0;
   background: radial-gradient(circle at 82% 60%, rgba(226, 236, 255, 0.75), rgba(150, 178, 230, 0.22) 22%, transparent 58%);
