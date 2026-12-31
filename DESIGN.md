@@ -138,7 +138,8 @@ Settled across sessions. Do not relitigate without a reason.
   around Texas. National film coverage is dropped even when a Texas site runs it; Hyperreal always gets a place.
   Each is one picture with the site's own logo top left (`img/news/`), the headline and writer over the foot, and
   two lines of summary on hover. No picture, no story. On desktop the whole
-  section is inset a further 10% each side, narrower than its neighbours on purpose. On phones it's
+  section is inset a further 10% each side, narrower than its neighbours on purpose, and faint newspaper columns
+  (`.wire`: the other recent headlines) roll past in the space either side. On phones it's
   one large and two slim, stacked: swiping hid two of every three.
 - **The name is Cinema Texas** (2026-12-30), never "TX". The hero alone keeps its red comma: "Cinema, Texas". The
   web address, email and Instagram handle are unchanged.

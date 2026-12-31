@@ -1089,7 +1089,7 @@
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) { e.target.classList.toggle('is-off', !e.isIntersecting); });
     });
-    $$('.reel').forEach(function (r) { io.observe(r); });
+    $$('.reel, .wire').forEach(function (r) { io.observe(r); });
   }
 
   // ══ Overlays ═════════════════════════════════════════════════════════════

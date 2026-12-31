@@ -102,7 +102,7 @@ $reel = function ($title, $kind, $link = null) use (&$e) { ?>
             <?php elseif ($kind === 'flash'): ?>
             <span class="reel__flash" aria-hidden="true"></span><span class="reel__flash reel__flash--b" aria-hidden="true"></span>
             <?php endif; ?>
-            <h2 class="reel__title"><?php echo $e($title); ?></h2>
+            <h2 class="reel__title"><?php echo $kind === 'flash' ? preg_replace('/^(.*?) (Instagram)$/', '<span class="reel__dots">$1</span> <span class="reel__script">$2</span>', $e($title)) : $e($title); ?></h2>
             <?php if ($link): ?><a class="reel__more" href="<?php echo $e($link[1]); ?>"><?php echo $e($link[0]); ?> &rarr;</a><?php endif; ?>
           </div>
 <?php };
