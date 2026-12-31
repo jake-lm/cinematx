@@ -95,8 +95,8 @@ $pick = ctx_film_spotlight($today['raw'], $upcoming, $now, $hero['films'][0]['di
  */
 $reel = function ($title, $kind, $link = null) use (&$e) { ?>
           <div class="reel reel--<?php echo str_replace('spot-left', 'spot reel--left', $kind); ?>">
-            <?php if ($kind === 'projector'): ?>
-            <span class="reel__light" aria-hidden="true"></span><canvas class="reel__dust" data-dust aria-hidden="true"></canvas><span class="reel__grain" aria-hidden="true"></span>
+            <?php if ($kind === 'glow'): ?>
+            <span class="reel__light" aria-hidden="true"></span><canvas class="reel__dust" data-dust aria-hidden="true"></canvas>
             <?php elseif ($kind === 'crowd'): ?>
             <span class="reel__screen" aria-hidden="true"></span><?php echo require __DIR__ . '/_crowd.php'; ?>
             <?php elseif ($kind === 'flash'): ?>
@@ -185,7 +185,7 @@ require __DIR__ . '/_chrome.php';
 
       <!-- ── THE LIST — rank 1 ───────────────────────────────────────── -->
       <section class="card">
-        <?php $reel('Screenings', 'projector', ['The full list', '/list']); ?>
+        <?php $reel('Screenings', 'glow', ['The full list', '/list']); ?>
         <header class="lister">
           <p class="lister__say">Everything on at the theatres we follow, straight from their own calendars. Pick a theatre to narrow it down, or a poster to go to its page.</p>
 

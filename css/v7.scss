@@ -4660,7 +4660,7 @@ a.seg__btn { text-decoration: none; }
 
 // ── Section titles ─────────────────────────────────────────────────────────
 // Each front-page section opens on a dark strip with its name set large and a
-// scene of its own: dust in a projector's beam, a spotlight behind the letters, an
+// scene of its own: dust in a warm glow, a spotlight behind the letters, an
 // audience watching it. Dark in both themes, since light needs dark to show.
 // All of it is slow, stops off screen (initReels()), and holds still for anyone
 // who's asked for less motion; the name itself is always there to read.
@@ -4707,28 +4707,17 @@ a.seg__btn { text-decoration: none; }
 }
 .reel.is-off, .reel.is-off * { &, &::before, &::after { animation-play-state: paused !important; } }
 
-// Screenings: the landing's beam again, with the dust in it and grain over all.
-.reel--projector { --reel-pad: var(--s-4); --at: 101% 64%; }
+// Screenings: a warm glow with no lamp in sight, two pools of it drifting slowly
+// through each other, and dust floating in it.
+.reel--glow { --reel-pad: var(--s-4); }
 .reel__light {
-  position: absolute; z-index: -1; inset: -8px;
-  background:
-    radial-gradient(ellipse 50% 130% at 14% 50%, rgba(255, 208, 142, 0.13), transparent),
-    conic-gradient(from 256deg at var(--at),
-      transparent 0deg, rgba(255, 214, 156, 0.17) 6deg, rgba(255, 214, 156, 0.08) 9deg, rgba(255, 224, 178, 0.26) 13deg,
-      rgba(255, 214, 156, 0.11) 17deg, rgba(255, 214, 156, 0.20) 21deg, transparent 29deg);
-  filter: blur(2px);
-  animation: beam-flicker 5.3s linear infinite;
+  position: absolute; z-index: -1; inset: 0;
+  &::before, &::after { content: ''; position: absolute; inset: -60% -20%; }
+  &::before { background: radial-gradient(ellipse 34% 46% at 34% 52%, rgba(255, 208, 142, 0.34), rgba(255, 198, 128, 0.12) 55%, transparent); animation: glow-drift 26s ease-in-out infinite alternate; }
+  &::after  { background: radial-gradient(ellipse 30% 42% at 68% 46%, rgba(255, 224, 184, 0.24), rgba(255, 206, 146, 0.09) 55%, transparent); animation: glow-drift 34s ease-in-out -11s infinite alternate-reverse; }
 }
+@keyframes glow-drift { from { transform: translateX(-7%); opacity: 0.75; } 50% { opacity: 1; } to { transform: translateX(8%); opacity: 0.8; } }
 .reel__dust { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; color: rgba(255, 240, 214, 0.9); }
-.reel__grain {
-  position: absolute; inset: -60px; opacity: 0.2; mix-blend-mode: overlay; pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 3 -1.2'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
-  animation: reel-grain 0.9s steps(1) infinite;
-}
-@keyframes reel-grain {
-  0% { transform: translate(0, 0); } 17% { transform: translate(-31px, 22px); } 34% { transform: translate(24px, -37px); }
-  50% { transform: translate(-46px, -14px); } 67% { transform: translate(38px, 41px); } 84% { transform: translate(-12px, 53px); }
-}
 
 // The spotlights: the letters are cut out of the strip and the lamp is behind
 // it, so its light only ever shows through them, crossing end to end and back at
