@@ -21,13 +21,15 @@ define('CTX_DEBUG', false);
 // trailing slash.
 define('CTX_SITE_URL', 'https://cinematx.net');
 
-// Sending email, which is how a new member confirms their address (mail.php). Any
-// service with SMTP works. With Gmail: host smtp.gmail.com, port 587, the full
-// address as the user, and an "app password" from the Google account's security
-// page, not the account's own. Leave blank and, on a CTX_DEBUG machine, messages
-// are written to data/outbox/ instead; anywhere else nobody can finish signing up.
+// Sending email, which is how a new member confirms their address and anyone gets a
+// new password (mail.php). We use Resend: host smtp.resend.com, port 2587 (the server's
+// host blocks 587 and 465), the user is the word resend, the pass is an API key that can
+// only send, and MAIL_FROM is an address at the domain verified there. Leave blank and,
+// on a CTX_DEBUG machine, messages are written to data/outbox/ instead; anywhere else
+// nobody can finish signing up.
 define('MAIL_HOST', '');
 define('MAIL_PORT', 587);
 define('MAIL_USER', '');
 define('MAIL_PASS', '');
 define('MAIL_FROM', '');      // blank: the same as MAIL_USER
+define('MAIL_REPLY', '');     // where answers go; blank: to MAIL_FROM

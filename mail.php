@@ -22,7 +22,8 @@ function ctx_mail($to, $subject, $text) {
     }
     $from = defined('MAIL_FROM') && MAIL_FROM !== '' ? MAIL_FROM : MAIL_USER;
     $host = parse_url(CTX_SITE_URL, PHP_URL_HOST) ?: 'localhost';
-    $body = "From: Cinema Texas <$from>\r\nTo: <$to>\r\nSubject: =?UTF-8?B?" . base64_encode($subject) . "?=\r\n"
+    $back = defined('MAIL_REPLY') && MAIL_REPLY !== '' ? 'Reply-To: <' . MAIL_REPLY . ">\r\n" : '';
+    $body = "From: Cinema Texas <$from>\r\n{$back}To: <$to>\r\nSubject: =?UTF-8?B?" . base64_encode($subject) . "?=\r\n"
           . 'Date: ' . date('r') . "\r\nMessage-ID: <" . bin2hex(random_bytes(12)) . "@$host>\r\n"
           . "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
           . chunk_split(base64_encode(str_replace("\n", "\r\n", $text)));
