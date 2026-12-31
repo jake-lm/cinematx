@@ -890,6 +890,26 @@ button, input, select, textarea {
   color: var(--text-3);
 }
 
+.shot__art .shot__logo {
+  position: absolute;
+  z-index: 4;
+  left: var(--s-2);
+  top: var(--s-2);
+  width: auto;
+  max-width: 46%;
+  height: 24px;
+  object-fit: contain;
+  object-position: left top;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+}
+
+.shot__art .shot__logo--ink {
+  height: 28px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(20, 18, 15, 0.82);
+}
+
 .shot__time {
   position: absolute;
   left: var(--s-2);
@@ -9541,6 +9561,17 @@ a.seg__btn {
 }
 .house__name a:hover {
   color: var(--red-hi);
+}
+
+.house__logo {
+  display: block;
+  width: auto;
+  height: 52px;
+  margin-bottom: var(--s-3);
+}
+
+:root:not([data-theme*=dark]) .house__head:not(.house__head--photo) .house__logo--ink {
+  filter: invert(1);
 }
 
 .house__where {

@@ -492,6 +492,7 @@ require __DIR__ . '/_chrome.php';
             <img class="house__photo" src="<?php echo $e($pic['src']); ?>" alt="" loading="lazy" style="object-position:<?php echo $e($pic['at']); ?>" />
             <?php endif; ?>
             <div class="house__words">
+              <?php echo ctx_venue_logo($name, 'house__logo'); ?>
               <h3 class="house__name"><a href="<?php echo $e($t['link']); ?>" target="_blank" rel="noopener"><?php echo $e($name); ?></a></h3>
               <p class="house__where"><?php echo $e($t['where']); ?></p>
               <p class="house__say"><?php echo $e($t['about']); ?></p>

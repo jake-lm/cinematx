@@ -873,6 +873,7 @@ function ctx_day_section($day) {
         <?php else: ?>
         <span class="shot__blank"><?php echo $e($s['display_title']); ?></span>
         <?php endif; ?>
+        <?php echo ctx_shot_logo($s); ?>
         <span class="shot__time"><?php foreach ($times as $l): ?><span class="shot__t"><?php echo $e($l); ?></span><?php endforeach; ?></span>
       </span>
       <span class="shot__title"><?php echo $e($s['display_title']); ?><?php if (!empty($s['series'])): ?><span class="shot__series"><?php echo $e($s['series']); ?></span><?php endif; ?></span>
@@ -1087,6 +1088,37 @@ function ctx_venue_short($v) {
     }
     $short = trim(preg_replace('/\s*(Theatre|Theater|Cinema|Film Club|Drafthouse|Events)$/i', '', $v));
     return $short !== '' ? $short : $v;                    // Hyperreal Film Club → Hyperreal
+}
+
+/**
+ * A theatre's own logo, '' if we haven't got one. $class says where it sits: house__logo
+ * on its panel, shot__logo in the corner of a poster. "ink" marks the ones drawn in white
+ * alone, which the light theme turns dark where there's no picture behind them.
+ *
+ * The files are the theatres' own, from their sites on 2026-12-30 (Alamo's by way of
+ * Wikimedia Commons), only resized, or trimmed of an empty background.
+ */
+function ctx_venue_logo($venue, $class) {
+    static $logos = [
+        'Austin Film Society' => ['afs-mark.png', true],
+        'Alamo Drafthouse'    => ['alamo.svg', false],
+        'Hyperreal Film Club' => ['hyperreal.png', false],
+        'We Luv Video'        => ['weluvvideo.png', false],
+        'Flick Clique'        => ['flickclique.png', false],
+        'Paramount Theatre'   => ['paramount.png', true],
+    ];
+    if (!isset($logos[$venue])) return '';
+    [$file, $white] = $logos[$venue];
+    return '<img class="' . $class . ($white ? ' ' . $class . '--ink' : '') . '" src="/img/theatres/' . $file . '" alt="" loading="lazy" />';
+}
+
+/**
+ * The logo for a poster's corner: none if a festival's banner is there, or the poster
+ * already carries one, being a logo itself or We Luv Video's own flyer.
+ */
+function ctx_shot_logo(array $s) {
+    if (!empty($s['festival']) || strpos($s['poster'] ?? '', '/uploads/flyers/') === 0 || in_array($s['poster'] ?? '', [HYPERREAL_LOGO, WELUVVIDEO_LOGO], true)) return '';
+    return ctx_venue_logo($s['venue'], 'shot__logo');
 }
 
 /**

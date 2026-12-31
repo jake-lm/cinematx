@@ -113,6 +113,7 @@ function ctx_screening($s, $view) {
           <?php else: ?>
           <span class="shot__blank"><?php echo $e($s['display_title']); ?></span>
           <?php endif; ?>
+          <?php echo ctx_shot_logo($s); ?>
           <span class="shot__time"><span class="shot__t"><?php echo date('g:ia', $s['timestamp']); ?></span></span>
         </span>
         <span class="shot__title"><?php echo $e($s['display_title']); ?><?php if (!empty($s['series'])): ?><span class="shot__series"><?php echo $e($s['series']); ?></span><?php endif; ?></span>

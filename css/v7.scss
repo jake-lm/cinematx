@@ -632,6 +632,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
   color: var(--text-3);
 }
 
+// Whose screening it is: the theatre's own logo, small, in the corner nothing else uses.
+.shot__art .shot__logo {
+  position: absolute; z-index: 4; left: var(--s-2); top: var(--s-2); width: auto; max-width: 46%; height: 24px; object-fit: contain; object-position: left top;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+}
+.shot__art .shot__logo--ink { height: 28px; padding: 3px; border-radius: 999px; background: rgba(20, 18, 15, 0.82); }   // thin white lines, lost on a pale poster without it
+
 // Positions whichever chips sit in it — the chip styling itself lives on
 // .shot__t below, one per showing, so a film playing more than once today
 // (ctx_day_films() folds everything per day now, so today is the only day a
@@ -5217,6 +5224,8 @@ a.seg__btn { text-decoration: none; }
   margin: 0; font-family: var(--f-display); font-size: clamp(26px, 2.6vw, 42px); font-weight: 600; line-height: 1.05; letter-spacing: -0.03em;
   a { color: var(--text); text-decoration: none; &:hover { color: var(--red-hi); } }
 }
+.house__logo { display: block; width: auto; height: 52px; margin-bottom: var(--s-3); }
+:root:not([data-theme*="dark"]) .house__head:not(.house__head--photo) .house__logo--ink { filter: invert(1); }
 .house__where { margin: var(--s-2) 0 0; font-size: 14px; color: var(--text-3); }
 .house__say { margin: var(--s-3) 0 0; max-width: 38em; font-family: var(--f-read); font-size: var(--t-lg); line-height: 1.5; color: var(--text-2); text-wrap: pretty; }
 
