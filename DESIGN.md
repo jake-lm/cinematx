@@ -125,7 +125,7 @@ Settled across sessions. Do not relitigate without a reason.
 
 **Structure**
 - **A top bar, no left rail** (2026-12-30; admin keeps its collapsible rail). Three links didn't earn a strip of
-  every page. The links are places on the front page (Tonight, Theatres, Resources, About), lit as you pass them,
+  every page. The links are places on the front page (Tonight, News, Community, Resources, About), lit as you pass them,
   and The List, which is a page. Phones have them along the foot of the screen. Members' own pages are in a menu
   under their name. **About** is the end of the front page (`v7/_about.php`), as big as the name at the top;
   `/about/` leads there. It ends the page in the hero's projector light, mirrored (`.beam--end`).

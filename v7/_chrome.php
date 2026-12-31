@@ -30,7 +30,7 @@ $at         = $ctx_active === 'index' ? '' : CTX_HOME;
 $ctx_links  = [
     ['Tonight',   'film',         $at . '#tonight',   'tonight'],
     ['News',      'newspaper',    $at . '#news',      'news'],
-    ['Theatres',  'masks-theater', $at . '#community', 'community'],
+    ['Community', 'masks-theater', $at . '#community', 'community'],
     ['Resources', 'clapperboard', $at . '#resources', 'resources'],
     ['About',     'circle-info',  $at . '#about',     'about'],
     ['The List',  'calendar-days', '/list',           'list'],

@@ -5026,12 +5026,17 @@ a.seg__btn { text-decoration: none; }
 .reel--flash {
   --reel-pad: var(--s-5); color: #fff;
   background: radial-gradient(ellipse 60% 150% at 104% 118%, #F8B550, rgba(240, 122, 58, 0.9) 34%, transparent 74%), linear-gradient(98deg, #4B3BB5, #8E2C9F 34%, #C92C6D 66%, #DD4A48);
-  .reel__title { display: flex; align-items: baseline; gap: 0.24em; padding: 0; mask: none; }
+  .reel__title { display: flex; align-items: baseline; gap: 0.16em; padding: 0; mask: none; }
   .reel__dots { padding: 0.1em 0.04em 0.16em 0; mask: halftone(4, 60, 0.5, 1.3) 0 0 / 32px 60px; }
 }
-// The nearest free script to Instagram's own lettering. Its strokes are thin, so they're
-// thickened a little and get a finer mesh.
-.reel__script { margin: -0.2em 0; padding: 0.2em 0.1em 0.3em 0.04em; font-family: 'Grand Hotel', var(--f-display); font-size: 1.3em; font-weight: 400; line-height: 1; letter-spacing: 0; -webkit-text-stroke: 0.8px currentColor; mask: halftone(3, 60, 0.3, 0.9) 0 0 / 24px 60px; transform: translateY(-2px); }
+// The nearest free script to Instagram's own lettering. Its strokes are thin enough for
+// the dots to fray their edges, so the letters themselves are a solid outline and the
+// dotted copy sits inside it.
+.reel__script {
+  position: relative; top: -2px; margin: -0.2em 0; padding: 0.2em 0.1em 0.3em 0.04em; color: transparent; -webkit-text-stroke: 1.5px #fff;
+  font-family: 'Grand Hotel', var(--f-display); font-size: 1.3em; font-weight: 400; line-height: 1; letter-spacing: 0;
+  &::before { content: 'Instagram' / ''; position: absolute; inset: 0; padding: inherit; color: #fff; -webkit-text-stroke: 0; mask: halftone(3, 90, 0.45, 0.85) 0 0 / 24px 90px; }
+}
 .reel__flash {
   position: absolute; z-index: -1; inset: 0; opacity: 0;
   background: radial-gradient(circle at 82% 60%, rgba(226, 236, 255, 0.75), rgba(150, 178, 230, 0.22) 22%, transparent 58%);
