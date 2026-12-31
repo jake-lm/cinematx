@@ -17,10 +17,12 @@ $now     = $CTX_NOW;
 $state   = ctx_state($conn);
 $signed  = $state !== 'guest';
 
-// Someone mid-signup or awaiting an access code gets the gate, not the front
-// page. Four states, not two — see ctx_state().
-if ($state === 'onboard' || $state === 'gated') {
-    $ctx_title  = $state === 'gated' ? 'Access code — Cinema Texas' : 'Welcome — Cinema Texas';
+// Someone who hasn't said who they are yet gets the gate, not the front page. Someone
+// who hasn't confirmed their email gets it once, after that (/?welcome=1), then the
+// front page with a notice. Four states, not two — see ctx_state().
+if ($state === 'onboard' || ($state === 'gated' && isset($_GET['welcome']))) {
+    $ctx_title  = $state === 'gated' ? (ctx_me($conn)['confirmed'] ? 'Account off' : 'Check your email') . ' — Cinema Texas' : 'Welcome — Cinema Texas';
+    $ctx_quiet  = true;
     $ctx_active = 'index';
     $ctx_scroll = true;      // a form should never be trapped in a fixed panel
     $ctx_video  = false;
@@ -523,7 +525,7 @@ require __DIR__ . '/_chrome.php';
         <?php require __DIR__ . '/_classes.php'; ?>
         </div>
         <div class="houses__side">
-        <?php require __DIR__ . '/_gram.php'; require __DIR__ . '/_member.php'; require __DIR__ . '/_resources.php'; ?>
+        <?php require __DIR__ . '/_gram.php'; require __DIR__ . '/_member.php'; require __DIR__ . '/_member_film.php'; require __DIR__ . '/_resources.php'; ?>
         </div>
       </section>
       <?php endif; ?>

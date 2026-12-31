@@ -152,14 +152,25 @@ Settled across sessions. Do not relitigate without a reason.
   smaller releases and old films back in theatres. Alamo's only, and it says so.
 - **Classes** (`v7/_classes.php`, `list/classes.php`) are read from Austin School of Film and Precision Camera, film and
   video first. Anyone can add one; an admin approves it. Austin Public posts no dates, so it's a link.
-- **Contact is a form in About**, not an address (`.tell`). It's read at `/_admin/messages.php`; an email is optional.
+- **Contact is a button in About** that opens a form (`#sheet-tell`), not an address. It's read at `/_admin/messages.php`; an email is optional.
+- **Anyone can sign up** (2026-12-31); there's no access code. They confirm by a link we email, and until then get the
+  whole public site with a yellow line under the bar, never a wall. Because it's open: email and phone are hidden
+  unless a member shows them, a member's writing waits for an admin like their screenings do, Featured Member skips
+  the first week, and an account can be turned off at `/_admin/members.php`.
+- **A profile** (`users/profile.php`) is their banner with their name set large on it, then films they've made, films
+  they've saved and what they've written, with Letterboxd beside. Everything is edited in one popup there; the
+  dashboard is only for writing and screenings. Saved films are private until they say otherwise.
+- **Member Film** (`v7/member_films.php`): members add films they made, with a link and a still (YouTube's or Vimeo's
+  own if they don't send one). They show on the profile at once; an admin puts one at a time on the front page, from
+  `/_admin/member_films.php`. Changing the film takes it down until it's looked at again. It plays in place, and
+  nothing loads from YouTube or Vimeo until someone presses play.
 - **Every section title is an object** (`v7/_reel.php`), the same in both themes, with one small thing that moves:
   Screenings plain theatre red with the house lights coming up and down, Film Spotlight black on paper with a
   highlighter over one word (those two are the top of the page: keep them simple and inviting), Director Spotlight a clapperboard's
   stripes drifting along the top, In the News a news
   channel's bulletin with a light pulsing by the date (modern, not old newsprint), On Film a strip of negative moving along, Now Playing a lit
   theatre sign, Classes a blackboard, Community a corkboard in a breeze, On Instagram their colours and script with hearts going up, Featured
-  Member a star on the sidewalk, Resources a road case and its sticker. The lettering keeps the site's dots, inside a
+  Member a star on the sidewalk, Resources a road case and its sticker, Member Film a viewfinder with its light blinking. On profiles: Saved Films paper with a bookmark, Writing a blinking caret, Letterboxd its three dots. The lettering keeps the site's dots, inside a
   solid outline so thin strokes don't fray (`.reel__own`).
 - **The name is Cinema Texas** (2026-12-30), never "TX". The hero alone keeps its red comma: "Cinema, Texas". The
   web address, email and Instagram handle are unchanged.
@@ -169,7 +180,7 @@ Settled across sessions. Do not relitigate without a reason.
   the usual margin on small laptops. Those two keep the full width; phones are unaffected.
 - **Phones get bigger labels and buttons** from one block at the end of `v7.scss`: nothing under 11px, and what you
   press about 40px tall or with an unseen margin.
-- **The theatres' logos** (`ctx_venue_logo()`, `img/theatres/`) are on their panels, and small in the top left corner
+- **The theatres' logos** (`ctx_venue_logo()`, `img/theatres/`) are in the top right corner of their panels, taking no height of their own, and small in the top left corner
   of a poster. We Luv Video's flyers go without, having one already.
 - **Featured Member**, between Instagram and Resources: one member a day in a shuffled order, with their Letterboxd
   favorites and latest films. Only members who've linked Letterboxd. Never shows an email or phone.

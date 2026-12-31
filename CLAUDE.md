@@ -30,6 +30,9 @@ conversion is complete. Don't edit it.
 | `list/tmdb.php` | TMDB lookup — poster, year, runtime, plot, genres, director, Wikipedia link. Versioned cache (`TMDB_CACHE_V`). `tmdb_best()` prefers an exact normalised title match over TMDB's relevance order |
 | `list/calendar.php` `list/showings.php` `list/saved.php` | Add to calendar (one showing, by `ctx_show_id()`), every film with its showings, and a member's saved films. Films are recognised by `ctx_film_key()`; `initSaved()` applies the same rules |
 | `list/wide.php` `list/classes.php` | Alamo's new releases for Now Playing, and classes around town. Both fetched by the cache warmer |
+| `mail.php` `confirm/` | Sending email over SMTP, and the link that confirms a new member. No mail settings on a `CTX_DEBUG` machine: messages go to `data/outbox/` |
+| `users/profile.php` `v7/_edit.php` | A member's profile, and the popup that edits it (saved by `updateprof` in `dashboard/signup.php`) |
+| `v7/member_films.php` `dashboard/films.php` | Films members made; an admin picks one for the front page at `/_admin/member_films.php` |
 | `events/submit.php` | Takes everything visitors send: screenings, classes (`kind=class`) and messages (`kind=message`) |
 | `list/cache.php` | `ctx_cached_scrape()` — TTL, locking, stale-beats-empty |
 | `bin/warm-cache.php` | Cron entry point. CLI only |
@@ -87,7 +90,9 @@ requests instead of `206 Partial Content`, which blocks seeking.
 - `events` — submitted screenings, by members or anyone (`uid` 0 = not signed in): `title`, `poster`, `screentime`, `location`, `address`, `active` (0 draft, 1 live, 2 waiting for approval, 3 not approved; everyone's go live only through `_admin/event_review.php`, except admins' own).
 - `saved_films` — `uid`, `k` (IMDb id or `t:` title), `title`, `ends`, `back`. Private to the member. Visitors' stay in localStorage (`ctx-films`) and move here when they sign in
 - `classes` — sent-in classes; `active` as in `events`. `messages` — the form in About, read at `/_admin/messages.php`; `done` 1 once dealt with
-- `users` — `admin` gates `/_admin/`; `active` gates sign-in
+- `users` — `admin` gates `/_admin/`; `active` is 1 for members everyone can see. `confirmed` is when they followed our link: null and inactive means they haven't yet, set and inactive means an admin turned them off. `show_contact`, `show_saved` are their own choices, off to start
+- `email_links` — confirming links, hashed. `member_films` — `picked` is when it went on the front page, `active` 0 hidden by an admin
+- `posts` — `active` as in `events`: a member's writing waits at 2
 
 Showtimes are Unix time, `America/Chicago`.
 
@@ -102,7 +107,7 @@ Showtimes are Unix time, `America/Chicago`.
 Done, don't re-open:
 - `/_admin/` is gated by `_admin/_guard.php` — session + `users.admin` flag, 404 on denial, CSRF token on every write.
 - Error display is centralised in `database.php` behind `CTX_DEBUG` (config.php). **Never set it true on a public host.** Errors always log.
-- `dashboard/signup.php` (`activateacct`, `updateprof`, `login`) is parameterised; uid always comes from the session, never POST.
+- `dashboard/signup.php` is parameterised; uid always comes from the session, never POST.
 - `function.php` reduced to `addto`/`removefrom`; the injectable search/paging branches and `entries.php` are gone.
 - `motw/stream.php` and `_admin/delete.php` use `basename()` before touching the filesystem.
 
@@ -115,7 +120,6 @@ rules) and running `php bin/warm-cache.php` once before announcing the site.
 - [ ] **Social icons (Discord/Instagram)** — added to `header.php` as FA icons in `.menu .social`, visible fix attempted (color added to `.social a`) but user still couldn't see them — may need further investigation
 - [ ] **Firefox admin scroll fix** — deferred
 - [ ] **Mobile `/th1` optimization** — deferred
-- [ ] **Email verification on signup** — deferred
 - [ ] **Discord/Instagram real URLs** — social icon hrefs are currently `#`
 - [ ] **Retire `script.js` / `script-jlm.js`** — nothing loads them any more; the v7 conversion is complete and `startSync()` in `v7.js` supersedes `theatre_1()`. Safe to delete once you're happy.
 - [ ] **Rewrite `dashboard.js` / `quick-create.js`** in vanilla — ~1,200 lines of jQuery, the last of the old front-end.

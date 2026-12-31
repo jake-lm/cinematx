@@ -1218,9 +1218,14 @@
 
   // The form in About.
   function initTell() {
-    var form = $('#tell-form');
-    if (form) sends(form, $('#tell-err'), $('#tell-done'), 'Write something first.', function (r) {
+    var form = $('#tell-form'), done = $('#tell-done');
+    if (!form) return;
+    sends(form, $('#tell-err'), done, 'Write something first.', function (r) {
       return ['Got it. Thank you.', r.reply ? 'If it needs an answer, we\u2019ll write back.' : ''];
+    });
+    $('#sheet-tell').addEventListener('ctx:open', function () {      // ready for another, after the last
+      done.hidden = true; form.hidden = false;
+      setTimeout(function () { $('#tell-body').focus(); }, 60);
     });
   }
 
@@ -1432,7 +1437,7 @@
           html = (on.length ? '<ul class="kepts">' + on.map(row).join('') + '</ul>' : '')
             + (rest.length ? '<h3 class="library">Your library</h3><p class="kepts__say">Not playing right now. We’ll tell you here when they are.</p><ul class="kepts">' + rest.map(row).join('') + '</ul>' : '');
         }
-        html += '<p class="kepts__foot">' + (mine ? 'Saved to your profile. Only you can see these.'
+        html += '<p class="kepts__foot">' + (mine ? 'These are on <a href="/users/profile.php#saved">your profile</a>.'
           : '<button type="button" data-open="account" data-account="up">Sign up</button> to save films to your profile and see them on any device.' + (films.length ? ' For now they’re in this browser only.' : '')) + '</p>';
       }
       body.innerHTML = html;
@@ -1956,7 +1961,8 @@
           }
           var msgs = { '102': 'Fill every field and make sure the passwords match.',
                        '104': 'That email is already registered.',
-                       '108': 'Invalid access code.',
+                       '103': 'That email doesn\u2019t look right.',
+                       '109': 'Too many sign-ups from here. Try again in an hour.',
                        '110': 'Passwords must be at least 8 characters.' };
           if (err) { err.textContent = msgs[res && res.error] || 'Something went wrong.'; err.hidden = false; }
           btn.value = label; btn.disabled = false;
@@ -2171,80 +2177,85 @@
     });
   }
 
-  // ══ Profile — face upload ════════════════════════════════════════════════
-  // Only markup on your own profile page carries #who-face-input, so this is
-  // a no-op everywhere else. Reuses the same endpoint the dashboard's Account
-  // tab already uploads through — this is just a second door to it, not a
-  // second implementation.
+  // ══ Edit your profile (v7/_edit.php) ═════════════════════════════════════
+  // Pictures are saved as soon as they're picked, the rest with the form.
 
-  function initProfileFaceUpload() {
-    var input = $('#who-face-input');
-    var face  = $('#who-face');
-    if (!input || !face) return;
-
-    input.addEventListener('change', function () {
-      var file = input.files[0];
-      if (!file) return;
-
-      var reader = new FileReader();
-      reader.onload = function (e) {
-        var img = face.querySelector('img');
-        if (!img) {
-          img = document.createElement('img');
-          face.insertBefore(img, face.firstChild);
-          var letter = face.querySelector('.who__face-letter');
-          if (letter) letter.remove();
-        }
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-
+  function initEdit() {
+    var sheet = $('#sheet-edit');
+    if (!sheet) return;
+    var say = $('#edit-pic'), WHY = { too_large: 'That one is over 5MB. Try a smaller one.', invalid_type: 'That needs to be a JPG, PNG, WebP or GIF.' };
+    function send(what, file) {
       var fd = new FormData();
-      fd.append('photo', file);
-      fetch('/dashboard/profile.php?action=upload_photo', {
-        method: 'POST', body: fd, credentials: 'same-origin'
-      })
+      if (file) fd.append(what === 'photo' ? 'photo' : 'image', file);
+      say.textContent = file ? 'Uploading\u2026' : 'Removing\u2026';
+      fetch('/dashboard/profile.php?action=upload_' + what + (file ? '' : '&remove=1'), { method: 'POST', body: fd, credentials: 'same-origin' })
         .then(function (r) { return r.json(); })
-        .then(function (res) { if (!res || !res.success) location.reload(); })
-        .catch(function () { location.reload(); });
+        .then(function (r) {
+          if (!r.success) { say.textContent = WHY[r.error] || 'That didn\u2019t work. Try again.'; return; }
+          location.href = location.pathname + location.search.replace(/&(edit|error|welcome)=\w*/g, '') + '&edit=1';
+        }).catch(function () { say.textContent = 'That didn\u2019t work. Try again.'; });
+    }
+    $$('[data-pic]', sheet).forEach(function (i) { i.addEventListener('change', function () { if (i.files[0]) send(i.getAttribute('data-pic'), i.files[0]); }); });
+    $$('[data-unpic]', sheet).forEach(function (b) { b.addEventListener('click', function () { send(b.getAttribute('data-unpic')); }); });
+    if (sheet.hasAttribute('data-now')) {
+      openSheet('edit');
+      history.replaceState(null, '', location.pathname + location.search.replace(/&(edit|error)=\w*/g, ''));   // so a reload doesn't open it again
+    }
+  }
+
+  // ══ Films members made (v7/member_films.php) ═════════════════════════════
+
+  function initFilms() {
+    // YouTube and Vimeo play where the still was. Nothing of theirs loads until then.
+    document.addEventListener('click', function (e) {
+      var art = e.target.closest ? e.target.closest('[data-play]') : null;
+      if (!art || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      var box = document.createElement('div'), f = document.createElement('iframe');
+      box.className = 'mfilm__art';
+      f.src = art.getAttribute('data-play'); f.title = art.getAttribute('aria-label').replace(/^Play /, '');
+      f.allow = 'autoplay; fullscreen; picture-in-picture'; f.allowFullscreen = true;
+      box.appendChild(f); art.parentNode.replaceChild(box, art); f.focus();
+    });
+
+    var form = $('#film-form'), err = $('#film-err'), off = $('#film-remove');
+    if (!form) return;
+    var go = $('.submit-form__go', form);
+    $$('[data-film]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var x = JSON.parse(b.getAttribute('data-film') || '{}');
+        form.reset(); err.hidden = true;
+        ['id', 'title', 'year', 'did', 'url', 'about'].forEach(function (k) { form.elements[k].value = x[k] || ''; });
+        $('#film-title').textContent = x.id ? 'Edit this film' : 'Add a film';
+        off.hidden = !x.id; off.textContent = 'Remove this film';
+      });
+    });
+    function send(data, button, busy) {
+      var label = button.textContent;
+      err.hidden = true; button.disabled = true; button.textContent = busy;
+      fetch(form.action, { method: 'POST', body: data, credentials: 'same-origin' }).then(function (r) { return r.json(); })
+        .then(function (r) {
+          if (r.ok) { location.hash = 'films'; location.reload(); return; }
+          err.textContent = r.say; err.hidden = false; button.disabled = false; button.textContent = label;
+        }).catch(function () { err.textContent = 'That didn\u2019t send. Check your connection and try again.'; err.hidden = false; button.disabled = false; button.textContent = label; });
+    }
+    form.addEventListener('submit', function (e) { e.preventDefault(); if (!go.disabled) send(new FormData(form), go, 'Saving\u2026'); });
+    off.addEventListener('click', function () {
+      if (off.textContent !== 'Press again to remove it') { off.textContent = 'Press again to remove it'; return; }
+      var d = new FormData(); d.append('id', form.elements.id.value); d.append('do', 'remove');
+      send(d, off, 'Removing\u2026');
     });
   }
 
-  // ══ Profile — banner upload ══════════════════════════════════════════════
-  // Same shape as the face uploader above, but the target is a background
-  // image on the header itself rather than an <img>, so a fresh upload has
-  // to also add .who--banner and the scrim — someone with no banner yet has
-  // neither in the DOM at all until their first upload succeeds.
-
-  function initProfileBannerUpload() {
-    var input = $('#who-banner-input');
-    var header = $('.who');
-    if (!input || !header) return;
-
-    input.addEventListener('change', function () {
-      var file = input.files[0];
-      if (!file) return;
-
-      var reader = new FileReader();
-      reader.onload = function (e) {
-        header.style.backgroundImage = 'url(' + e.target.result + ')';
-        header.classList.add('who--banner');
-        if (!header.querySelector('.who__scrim')) {
-          var scrim = document.createElement('div');
-          scrim.className = 'who__scrim';
-          header.insertBefore(scrim, header.firstChild);
-        }
-      };
-      reader.readAsDataURL(file);
-
-      var fd = new FormData();
-      fd.append('image', file);
-      fetch('/dashboard/profile.php?action=upload_banner', {
-        method: 'POST', body: fd, credentials: 'same-origin'
-      })
-        .then(function (r) { return r.json(); })
-        .then(function (res) { if (!res || !res.success) location.reload(); })
-        .catch(function () { location.reload(); });
+  // "Send it again", for the link that confirms an email.
+  function initResend() {
+    $$('[data-resend]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var say = $('.resend__say', b.parentNode);
+        b.disabled = true;
+        post('/dashboard/signup.php?action=resend', {}).then(function (r) { say.textContent = r.say; b.disabled = r.ok; })
+          .catch(function () { say.textContent = 'That didn\u2019t send. Try again.'; b.disabled = false; });
+      });
     });
   }
 
@@ -2252,60 +2263,6 @@
   // Favourites and recent watches need a fresh scrape to show up, which only
   // happens on page load — so success here reloads rather than trying to
   // splice the Letterboxd card together client-side.
-
-  // ══ Profile — role pill dropdown ═════════════════════════════════════════
-  // Only Filmmaker ever renders one of these — the one tag with sub-roles to
-  // reveal — but written to handle more than one without assuming that stays
-  // true. No positioning math needed here: unlike the You menu, nothing on
-  // this page clips or scrolls, so the panel is just normal flow below the
-  // pill row rather than something reparented to <body>.
-
-  // Reparented to <body> like the custom-select menu and the you-menu — left
-  // in place, .pill-drop's own display:flex on .is-on sat in normal flow and
-  // pushed .who__links down whenever it opened. Fixed position + closing on
-  // scroll/resize (rather than repositioning) matches that same pattern.
-  function initRoleDrop() {
-    var triggers = $$('[data-role-toggle]');
-    if (!triggers.length) return;
-
-    var entries = triggers.map(function (btn) {
-      var drop = document.getElementById(btn.getAttribute('data-role-toggle'));
-      if (!drop) return null;
-      document.body.appendChild(drop);
-      return { btn: btn, drop: drop };
-    }).filter(Boolean);
-
-    function place(entry) {
-      var r = entry.btn.getBoundingClientRect();
-      entry.drop.style.left = Math.round(r.left) + 'px';
-      entry.drop.style.top  = Math.round(r.bottom + 6) + 'px';
-    }
-
-    function closeAll() {
-      entries.forEach(function (entry) {
-        entry.drop.classList.remove('is-on');
-        entry.btn.setAttribute('aria-expanded', 'false');
-      });
-    }
-
-    entries.forEach(function (entry) {
-      entry.btn.addEventListener('click', function (e) {
-        e.stopPropagation();
-        var wasOpen = entry.drop.classList.contains('is-on');
-        closeAll();
-        if (!wasOpen) {
-          place(entry);
-          entry.drop.classList.add('is-on');
-          entry.btn.setAttribute('aria-expanded', 'true');
-        }
-      });
-    });
-
-    document.addEventListener('click', closeAll);
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(); });
-    window.addEventListener('scroll', closeAll, true);
-    window.addEventListener('resize', closeAll);
-  }
 
   // ══ Instagram admin — poster crop ═══════════════════════════════════════
   // Adjust crop toggle/slider/save live outside the row's own <label> on
@@ -3459,8 +3416,8 @@
     initOverlays(); initComposer(); initNotes(); initJoin();
     initCopyLink(); initDirectory(); initTheatre(); initScreening();
     initHovercard(); initImageCycle(); initCustomSelect();
-    initProfileFaceUpload(); initProfileBannerUpload(); initLetterboxdConnect(); initYouMenu();
-    initRoleGroup(); initRoleDrop(); initPosterCrop(); initForecastVideoUpload(); initForecastProgress(); initForecastTimeline();
+    initEdit(); initFilms(); initResend(); initLetterboxdConnect(); initYouMenu();
+    initRoleGroup(); initPosterCrop(); initForecastVideoUpload(); initForecastProgress(); initForecastTimeline();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

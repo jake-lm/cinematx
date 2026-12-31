@@ -103,12 +103,21 @@ define('CTX_DEBUG', false);
 absolute paths, stack traces — are printed to visitors. Errors are written to
 the PHP error log either way.
 
+**Email.** New members confirm their address by a link we send, so fill in `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER` and
+`MAIL_PASS` (the notes are in `config.example.php`). Without them nobody new can finish signing up. Sign up once with
+an address of your own to check it arrives, and isn't in spam. `uploads/` must be writable by www-data: it holds
+`films/`, `profiles/`, `banners/` and `events/`.
+
 ---
 
 ## 3. Database
 
 Run `php bin/setup-classes.php` and `php bin/setup-messages.php` once: they make the tables for classes people
 send in and for the form in About, which can't save anything without them.
+
+Run `php bin/setup-members.php` and `php bin/setup-member-films.php` once, **before the new code goes live**: every
+sign-in reads the columns the first one adds. Everyone already a member counts as confirmed. The second makes the
+table for films members add to their profiles.
 
 Run `php bin/setup-saved.php` once: it makes the table members' saved films are
 kept in. Until then everyone's stay in their own browser.

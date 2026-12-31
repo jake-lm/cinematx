@@ -31,20 +31,9 @@ $about_goal = [
           <p>The home base for film culture in Austin, Texas.</p>
           <p>We follow the calendars of the city&rsquo;s theatres and film clubs, from the Alamo Drafthouse to one run by teenagers, and put everything they&rsquo;re showing in one place. We don&rsquo;t sell tickets. The posters lead to the people who do.</p>
           <p>Showing something yourself? <a href="/#submit" data-open="submit">Submit a screening</a>. Anyone can, and we look over each one before it goes on The List.</p>
-          <p><strong>Registration is limited</strong>, and it takes an access code. Ask around.</p>
           <div class="tell" id="contact">
-            <form class="submit-form tell__form" id="tell-form" action="/events/submit.php" method="post" novalidate>
-              <input type="hidden" name="kind" value="message" />
-              <label class="tell__ask" for="tell-body">Did we miss a screening, a film club, somewhere that rents lights? Tell us.</label>
-              <textarea class="field__input" id="tell-body" name="body" rows="4" maxlength="3000" required></textarea>
-              <div class="tell__row">
-                <input class="field__input" name="email" type="email" maxlength="255" placeholder="Your email, if you&rsquo;d like a reply" aria-label="Your email, if you&rsquo;d like a reply" autocomplete="email" value="<?php echo $signed ? ctx_e(ctx_me($conn)['email'] ?? '') : ''; ?>" />
-                <button class="btn submit-form__go" type="submit">Send</button>
-              </div>
-              <div class="submit-form__trap" aria-hidden="true"><label>Leave this empty <input name="homepage" type="text" tabindex="-1" autocomplete="off" /></label></div>
-              <p class="submit-form__err" id="tell-err" role="alert" hidden></p>
-            </form>
-            <div class="submit-done tell__done" id="tell-done" tabindex="-1" hidden><p class="submit-done__say"></p><p class="submit-done__next"></p></div>
+            <p>Did we miss a screening, a film club, somewhere that rents lights?</p>
+            <button class="btn" type="button" data-open="tell"><i class="fa-solid fa-pen" aria-hidden="true"></i> Tell us</button>
           </div>
         </div>
 
@@ -86,3 +75,31 @@ $about_goal = [
 
         <p class="colophon__fine">Very few cookies are used on this site. Passwords are one-way encrypted. Visits are counted anonymously. Ask for more info, though there is none.</p>
       </section>
+<?php ob_start(); ?>
+<section class="sheet sheet--class" id="sheet-tell" role="dialog" aria-modal="true" aria-labelledby="tell-title">
+  <div class="sheet__head">
+    <h2 class="sheet__title" id="tell-title">Tell us</h2>
+    <button class="ibtn sheet__x" type="button" data-close title="Close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <div class="sheet__body">
+    <form class="submit-form submit-form--plain" id="tell-form" action="/events/submit.php" method="post" novalidate>
+      <input type="hidden" name="kind" value="message" />
+      <div class="submit-form__in">
+        <p class="submit-form__say">Something we missed, something wrong, or just hello.</p>
+        <div class="field"><label class="field__label" for="tell-body">Your message</label>
+          <textarea class="field__input" id="tell-body" name="body" rows="6" maxlength="3000" required></textarea></div>
+        <div class="field"><label class="field__label" for="tell-email">Your email, if you&rsquo;d like a reply</label>
+          <input class="field__input" id="tell-email" name="email" type="email" maxlength="255" autocomplete="email" value="<?php echo $signed ? ctx_e(ctx_me($conn)['email'] ?? '') : ''; ?>" /></div>
+        <div class="submit-form__trap" aria-hidden="true"><label>Leave this empty <input name="homepage" type="text" tabindex="-1" autocomplete="off" /></label></div>
+        <p class="submit-form__err" id="tell-err" role="alert" hidden></p>
+        <button class="btn btn--block submit-form__go" type="submit">Send</button>
+      </div>
+    </form>
+    <div class="submit-done" id="tell-done" tabindex="-1" hidden>
+      <p class="submit-done__say"></p>
+      <p class="submit-done__next"></p>
+      <button class="btn btn--quiet" type="button" data-close>Close</button>
+    </div>
+  </div>
+</section>
+<?php $ctx_extra_sheets .= ob_get_clean(); ?>

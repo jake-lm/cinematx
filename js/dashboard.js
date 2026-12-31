@@ -12,7 +12,7 @@ $(document).ready(function() {
 
   // honour URL hash on load, default to 'write'
   var initTab = location.hash.replace('#', '');
-  activateTab(['write', 'posts', 'events', 'account'].indexOf(initTab) !== -1 ? initTab : 'write');
+  activateTab(['write', 'posts', 'events'].indexOf(initTab) !== -1 ? initTab : 'write');
 
   $('.dash-tab').on('click', function() {
     activateTab($(this).data('panel'));
@@ -116,83 +116,9 @@ $(document).ready(function() {
     });
   });
 
-  // ── Profile photo upload (Account tab) ──────────────────────────────────────
-
-  $('#profile-photo-input').on('change', function() {
-    var file = this.files[0];
-    if (!file) return;
-    var reader = new FileReader();
-    reader.onload = function(e) {
-      $('#profile-photo-preview-img').attr('src', e.target.result).show();
-      $('#profile-photo-placeholder').hide();
-    };
-    reader.readAsDataURL(file);
-
-    var fd = new FormData();
-    fd.append('photo', file);
-    $.ajax({
-      type: 'POST', url: '/dashboard/profile.php?action=upload_photo',
-      data: fd, dataType: 'json',
-      processData: false, contentType: false,
-      success: function(res) {
-        if (res.success) {
-          $('#profile-photo-remove').show();
-        } else {
-          alert('Photo upload failed.');
-        }
-      },
-      error: function() { alert('Photo upload failed.'); }
-    });
-  });
-
-  $('#profile-photo-remove').on('click', function() {
-    $('#profile-photo-preview-img').hide().attr('src', '');
-    $('#profile-photo-placeholder').show();
-    $(this).hide();
-    $.ajax({
-      type: 'POST', url: '/dashboard/profile.php?action=upload_photo&remove=1',
-      data: {}, dataType: 'json'
-    });
-  });
-
-  // ── Profile banner upload (Account tab) ─────────────────────────────────────
-
-  $('#profile-banner-input').on('change', function() {
-    var file = this.files[0];
-    if (!file) return;
-    var reader = new FileReader();
-    reader.onload = function(e) {
-      $('#profile-banner-preview-img').attr('src', e.target.result);
-      $('#profile-banner-preview').show();
-    };
-    reader.readAsDataURL(file);
-
-    var fd = new FormData();
-    fd.append('image', file);
-    $.ajax({
-      type: 'POST', url: '/dashboard/profile.php?action=upload_banner',
-      data: fd, dataType: 'json',
-      processData: false, contentType: false,
-      success: function(res) {
-        if (res.success) {
-          $('#profile-banner-remove').show();
-        } else {
-          alert('Banner upload failed.');
-        }
-      },
-      error: function() { alert('Banner upload failed.'); }
-    });
-  });
-
-  $('#profile-banner-remove').on('click', function() {
-    $('#profile-banner-preview-img').attr('src', '');
-    $('#profile-banner-preview').hide();
-    $(this).hide();
-    $.ajax({
-      type: 'POST', url: '/dashboard/profile.php?action=upload_banner&remove=1',
-      data: {}, dataType: 'json'
-    });
-  });
+  // An admin's posts go straight up. A member's wait for one (posts.active 2).
+  var postAdmin = String($('#panel-write').data('admin')) === '1';
+  var PUBLISH   = postAdmin ? 'Publish' : 'Submit for approval';
 
   // ── Save ───────────────────────────────────────────────────────────────────
 
@@ -276,6 +202,13 @@ $(document).ready(function() {
     );
   }
 
+  function setRowWaiting($row) {
+    var id = $row.data('id');
+    $row.attr('data-active', '2').removeClass('post-live');
+    $row.find('.post-status').attr('class', 'post-status status-prep').text('waiting for approval');
+    $row.find('.post-row-actions').html('<button class="post-unpublish" data-id="' + id + '">withdraw</button>');
+  }
+
   function setRowDraft($row) {
     $row.attr('data-active', '0').removeClass('post-live');
     $row.find('.post-status').attr('class', 'post-status status-draft').text('draft');
@@ -325,10 +258,14 @@ $(document).ready(function() {
         if (parseInt(res.post.active) === 1) {
           $('#post-save').text('Save');
           $('#post-publish').prop('disabled', true).text('Published');
-          setStatus('editing live post', '#5a9e6f');
+          setStatus(postAdmin ? 'editing live post' : 'live; a change sends it back for approval', '#5a9e6f');
+        } else if (parseInt(res.post.active) === 2) {
+          $('#post-save').text('Save');
+          $('#post-publish').prop('disabled', true).text('Waiting for approval');
+          setStatus('waiting for approval');
         } else {
           $('#post-save').text('Save Draft');
-          $('#post-publish').prop('disabled', false).text('Publish');
+          $('#post-publish').prop('disabled', false).text(PUBLISH);
           setStatus('draft loaded');
         }
 
@@ -405,7 +342,7 @@ $(document).ready(function() {
           $('#post-type').val('').trigger('change');
           $('#post-image-mode').val('cycle').trigger('change');
           $('#post-featured').prop('checked', false);
-          $('#post-publish').prop('disabled', true).text('Publish');
+          $('#post-publish').prop('disabled', true).text(PUBLISH);
           $('#post-save').prop('disabled', false).text('Save Draft');
           [1, 2, 3].forEach(function (n) {
             clearImagePreview(n);
@@ -463,13 +400,13 @@ $(document).ready(function() {
       data: { post_id: pid }, dataType: 'json',
       success: function(res) {
         if (res.success) {
-          setStatus('published', '#5a9e6f');
-          $('#post-publish').prop('disabled', true).text('Published');
+          setStatus(res.live ? 'published' : 'sent in; an admin will read it', '#5a9e6f');
+          $('#post-publish').prop('disabled', true).text(res.live ? 'Published' : 'Waiting for approval');
           $('#post-save').prop('disabled', true);
           autosaveOn = false;
           // flip the row in the Posts tab if it exists
           var $row = $('.draft-row[data-id="' + pid + '"]');
-          if ($row.length) setRowLive($row);
+          if ($row.length) (res.live ? setRowLive : setRowWaiting)($row);
         }
       }
     });

@@ -1,233 +1,204 @@
 <?php
 // ═══════════════════════════════════════════════════════════════════════════
 //  CINEMA TEXAS — a member's profile
-//  Who they are, what they've written, what they've been watching.
+//  Who they are over their banner; under it the films they've made, the ones
+//  they've saved and what they've written, and beside those what they've been
+//  watching.
+//
+//  Members only. Their email and phone, and their saved films, show only if
+//  they've said so (v7/_edit.php); your own page always shows you your films.
 // ═══════════════════════════════════════════════════════════════════════════
 require dirname(__DIR__) . '/v7/_lib.php';
 require_once dirname(__DIR__) . '/list/scraper_letterboxd.php';
+require_once dirname(__DIR__) . '/v7/member_films.php';
 
-$me = ctx_me($conn);
-if (!$me || ctx_state($conn) !== 'member') { header('Location: /'); exit; }
+$now = $CTX_NOW;
+$me  = ctx_me($conn);
+if (ctx_state($conn) !== 'member') { header('Location: /' . ($me ? '?welcome=1' : '')); exit; }
 
-$profile_id = (int)($_GET['id'] ?? 0);
 $q = $conn->prepare("SELECT * FROM `users` WHERE `id` = :id AND `active` = 1 LIMIT 1");
-$q->execute([':id' => $profile_id]);
+$q->execute([':id' => (int)($_GET['id'] ?? $me['id'])]);
 $who = $q->fetch(PDO::FETCH_ASSOC);
 if (!$who) { header('Location: /directory'); exit; }
 
-$is_me     = (int)$who['id'] === (int)$me['id'];
+$is_me = (int)$who['id'] === (int)$me['id'];
+$first = preg_split('/\s+/', trim($who['name']))[0];
 $who_roles = ctx_roles_grouped(ctx_user_roles($conn, $who['id']));
 
-// Their writing.
-$q = $conn->prepare(
-  "SELECT p.id, p.title, p.subtitle, p.type, p.image, p.stamp, p.edited
-   FROM posts p WHERE p.active = 1 AND p.uid = :uid AND p.type IN ('review','essay')
-   ORDER BY COALESCE(p.edited, p.stamp) DESC"
-);
-$q->execute([':uid' => $profile_id]);
+$q = $conn->prepare("SELECT id, title, subtitle, type, stamp FROM posts WHERE active = 1 AND uid = ? AND type IN ('review','essay') ORDER BY stamp DESC");
+$q->execute([$who['id']]);
 $writing = $q->fetchAll(PDO::FETCH_ASSOC);
 
-// Letterboxd — cached by the scraper, so this is cheap on repeat views.
-$lb        = !empty($who['lb']) ? fetch_letterboxd_profile($who['lb']) : ['favorites' => [], 'recent' => []];
-$favorites = $lb['favorites'] ?? [];
-$recent    = $lb['recent'] ?? [];
+$made    = ctx_member_films($conn, $who['id'], $is_me);
+$shares  = $is_me || $who['show_saved'];
+$saved   = $shares ? (ctx_saved_films($conn, $who['id']) ?? []) : [];
+[$soon, $library] = $saved ? ctx_saved_now($saved, ctx_listed($conn, $now), $now) : [[], []];
+
+$lb = !empty($who['lb']) ? fetch_letterboxd_profile($who['lb']) : [];
+
+$links = array_filter([
+    $who['lb'] ? ['Letterboxd', 'https://letterboxd.com/' . rawurlencode($who['lb']) . '/'] : null,
+    ($site = ctx_site($who['website'])) ? ['Website', $site] : null,
+    $who['show_contact'] ? ['Email', 'mailto:' . $who['email']] : null,
+    $who['show_contact'] && $who['phone'] ? ['Phone', 'tel:' . preg_replace('/[^\d+]/', '', $who['phone'])] : null,
+]);
 
 $e = 'ctx_e';
+require dirname(__DIR__) . '/v7/_reel.php';
+
+ob_start();
+if ($is_me) { require dirname(__DIR__) . '/v7/_edit.php'; require dirname(__DIR__) . '/v7/_film.php'; }
+$ctx_extra_sheets = ob_get_clean();
 
 $ctx_title  = $who['name'] . ' — Cinema Texas';
 $ctx_active = $is_me ? 'profile' : 'directory';
 $ctx_scroll = true;
 $ctx_video  = false;
-
 require dirname(__DIR__) . '/v7/_head.php';
 require dirname(__DIR__) . '/v7/_chrome.php';
 ?>
 
   <main class="canvas">
-    <div class="listing">
+    <div class="canvas__in canvas__in--index prof">
+
+      <?php if ($is_me && isset($_GET['welcome'])): ?>
+      <p class="prof__in">You&rsquo;re in. This is your profile: <button type="button" data-open="edit">add a photo and a few words</button>, or <a href="/list">go and save some films</a>.</p>
+      <?php endif; ?>
 
       <?php /* ── Who ─────────────────────────────────────────────────────── */ ?>
-      <header class="who<?php echo !empty($who['banner']) ? ' who--banner' : ''; ?>"
-              <?php if (!empty($who['banner'])): ?>style="background-image:url('/uploads/banners/<?php echo $e($who['banner']); ?>')"<?php endif; ?>>
-        <?php if (!empty($who['banner'])): ?><div class="who__scrim"></div><?php endif; ?>
-
-        <?php if ($is_me): ?>
-        <label class="who__banner-edit" for="who-banner-input"
-               title="<?php echo empty($who['banner']) ? 'Add a banner' : 'Change banner'; ?>">
-          <i class="fa-solid fa-image"></i>
-        </label>
-        <input type="file" id="who-banner-input" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none;" />
-        <?php endif; ?>
-
-        <div class="who__face"<?php echo $is_me ? ' id="who-face"' : ''; ?>>
-          <?php if (!empty($who['photo'])): ?>
-          <img src="/uploads/profiles/<?php echo $e($who['photo']); ?>" alt="<?php echo $e($who['name']); ?>" />
-          <?php else: ?><span class="who__face-letter"><?php echo $e(mb_substr($who['name'], 0, 1)); ?></span><?php endif; ?>
-          <?php if ($is_me): ?>
-          <label class="who__face-edit" for="who-face-input" title="Change photo">
-            <i class="fa-solid fa-camera"></i>
-          </label>
-          <input type="file" id="who-face-input" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none;" />
+      <header class="me<?php echo $who['banner'] ? ' me--banner' : ''; ?>">
+        <?php if ($who['banner']): ?><img class="me__banner" src="/uploads/banners/<?php echo $e($who['banner']); ?>" alt="" /><?php endif; ?>
+        <?php if ($is_me): ?><button class="btn me__edit" type="button" data-open="edit">Edit profile</button><?php endif; ?>
+        <span class="me__face"><?php if ($who['photo']): ?><img src="/uploads/profiles/<?php echo $e($who['photo']); ?>" alt="" /><?php else: echo $e(mb_strtoupper(mb_substr($who['name'], 0, 1))); endif; ?></span>
+        <div class="me__txt">
+          <h1 class="me__name<?php echo mb_strlen($who['name']) > 18 ? ' me__name--long' : ''; ?>"><?php echo $e($who['name']); ?></h1>
+          <p class="me__roles">
+            <?php foreach ($who_roles as $i => $rg): ?><?php echo $i ? ', ' : ''; ?><a href="/directory?role=<?php echo $e(ctx_slug($rg['name'])); ?>"><?php echo $e($rg['name']); ?></a><?php
+              if ($rg['subs']) echo ' (', $e(mb_strtolower(implode(', ', $rg['subs']))), ')'; endforeach; ?>
+            <?php if ($who['sign_date']): ?><span>Member since <?php echo date('F Y', (int)$who['sign_date']); ?></span><?php endif; ?>
+          </p>
+          <?php if ($who['bio']): ?><p class="me__bio"><?php echo $e($who['bio']); ?></p><?php endif; ?>
+          <?php if ($links): ?>
+          <p class="me__links"><?php foreach ($links as [$word, $href]): ?><a href="<?php echo $e($href); ?>"<?php echo strpos($href, 'http') === 0 ? ' target="_blank" rel="noopener nofollow"' : ''; ?>><?php echo $word; ?></a><?php endforeach; ?></p>
           <?php endif; ?>
-        </div>
-
-        <div class="who__body">
-          <h1 class="who__name"><?php echo $e($who['name']); ?></h1>
-          <div class="who__meta">
-            <?php foreach ($who_roles as $i => $rg): $slug = ctx_slug($rg['name']); ?>
-              <?php if ($rg['subs']): ?>
-              <button type="button" class="pill pill--expand pill--<?php echo $e($slug); ?>" data-role-toggle="role-drop-<?php echo $i; ?>" aria-expanded="false">
-                <span class="pill__dot"></span><?php echo $e($rg['name']); ?><i class="fa-solid fa-caret-down"></i>
-              </button>
-              <?php else: ?>
-              <a class="pill pill--<?php echo $e($slug); ?>" href="/directory?role=<?php echo $e($slug); ?>">
-                <span class="pill__dot"></span><?php echo $e($rg['name']); ?>
-              </a>
-              <?php endif; ?>
-            <?php endforeach; ?>
-            <?php if (!empty($who['sign_date'])): ?><span>Since <?php echo date('F Y', (int)$who['sign_date']); ?></span><?php endif; ?>
-          </div>
-
-          <?php // One after the row, not inside it — a flex child would just
-                // squeeze in next to the pills instead of appearing below them. ?>
-          <?php foreach ($who_roles as $i => $rg): if ($rg['subs']): ?>
-          <div class="pill-drop" id="role-drop-<?php echo $i; ?>">
-            <?php foreach ($rg['subs'] as $s): ?><a class="pill-drop__item" href="/directory?role=<?php echo $e(ctx_slug($s)); ?>"><?php echo $e($s); ?></a><?php endforeach; ?>
-          </div>
-          <?php endif; endforeach; ?>
-
-          <div class="who__links">
-            <?php if (!empty($who['email'])): ?>
-            <a class="ilink" href="mailto:<?php echo $e($who['email']); ?>" title="<?php echo $e($who['email']); ?>"><i class="fa-solid fa-envelope"></i></a>
-            <?php endif; ?>
-            <?php if (!empty($who['phone'])): ?>
-            <a class="ilink" href="tel:<?php echo $e($who['phone']); ?>" title="<?php echo $e($who['phone']); ?>"><i class="fa-solid fa-phone"></i></a>
-            <?php endif; ?>
-            <?php if (!empty($who['lb'])): ?>
-            <a class="ilink" href="https://letterboxd.com/<?php echo $e($who['lb']); ?>/" target="_blank" rel="noopener" title="Letterboxd"><i class="fa-solid fa-clapperboard"></i></a>
-            <?php endif; ?>
-            <?php if (!empty($who['website'])): ?>
-            <a class="ilink" href="<?php echo $e($who['website']); ?>" target="_blank" rel="noopener" title="Website"><i class="fa-solid fa-link"></i></a>
-            <?php endif; ?>
-            <?php if ($is_me): ?>
-            <a class="btn btn--quiet" href="/dashboard#account">Edit profile</a>
-            <?php endif; ?>
-          </div>
         </div>
       </header>
 
-      <div class="profile">
+      <div class="houses prof__cols">
+        <div class="houses__col">
 
-        <?php /* ── Writing ───────────────────────────────────────────────── */ ?>
-        <section class="profile__main">
-          <div class="day__label">
-            <span class="day__name">Writing</span>
-            <span class="day__rule"></span>
-            <span class="day__count"><?php echo count($writing); ?></span>
-          </div>
-
-          <?php if ($writing): ?>
-          <div class="rows-view is-on">
-            <?php foreach ($writing as $p): ?>
-            <a class="line" href="<?php echo $e(ctx_post_url($p['id'], $p['title'])); ?>">
-              <span class="line__time"><?php echo $e($p['type']); ?></span>
-              <span>
-                <span class="line__title"><?php echo $e($p['title']); ?></span>
-                <?php if (!empty($p['subtitle'])): ?>
-                <span class="line__sub"><?php echo $e($p['subtitle']); ?></span>
-                <?php endif; ?>
-              </span>
-              <span class="line__venue"><?php echo date('j M Y', $p['edited'] ?: $p['stamp']); ?></span>
-            </a>
-            <?php endforeach; ?>
-          </div>
-          <?php else: ?>
-          <p class="empty">Nothing published yet.</p>
-          <?php endif; ?>
-
-        </section>
-
-        <?php /* ── Letterboxd ────────────────────────────────────────────── */ ?>
-        <aside class="profile__side">
-          <?php if ($is_me && ($saved = ctx_saved_films($conn, $me['id']))): ?>
-          <section class="card">
-            <div class="card__head">
-              <span class="card__title">Saved films</span>
-              <button class="card__more card__more--btn" type="button" data-open="saved">See all <?php echo count($saved); ?></button>
-            </div>
-            <div class="card__body">
-              <div class="lb">
-                <div class="lb__faves">
-                  <?php foreach (array_slice($saved, 0, 8) as $f): ?>
-                  <span class="lb__fave" title="<?php echo $e($f['f']); ?>">
-                    <?php if ($f['i']): ?><img src="<?php echo $e($f['i']); ?>" alt="<?php echo $e($f['f']); ?>" loading="lazy" />
-                    <?php else: ?><span class="lb__blank"><?php echo $e($f['f']); ?></span><?php endif; ?>
-                  </span>
-                  <?php endforeach; ?>
+          <?php /* ── Films they've made ──────────────────────────────────── */ ?>
+          <?php if ($made || $is_me): ?>
+          <section class="card" id="films">
+            <?php $reel('Films by ' . $first, 'finder'); ?>
+            <div class="prof__body">
+              <?php if ($made): ?>
+              <div class="mfilms<?php echo count($made) === 1 ? ' mfilms--one' : ''; ?>">
+                <?php foreach ($made as $x): ?>
+                <div>
+                  <?php echo ctx_member_film_card($x); ?>
+                  <?php if ($is_me): ?><p class="mfilm__mine"><button type="button" data-open="film" data-film="<?php echo $e(json_encode(array_intersect_key($x, array_flip(['id', 'title', 'year', 'did', 'url', 'about'])))); ?>">Edit</button><?php
+                    echo !$x['active'] ? ' <span>Hidden by an admin, so only you see it.</span>' : ($x['picked'] ? ' <span>On the front page. Changing it takes it down until we&rsquo;ve looked again.</span>' : ''); ?></p><?php endif; ?>
                 </div>
+                <?php endforeach; ?>
               </div>
-              <p class="saved__only">Only you can see this.</p>
+              <?php elseif ($is_me): ?>
+              <p class="prof__say prof__say--none">Made something? Put it here with a link to watch it. Now and then we pick one for the front page.</p>
+              <?php endif; ?>
+              <?php if ($is_me): ?><button class="btn<?php echo $made ? ' btn--quiet' : ''; ?> mfilms__add" type="button" data-open="film" data-film="">Add a film</button><?php endif; ?>
             </div>
           </section>
           <?php endif; ?>
-          <?php if ($favorites || $recent): ?>
-          <section class="card">
-            <div class="card__head">
-              <span class="card__title">Letterboxd</span>
-              <a class="card__more" href="https://letterboxd.com/<?php echo $e($who['lb']); ?>/" target="_blank" rel="noopener">Profile &rarr;</a>
-            </div>
 
-            <div class="card__body">
-              <?php if ($favorites): ?>
-              <div class="lb">
-                <div class="lb__head">Favourites</div>
-                <div class="lb__faves">
-                  <?php foreach ($favorites as $f): ?>
-                  <a class="lb__fave" href="<?php echo $e($f['link']); ?>" target="_blank" rel="noopener" title="<?php echo $e($f['title']); ?>">
-                    <?php if (!empty($f['poster'])): ?>
-                    <img src="<?php echo $e($f['poster']); ?>" alt="<?php echo $e($f['title']); ?>" loading="lazy" />
-                    <?php else: ?><span class="lb__blank"><?php echo $e($f['title']); ?></span><?php endif; ?>
-                  </a>
-                  <?php endforeach; ?>
-                </div>
-              </div>
-              <?php endif; ?>
-
-              <?php if ($recent): ?>
-              <div class="lb">
-                <div class="lb__head">Recently watched</div>
-                <?php foreach ($recent as $r): ?>
-                <a class="lb__row" href="<?php echo $e($r['link']); ?>" target="_blank" rel="noopener">
-                  <span class="lb__title"><?php echo $e($r['title']); ?><?php if (!empty($r['year'])): ?> <span class="lb__year"><?php echo $e($r['year']); ?></span><?php endif; ?></span>
-                  <?php if (!empty($r['watched_date'])): ?>
-                  <span class="lb__date"><?php echo date('j M', strtotime($r['watched_date'])); ?></span>
-                  <?php endif; ?>
-                </a>
+          <?php /* ── Saved films ─────────────────────────────────────────── */ ?>
+          <?php if ($is_me || $saved): ?>
+          <section class="card" id="saved">
+            <?php $reel('Saved Films', 'ribbon'); ?>
+            <div class="prof__body">
+              <?php if ($soon): ?>
+              <h3 class="kit__head">Playing soon</h3>
+              <div class="house__films prof__soon">
+                <?php foreach ($soon as [$x, $d, $s]): $at = $s[0]; ?>
+                <div class="cell cell--bill"><a class="bill" href="<?php echo $e($at['url'] ?: '/list'); ?>" target="_blank" rel="noopener">
+                  <span class="bill__art<?php echo $x['i'] ? '' : ' bill__art--title'; ?>"><?php if ($x['i']): ?><img src="<?php echo $e($x['i']); ?>" alt="" loading="lazy" /><?php else: ?><span><?php echo $e($x['f']); ?></span><?php endif; ?></span>
+                  <span class="bill__txt">
+                    <span class="bill__day"><?php echo $e($at['day']); ?></span>
+                    <span class="bill__title"><?php echo $e($x['f']); ?></span>
+                    <span class="bill__time"><?php echo $e($at['time'] . ', ' . $at['place']); if (count($s) > 1) echo ', and ', count($s) - 1, ' more'; ?></span>
+                  </span>
+                </a><?php echo ctx_keep_icon($d); ?></div>
                 <?php endforeach; ?>
               </div>
               <?php endif; ?>
-            </div>
-          </section>
-          <?php elseif ($is_me && empty($who['lb'])): ?>
-          <section class="card">
-            <div class="card__head"><span class="card__title">Letterboxd</span></div>
-            <div class="card__body">
-              <div class="lb-connect">
-                <input type="text" id="lb-input" class="field__input" placeholder="username" autocomplete="off" />
-                <button class="btn" id="lb-save">Save</button>
-              </div>
-            </div>
-          </section>
-          <?php elseif ($is_me): ?>
-          <section class="card">
-            <div class="card__head"><span class="card__title">Letterboxd</span></div>
-            <div class="card__body">
-              <p class="pitch">Nothing came back from Letterboxd for <?php echo $e($who['lb']); ?> yet — double check the username in the dashboard.</p>
+
+              <?php if ($library):
+                $shelf = function (array $films) { foreach ($films as $x): ?>
+                <li class="cell"><span class="shelf__art" title="<?php echo ctx_e($x['f']); ?>"><?php if ($x['i']): ?><img src="<?php echo ctx_e($x['i']); ?>" alt="<?php echo ctx_e($x['f']); ?>" loading="lazy" /><?php else: ?><span><?php echo ctx_e($x['f']); ?></span><?php endif; ?></span><?php
+                  echo ctx_keep_icon(['k' => $x['k'], 'n' => $x['n'], 'f' => $x['f'], 'i' => $x['i']]); ?></li>
+                <?php endforeach; }; ?>
+              <h3 class="kit__head"><?php echo $soon ? 'The rest of the library' : 'Library'; ?></h3>
+              <p class="prof__say">Not playing right now.<?php if ($is_me) echo ' We&rsquo;ll tell you when they are.'; ?></p>
+              <ul class="shelf"><?php $shelf(array_slice($library, 0, 24)); ?></ul>
+              <?php if (count($library) > 24): ?>
+              <details class="lessons__more"><summary><?php echo count($library) - 24; ?> more</summary><ul class="shelf"><?php $shelf(array_slice($library, 24)); ?></ul></details>
+              <?php endif; ?>
+              <?php endif; ?>
+
+              <?php if (!$saved): ?>
+              <p class="prof__say prof__say--none">Nothing saved yet. Press the bookmark on any film on <a href="/list">The List</a> and it&rsquo;s kept here, even after it leaves theatres.</p>
+              <?php endif; ?>
+              <?php if ($is_me): ?>
+              <p class="prof__who"><?php echo $me['show_saved'] ? 'Other members can see these.' : 'Only you can see these.'; ?> <button type="button" data-open="edit">Change</button></p>
+              <?php endif; ?>
             </div>
           </section>
           <?php endif; ?>
-        </aside>
 
+          <?php /* ── Writing ─────────────────────────────────────────────── */ ?>
+          <?php if ($writing): ?>
+          <section class="card">
+            <?php $reel('Writing', 'typed', $is_me ? ['Write', '/dashboard#write'] : null); ?>
+            <ul class="works">
+              <?php foreach ($writing as $p): ?>
+              <li><a href="<?php echo $e(ctx_post_url($p['id'], $p['title'])); ?>">
+                <b><?php echo $e($p['title']); ?></b>
+                <?php if ($p['subtitle']): ?><span class="works__sub"><?php echo $e($p['subtitle']); ?></span><?php endif; ?>
+                <span class="works__when"><?php echo ucfirst($e($p['type'])), ', ', date('F j, Y', $p['stamp']); ?></span>
+              </a></li>
+              <?php endforeach; ?>
+            </ul>
+          </section>
+          <?php endif; ?>
+
+          <?php if (!$is_me && !$made && !$saved && !$writing): ?>
+          <section class="card"><p class="prof__say prof__none"><?php echo $e($first); ?> hasn&rsquo;t shared any films or writing yet.</p></section>
+          <?php endif; ?>
+        </div>
+
+        <?php /* ── Letterboxd ──────────────────────────────────────────── */ ?>
+        <div class="houses__side">
+          <?php if (!empty($lb['favorites']) || !empty($lb['recent'])): ?>
+          <section class="card">
+            <?php $reel('Letterboxd', 'dots', ['Profile', 'https://letterboxd.com/' . rawurlencode($who['lb']) . '/']); ?>
+            <div class="spot star"><?php echo ctx_star_films($lb, 10); ?></div>
+          </section>
+          <?php elseif ($is_me): ?>
+          <section class="card">
+            <?php $reel('Letterboxd', 'dots'); ?>
+            <div class="spot">
+              <?php if ($who['lb']): ?>
+              <p class="prof__say">Nothing came back for <?php echo $e($who['lb']); ?>. <button type="button" data-open="edit">Check the username</button>, or try again later.</p>
+              <?php else: ?>
+              <p class="prof__say">Add your username to show your favorites and what you&rsquo;ve watched lately.</p>
+              <div class="lb-connect">
+                <input type="text" id="lb-input" class="field__input" placeholder="Username" aria-label="Letterboxd username" autocapitalize="none" autocomplete="off" />
+                <button class="btn" id="lb-save" type="button">Add</button>
+              </div>
+              <?php endif; ?>
+            </div>
+          </section>
+          <?php endif; ?>
+        </div>
       </div>
     </div>
   </main>

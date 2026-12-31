@@ -122,13 +122,97 @@ function ctx_saved_films($conn, $uid) {
 }
 
 /**
+ * Every film on The List with its showings, in ctx_keep()'s short keys:
+ * k, n, f title, i poster, v venue, u link, s showings of [time, location, and then
+ * only where they differ from the film's, venue, link, title]. Kept for five minutes.
+ */
+function ctx_listed($conn, $now) {
+    $file = dirname(__DIR__) . '/list/cache_showings.json';
+    if (is_file($file) && filemtime($file) > $now - 300 && ($had = json_decode((string)file_get_contents($file), true))) return $had;
+    $films = [];
+    foreach (ctx_enrich(fetch_all_screenings($conn, $now, $now + CTX_LOOKAHEAD_DAYS * 86400)) as $f) {
+        [$k, $n] = ctx_film_key($f);
+        $films[$k] = $films[$k] ?? ['k' => $k, 'n' => $n, 'f' => $f['display_title'], 'i' => $f['poster'] ?? null, 'v' => $f['venue'], 'u' => $f['url'] ?? null, 's' => []];
+        $at  = $films[$k];
+        $row = [(int)$f['timestamp'], (string)($f['location'] ?? ''),
+                $f['venue'] === $at['v'] ? null : $f['venue'], ($f['url'] ?? null) === $at['u'] ? null : $f['url'],
+                $f['display_title'] === $at['f'] ? null : $f['display_title']];
+        while (end($row) === null) array_pop($row);
+        $films[$k]['s'][] = $row;
+    }
+    $films = array_values($films);
+    $tmp   = $file . '.' . getmypid();
+    if (@file_put_contents($tmp, json_encode($films, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) !== false) @rename($tmp, $file);
+    return $films;
+}
+
+/**
+ * Saved films split into [playing, the rest]. One that's playing is [saved film, its
+ * ctx_listed() row, showings of [t, day, time, place, url]], soonest first. A film is
+ * the same film by the rule in ctx_film_key(), as initSaved() has it.
+ */
+function ctx_saved_now(array $saved, array $listed, $now) {
+    $soon = $rest = [];
+    foreach ($saved as $x) {
+        $row = null; $shows = [];
+        foreach ($listed as $d) {
+            if ($d['k'] !== $x['k'] && !($d['n'] === $x['n'] && ($d['k'][0] === 't' && $d['k'][1] === ':' || strpos($x['k'], 't:') === 0))) continue;
+            $row = $row ?? $d;
+            foreach ($d['s'] as $s) {
+                if ($s[0] <= $now) continue;
+                $day     = date('Y-m-d', $s[0]);
+                $venue   = $s[2] ?? $d['v'];
+                $shows[] = ['t' => $s[0], 'time' => str_replace(':00', '', date('g:ia', $s[0])), 'url' => $s[3] ?? $d['u'],
+                            'day' => $day === date('Y-m-d', $now) ? 'Today' : ($day === date('Y-m-d', strtotime('tomorrow', $now)) ? 'Tomorrow' : date('D, M j', $s[0])),
+                            'place' => $s[1] !== '' && $venue === 'Alamo Drafthouse' ? 'Alamo ' . $s[1] : ctx_venue_short($venue)];
+            }
+        }
+        if (!$shows) { $rest[] = $x; continue; }
+        usort($shows, fn($a, $b) => $a['t'] <=> $b['t']);
+        $soon[] = [$x, $row, $shows];
+    }
+    usort($soon, fn($a, $b) => $a[2][0]['t'] <=> $b[2][0]['t']);
+    return [$soon, $rest];
+}
+
+/**
+ * Pictures people send. Redrawn rather than stored, so what's saved is a picture and
+ * nothing else (a photo's location goes with the rest), under a name nobody could
+ * guess. Both return [filename in uploads/$dir, null] or [null, what went wrong].
+ */
+function ctx_take_picture(array $up, $dir, $w, $h, $word) {
+    if (in_array($up['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) || $up['size'] > 8 * 1024 * 1024) return [null, "That $word is too big. Try a smaller one."];
+    if ($up['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($up['tmp_name'])) return [null, "That $word didn’t work. Try a JPG or PNG."];
+    return ctx_keep_picture(file_get_contents($up['tmp_name']), $dir, $w, $h, $word);
+}
+function ctx_keep_picture($raw, $dir, $w, $h, $word = 'picture') {
+    $size = @getimagesizefromstring($raw);
+    if (!$size || !in_array($size[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP, IMAGETYPE_GIF], true)) return [null, "That $word didn’t work. Try a JPG or PNG."];
+    if ($size[0] * $size[1] > 25e6) return [null, "That $word is too big. Try a smaller one."];      // before it's unpacked into memory
+    ini_set('memory_limit', '256M');
+    if (!$in = @imagecreatefromstring($raw)) return [null, "That $word didn’t work. Try a JPG or PNG."];
+    $k   = min(1, $w / $size[0], $h / $size[1]);
+    $out = imagecreatetruecolor(max(1, (int)round($size[0] * $k)), max(1, (int)round($size[1] * $k)));
+    imagefill($out, 0, 0, imagecolorallocate($out, 255, 255, 255));
+    imagecopyresampled($out, $in, 0, 0, 0, 0, imagesx($out), imagesy($out), $size[0], $size[1]);
+    $to = dirname(__DIR__) . "/uploads/$dir";
+    if (!is_dir($to)) @mkdir($to, 0775, true);
+    $file = bin2hex(random_bytes(12)) . '.jpg';
+    return @imagejpeg($out, "$to/$file", 86) ? [$file, null] : [null, "That $word didn’t save. Try again, or send it without."];
+}
+
+/** A member's website if it's safe to link to: http or https, never javascript: and such. */
+function ctx_site($url) { return preg_match('#^https?://#i', (string)$url) ? $url : null; }
+
+/**
  * The front page's member of the day. Random, but fair: everyone is shuffled
  * into an order, each gets a day, and then it's shuffled again. Only members
- * who've linked Letterboxd are in it, since that's what the card shows.
+ * who've linked Letterboxd are in it, since that's what the card shows, and not in
+ * their first week: anyone can sign up, and this is public.
  */
 function ctx_featured_member($conn, $now) {
     $all = $conn->query("SELECT id, name, photo, lb, website, sign_date FROM `users`
-                         WHERE active = 1 AND TRIM(name) <> '' AND lb <> '' ORDER BY id")->fetchAll(PDO::FETCH_ASSOC);
+                         WHERE active = 1 AND TRIM(name) <> '' AND lb <> '' AND COALESCE(sign_date, 0) < " . ((int)$now - 7 * 86400) . " ORDER BY id")->fetchAll(PDO::FETCH_ASSOC);
     if (!$all) return null;
     $day   = intdiv(strtotime(date('Y-m-d', $now) . ' UTC'), 86400);
     $round = intdiv($day, count($all));
@@ -143,7 +227,7 @@ function ctx_featured_member($conn, $now) {
 }
 
 /** Their favourites and latest films, as HTML. Empty if there's neither. */
-function ctx_star_films(array $lb) {
+function ctx_star_films(array $lb, $latest = 3) {
     $e = 'ctx_e'; $out = '';
     if ($fav = array_slice($lb['favorites'] ?? [], 0, 4)) {
         $out .= '<p class="star__k">Favorites</p><div class="lb__faves">';
@@ -153,7 +237,7 @@ function ctx_star_films(array $lb) {
         }
         $out .= '</div>';
     }
-    if ($seen = array_slice($lb['recent'] ?? [], 0, 3)) {
+    if ($seen = array_slice($lb['recent'] ?? [], 0, $latest)) {
         $out .= '<p class="star__k">Lately</p>';
         foreach ($seen as $f) {
             $out .= '<a class="lb__row" href="' . $e($f['link']) . '" target="_blank" rel="noopener"><span class="lb__title">' . $e($f['title'])
@@ -183,7 +267,8 @@ function ctx_event_status($active) {
  * two — a fact the earlier reference builds missed entirely.
  *   guest     — not signed in
  *   onboard   — signed in, but no name or role yet
- *   gated     — signed in and named, but active = 0 (needs an access code)
+ *   gated     — signed in and named, but active = 0: they haven't followed the link
+ *               we emailed yet, or an admin has turned them off (confirmed is set)
  *   member    — full access
  */
 function ctx_state($conn) {

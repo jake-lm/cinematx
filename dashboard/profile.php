@@ -10,7 +10,7 @@ if (!isset($_SESSION['username'])) {
   exit;
 }
 
-$uid_q = $conn->prepare("SELECT `id`, `photo`, `banner` FROM `users` WHERE `email` = :email");
+$uid_q = $conn->prepare("SELECT `id`, `photo`, `banner` FROM `users` WHERE `email` = :email AND `active` = 1");
 $uid_q->execute([':email' => $_SESSION['username']]);
 $row = $uid_q->fetch(PDO::FETCH_ASSOC);
 

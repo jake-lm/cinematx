@@ -20,3 +20,14 @@ define('CTX_DEBUG', false);
 // Canonical public origin, used for share links and Open Graph tags. No
 // trailing slash.
 define('CTX_SITE_URL', 'https://cinematx.net');
+
+// Sending email, which is how a new member confirms their address (mail.php). Any
+// service with SMTP works. With Gmail: host smtp.gmail.com, port 587, the full
+// address as the user, and an "app password" from the Google account's security
+// page, not the account's own. Leave blank and, on a CTX_DEBUG machine, messages
+// are written to data/outbox/ instead; anywhere else nobody can finish signing up.
+define('MAIL_HOST', '');
+define('MAIL_PORT', 587);
+define('MAIL_USER', '');
+define('MAIL_PASS', '');
+define('MAIL_FROM', '');      // blank: the same as MAIL_USER

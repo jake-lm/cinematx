@@ -11,10 +11,11 @@
 require dirname(__DIR__) . '/v7/_lib.php';
 
 $me = ctx_me($conn);
-if (!$me || ctx_state($conn) !== 'member') { header('Location: /'); exit; }
+if (!$me || ctx_state($conn) !== 'member') { header('Location: /' . ($me ? '?welcome=1' : '')); exit; }
 
 $q = $conn->prepare(
-  "SELECT id, name, email, phone, website, lb, photo, sign_date
+  "SELECT id, name, website, lb, photo, sign_date,
+          IF(show_contact = 1, email, NULL) AS email, IF(show_contact = 1, phone, NULL) AS phone
    FROM `users`
    WHERE `active` = 1 AND `name` != ''
      AND EXISTS (SELECT 1 FROM `user_roles` ur WHERE ur.uid = users.id)
@@ -129,8 +130,8 @@ require dirname(__DIR__) . '/v7/_chrome.php';
             <?php if (!empty($m['lb'])): ?>
             <a class="ilink" href="https://letterboxd.com/<?php echo $e($m['lb']); ?>/" target="_blank" rel="noopener" title="Letterboxd"><i class="fa-solid fa-clapperboard"></i></a>
             <?php endif; ?>
-            <?php if (!empty($m['website'])): ?>
-            <a class="ilink" href="<?php echo $e($m['website']); ?>" target="_blank" rel="noopener" title="Website"><i class="fa-solid fa-link"></i></a>
+            <?php if ($site = ctx_site($m['website'])): ?>
+            <a class="ilink" href="<?php echo $e($site); ?>" target="_blank" rel="noopener nofollow" title="Website"><i class="fa-solid fa-link"></i></a>
             <?php endif; ?>
             <?php if (!$is_me): ?>
             <button class="ilink ilink--save<?php echo $is_saved ? ' is-on' : ''; ?>"

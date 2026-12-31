@@ -22,7 +22,7 @@ $ctx_active = $ctx_active ?? '';
 $me         = ctx_me($conn);
 $signed     = $me !== null;
 // Member-only links are gated on full membership, not merely on being signed
-// in — someone mid-onboarding or awaiting an access code cannot use them.
+// in — someone who hasn't confirmed their email yet cannot use them.
 $full       = ctx_state($conn) === 'member';
 $on         = fn($k) => $ctx_active === $k ? ' is-on' : '';
 $at         = $ctx_active === 'index' ? '' : CTX_HOME;
@@ -141,8 +141,8 @@ $ctx_link = function ($l, $class, $inner) use ($on) {
         <i class="fa-solid fa-gauge"></i><span>Dashboard</span></a>
       <a class="you-menu__link<?php echo $on('directory'); ?>" href="/directory">
         <i class="fa-solid fa-users"></i><span>Directory</span></a>
-      <a class="you-menu__link" href="/dashboard#account">
-        <i class="fa-solid fa-gear"></i><span>Settings</span></a>
+      <a class="you-menu__link" href="/users/profile.php?id=<?php echo (int)$me['id']; ?>&amp;edit=1">
+        <i class="fa-solid fa-gear"></i><span>Edit profile</span></a>
       <a class="you-menu__link you-menu__link--phone" href="<?php echo $at; ?>#about">
         <i class="fa-solid fa-circle-info"></i><span>About</span></a>
     </div>
@@ -163,3 +163,7 @@ $ctx_link = function ($l, $class, $inner) use ($on) {
     <?php endif; ?>
   </div>
 </header>
+<?php // Until they've followed the link we emailed. $ctx_quiet: this page already says so. ?>
+<?php if (empty($ctx_admin_nav) && empty($ctx_quiet) && ctx_state($conn) === 'gated' && !$me['confirmed']): ?>
+<p class="notice"><span>Confirm your email to finish signing up. The link went to <b><?php echo ctx_e($me['email']); ?></b>.</span> <button type="button" data-resend>Send it again</button> <span class="resend__say" role="status"></span></p>
+<?php endif; ?>

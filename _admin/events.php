@@ -51,6 +51,9 @@ try {
 } catch (PDOException $x) {}
 $classes_waiting = count(array_filter($classes, fn($c) => (int)$c['active'] === 2));
 
+// Members' writing, waiting to be read. The live ones are on their profiles.
+$posts = $conn->query("SELECT p.*, u.name AS who FROM `posts` p JOIN `users` u ON u.id = p.uid WHERE p.active = 2 ORDER BY COALESCE(p.edited, p.stamp) LIMIT 50")->fetchAll(PDO::FETCH_ASSOC);
+
 $e  = 'ctx_e';
 $tz = new DateTimeZone('America/Chicago');
 
@@ -138,6 +141,37 @@ require dirname(__DIR__) . '/v7/_chrome.php';
               <span class="post-status status-live">live</span>
               <button class="btn btn--quiet btn--sm" name="do" value="takedown">Take down</button>
               <?php endif; ?>
+            </form>
+          </div>
+          <?php endforeach; ?>
+        </div>
+      </section>
+      <?php endif; ?>
+
+      <?php if ($posts): ?>
+      <section class="card adm-card" style="margin-bottom:var(--s-5)">
+        <div class="card__head">
+          <span class="card__title">Writing sent in</span>
+          <span class="adm-count"><?php echo count($posts); ?> waiting</span>
+        </div>
+        <div class="card__body card__body--flush">
+          <?php foreach ($posts as $p): ?>
+          <div class="adm-row">
+            <span class="adm-row__text">
+              <span class="adm-row__title adm-row__title--full"><?php echo $e($p['title'] ?: 'Untitled'); ?></span>
+              <span class="adm-row__sub"><?php echo $e(ucfirst($p['type'] ?: 'post')); ?> by <a href="/users/profile.php?id=<?php echo (int)$p['uid']; ?>" target="_blank"><?php echo $e($p['who']); ?></a></span>
+              <details class="adm-row__read"><summary>Read it</summary>
+                <?php if ($p['subtitle']): ?><p><b><?php echo $e($p['subtitle']); ?></b></p><?php endif; ?>
+                <?php foreach (ctx_post_images($p) as $img): ?><img src="/uploads/posts/<?php echo $e($img['file']); ?>" alt="" loading="lazy" /><?php endforeach; ?>
+                <p><?php echo nl2br($e($p['content'])); ?></p></details>
+            </span>
+            <form class="adm-row__end" action="/_admin/event_review.php" method="post">
+              <?php echo admin_csrf_field(); ?>
+              <input type="hidden" name="what" value="post">
+              <input type="hidden" name="event_id" value="<?php echo (int)$p['id']; ?>">
+              <input type="hidden" name="seen" value="<?php echo (int)($p['edited'] ?: $p['stamp']); ?>">
+              <button class="btn btn--sm" name="do" value="approve">Approve</button>
+              <button class="btn btn--quiet btn--sm" name="do" value="decline">Decline</button>
             </form>
           </div>
           <?php endforeach; ?>

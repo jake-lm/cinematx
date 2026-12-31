@@ -10,9 +10,16 @@ if (!isset($_SESSION['username'])) {
   exit;
 }
 
-$uid_q = $conn->prepare("SELECT `id` FROM `users` WHERE `email` = :email");
+$uid_q = $conn->prepare("SELECT `id`, `admin` FROM `users` WHERE `email` = :email AND `active` = 1");
 $uid_q->execute([':email' => $_SESSION['username']]);
-$uid = $uid_q->fetchColumn();
+$who = $uid_q->fetch(PDO::FETCH_ASSOC) ?: [];
+$uid = $who['id'] ?? null;
+
+// posts.active is events.active: 0 draft, 1 live, 2 waiting for an admin, 3 not
+// approved. A member's writing gets to 1 only through _admin/event_review.php, and
+// changing something live sends it back to 2, or approval would mean nothing.
+$is_admin  = (int)($who['admin'] ?? 0) === 1;
+$to_review = $is_admin ? '' : ', active = IF(active = 1, 2, active)';
 
 if (!$uid) {
   echo json_encode(['success' => false, 'error' => 'user_not_found']);
@@ -66,7 +73,7 @@ else if ($action === 'update') {
   $stmt = $conn->prepare("UPDATE `posts`
                           SET title=:title, subtitle=:subtitle, content=:content,
                               type=:type, photo_cred=:photo_cred, photo_cred2=:photo_cred2,
-                              photo_cred3=:photo_cred3, image_mode=:image_mode, edited=:edited
+                              photo_cred3=:photo_cred3, image_mode=:image_mode, edited=:edited{$to_review}
                           WHERE id=:post_id AND uid=:uid");
   $stmt->execute([
     ':title'       => $title,
@@ -87,15 +94,15 @@ else if ($action === 'update') {
 else if ($action === 'publish') {
   $post_id = (int)($_POST['post_id'] ?? 0);
 
-  $stmt = $conn->prepare("UPDATE `posts` SET active=1 WHERE id=:post_id AND uid=:uid");
-  $stmt->execute([':post_id' => $post_id, ':uid' => $uid]);
+  $stmt = $conn->prepare("UPDATE `posts` SET active=:to WHERE id=:post_id AND uid=:uid AND active<>1");
+  $stmt->execute([':to' => $is_admin ? 1 : 2, ':post_id' => $post_id, ':uid' => $uid]);
 
-  echo json_encode(['success' => true]);
+  echo json_encode(['success' => true, 'live' => $is_admin]);
 }
 else if ($action === 'unpublish') {
   $post_id = (int)($_POST['post_id'] ?? 0);
 
-  $stmt = $conn->prepare("UPDATE `posts` SET active=0 WHERE id=:post_id AND uid=:uid AND active=1");
+  $stmt = $conn->prepare("UPDATE `posts` SET active=0 WHERE id=:post_id AND uid=:uid AND active IN (1, 2)");
   $stmt->execute([':post_id' => $post_id, ':uid' => $uid]);
 
   echo json_encode(['success' => true]);
@@ -145,7 +152,7 @@ else if ($action === 'upload_image') {
       $old = __DIR__ . '/../uploads/posts/' . $row['current'];
       if (file_exists($old)) unlink($old);
     }
-    $stmt = $conn->prepare("UPDATE `posts` SET `$slot`=NULL WHERE id=:post_id AND uid=:uid");
+    $stmt = $conn->prepare("UPDATE `posts` SET `$slot`=NULL{$to_review} WHERE id=:post_id AND uid=:uid");
     $stmt->execute([':post_id' => $post_id, ':uid' => $uid]);
     echo json_encode(['success' => true]); exit;
   }
@@ -182,7 +189,7 @@ else if ($action === 'upload_image') {
     echo json_encode(['success' => false, 'error' => 'move_failed']); exit;
   }
 
-  $stmt = $conn->prepare("UPDATE `posts` SET `$slot`=:image WHERE id=:post_id AND uid=:uid");
+  $stmt = $conn->prepare("UPDATE `posts` SET `$slot`=:image, edited=UNIX_TIMESTAMP(){$to_review} WHERE id=:post_id AND uid=:uid");
   $stmt->execute([':image' => $filename, ':post_id' => $post_id, ':uid' => $uid]);
 
   echo json_encode(['success' => true, 'filename' => $filename]);
@@ -190,6 +197,7 @@ else if ($action === 'upload_image') {
 else if ($action === 'feature') {
   $post_id  = (int)($_POST['post_id'] ?? 0);
   $featured = (int)($_POST['featured'] ?? 0);
+  if (!$is_admin) { echo json_encode(['success' => false, 'error' => 'admins_only']); exit; }
 
   $stmt = $conn->prepare("UPDATE `posts` SET featured=:featured WHERE id=:post_id AND uid=:uid");
   $stmt->execute([':featured' => $featured ? 1 : 0, ':post_id' => $post_id, ':uid' => $uid]);
@@ -200,11 +208,11 @@ else if ($action === 'delete') {
   $post_id = (int)($_POST['post_id'] ?? 0);
 
   // fetch image filename before deleting row
-  $check = $conn->prepare("SELECT image FROM `posts` WHERE id=:post_id AND uid=:uid AND active=0");
+  $check = $conn->prepare("SELECT image FROM `posts` WHERE id=:post_id AND uid=:uid AND active IN (0, 3)");
   $check->execute([':post_id' => $post_id, ':uid' => $uid]);
   $row = $check->fetch(PDO::FETCH_ASSOC);
 
-  $stmt = $conn->prepare("DELETE FROM `posts` WHERE id=:post_id AND uid=:uid AND active=0");
+  $stmt = $conn->prepare("DELETE FROM `posts` WHERE id=:post_id AND uid=:uid AND active IN (0, 3)");
   $stmt->execute([':post_id' => $post_id, ':uid' => $uid]);
 
   // unlink image file if one existed

@@ -34,9 +34,8 @@ if (!empty($ctx_extra_sheets)) echo $ctx_extra_sheets;
 <?php
 $err = $_GET['error'] ?? null;
 $msg = ['100' => 'That email and password don’t match.',
-        '102' => 'Registration error.',
+        '102' => 'Fill every field and make sure the passwords match.',
         '104' => 'That email is already registered.',
-        '108' => 'That access code is not valid.',
         '109' => 'Too many failed attempts. Wait fifteen minutes and try again.',
         '110' => 'Passwords must be at least 8 characters.',
         '106' => 'Add your name and pick a role.'][$err] ?? null;
@@ -53,11 +52,11 @@ $in  = in_array($err, ['100', '109'], true);   // these two come from signing in
   <div class="sheet__body">
     <?php if ($msg): ?><p class="account__err" data-said role="alert"><?php echo ctx_e($msg); ?></p><?php endif; ?>
 
-    <?php // Email, password and code only. A new member's name and role are asked
-          // for by _gate.php, where initJoin() sends them once this goes through. ?>
+    <?php // Email and password only. A new member's name and role are asked for by
+          // _gate.php, where initJoin() sends them once this goes through. ?>
     <form id="join-form" data-pane="up"<?php echo $in ? ' hidden' : ''; ?>>
       <h2 class="account__title">Become a member</h2>
-      <p class="account__say">Registration is limited, so you’ll need an access code.</p>
+      <p class="account__say">Save films to your profile, find other members, and write for the site. It’s free. We’ll email you a link to confirm it’s you.</p>
       <p class="account__err" id="join-error" role="alert" hidden></p>
       <input type="hidden" name="ajax" value="1" />
       <div class="field"><label class="field__label" for="j-email">Email</label>
@@ -68,8 +67,7 @@ $in  = in_array($err, ['100', '109'], true);   // these two come from signing in
         <div class="field"><label class="field__label" for="j-pw2">Confirm password</label>
           <input class="field__input" id="j-pw2" type="password" name="pw2" autocomplete="new-password" /></div>
       </div>
-      <div class="field"><label class="field__label" for="j-code">Access code</label>
-        <input class="field__input" id="j-code" type="text" name="code" placeholder="Ask around." autocomplete="off" /></div>
+      <div class="submit-form__trap" aria-hidden="true"><label>Leave this empty <input name="homepage" type="text" tabindex="-1" autocomplete="off" /></label></div>
       <input class="btn btn--block account__go" type="submit" value="Sign up" />
     </form>
 

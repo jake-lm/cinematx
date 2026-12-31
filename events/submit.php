@@ -89,21 +89,8 @@ if ($class) {
 $poster = null;
 $up     = $_FILES['poster'] ?? null;
 if ($up && $up['error'] !== UPLOAD_ERR_NO_FILE) {
-    if (in_array($up['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) || $up['size'] > 8 * 1024 * 1024) submit_no('That poster is too big. Try a smaller one.');
-    $size = $up['error'] === UPLOAD_ERR_OK && is_uploaded_file($up['tmp_name']) ? @getimagesize($up['tmp_name']) : false;
-    if (!$size || !in_array($size[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP, IMAGETYPE_GIF], true)) submit_no('That poster didn’t work. Try a JPG or PNG.');
-    if ($size[0] * $size[1] > 25e6) submit_no('That poster is too big. Try a smaller one.');   // before it's unpacked into memory
-    ini_set('memory_limit', '256M');
-    $in = @imagecreatefromstring(file_get_contents($up['tmp_name']));
-    if (!$in) submit_no('That poster didn’t work. Try a JPG or PNG.');
-    $k   = min(1, 1000 / $size[0], 1500 / $size[1]);
-    $out = imagecreatetruecolor(max(1, (int)round($size[0] * $k)), max(1, (int)round($size[1] * $k)));
-    imagefill($out, 0, 0, imagecolorallocate($out, 255, 255, 255));
-    imagecopyresampled($out, $in, 0, 0, 0, 0, imagesx($out), imagesy($out), $size[0], $size[1]);
-    $dir = dirname(__DIR__) . '/uploads/events';
-    if (!is_dir($dir)) @mkdir($dir, 0775, true);
-    $poster = bin2hex(random_bytes(12)) . '.jpg';        // not guessable while it waits
-    if (!@imagejpeg($out, "$dir/$poster", 86)) submit_no('The poster didn’t save. Try again, or send it without.', 500);
+    [$poster, $why] = ctx_take_picture($up, 'events', 1000, 1500, 'poster');
+    if (!$poster) submit_no($why);
 }
 
 $conn->prepare("INSERT INTO `events` (uid, title, screentime, location, address, poster, stamp, active) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")

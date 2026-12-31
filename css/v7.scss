@@ -1725,19 +1725,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .role-sub__hint { margin: var(--s-1) 0; @include label(var(--t-3xs), var(--text-4)); }
 
-// The only .pill that ever gets this is Filmmaker — the one tag in the
-// taxonomy with children to reveal. Deliberately not a new visual style:
-// the pill itself looks exactly like every other one, plus a caret.
-.pill--expand {
-  font: inherit; cursor: pointer;
-  i { font-size: 0.75em; transition: transform var(--t-fast) var(--ease); }
-  &[aria-expanded="true"] i { transform: rotate(180deg); }
-}
-
-// A muted category cue, not a second color scheme — the pill itself keeps
-// its one shared style; this is just a small hint at which top-level role
-// it is. Member (everyone, effectively) gets a neutral dot rather than a
-// hue of its own.
 .pill__dot {
   width: 6px; height: 6px; flex: none;
   border-radius: 50%;
@@ -1748,31 +1735,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .pill--enthusiast .pill__dot { background: #6E9C7B; }
 .pill--member     .pill__dot { background: var(--text-4); }
 
-// Reparented to <body> and positioned under its trigger pill by
-// initRoleDrop() — fixed, not in flow, so opening it can't push .who__links
-// (or anything else on the page) around the way an in-flow reveal did.
-.pill-drop {
-  display: none;
-  position: fixed;
-  z-index: 720;
-  flex-wrap: wrap; gap: 4px;
-  max-width: 260px;
-  padding: var(--s-2);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
-  &.is-on { display: flex; }
-}
-
-.pill-drop__item {
-  padding: 2px var(--s-2);
-  border-radius: 4px;
-  background: var(--surface-2);
-  text-decoration: none;
-  @include label(9px, var(--text-2));
-  &:hover { background: var(--surface-3); }
-}
 
 // ═══════════════════════════════════════════════════════════════════════════
 //  CUSTOM SELECT
@@ -3459,131 +3421,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 //  PROFILE  (/users/profile.php)
 // ═══════════════════════════════════════════════════════════════════════════
 
-.who {
-  position: relative;   // anchors .who__scrim and .who__banner-edit
-  display: flex; align-items: center; gap: var(--s-5);
-  padding: var(--s-7) 0 var(--s-6);
-  border-bottom: 1px solid var(--line);
-  margin-bottom: var(--s-7);
-}
-
-// The optional banner photo behind the whole header. Contained within .who
-// rather than bleeding to the viewport edge — full-bleed has never once
-// worked out for this project. Sized generously enough that a wide photo
-// actually reads as one, not a sliver behind the text.
-.who--banner {
-  background-size: cover; background-position: center;
-  padding: var(--s-6);
-  min-height: 220px;
-  border-radius: var(--radius);
-}
-
-// Legibility for whatever the photo happens to be. On the two-column desktop
-// row it's a left-to-right gradient — strong where the name and links sit,
-// fading out toward the right so the photo actually shows through — and a
-// flat scrim once the header stacks to a single column below, where there is
-// no "toward the right" left to fade into.
-.who__scrim {
-  position: absolute; inset: 0;
-  z-index: 0;
-  border-radius: inherit;
-  background: linear-gradient(to right, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.08));
-}
-
-// Persistent rather than hover-only like .who__face-edit — this covers the
-// whole header, not one small circle, so "hover to discover it" doesn't
-// really work at this scale. Doubles as the only way to notice the feature
-// exists at all before you have a banner set.
-.who__banner-edit {
-  position: absolute; top: var(--s-4); right: var(--s-4); z-index: 2;
-  display: flex; align-items: center; justify-content: center;
-  width: 34px; height: 34px;
-  background: rgba(20, 18, 15, 0.55);
-  border-radius: 50%;
-  color: #fff; font-size: var(--t-sm); cursor: pointer;
-  transition: background var(--t-fast) var(--ease);
-  &:hover { background: rgba(20, 18, 15, 0.8); }
-}
-
-.who__face {
-  position: relative;   // anchors .who__face-edit
-  width: 84px; height: 84px; flex: none;
-  border-radius: 50%; overflow: hidden;
-  background: var(--surface-3);
-  display: flex; align-items: center; justify-content: center;
-  font-family: var(--f-display); font-size: var(--t-xl); font-weight: 600;
-  text-transform: uppercase; color: var(--text-3);
-  img { width: 100%; height: 100%; object-fit: cover; }
-}
-
-// Only ever rendered on your own profile. Hidden until hovered rather than
-// a permanent button sitting on someone's face — it's your photo, so the
-// affordance only needs to be there when you're the one looking at it.
-.who__face-edit {
-  position: absolute; inset: 0;
-  display: flex; align-items: center; justify-content: center;
-  background: rgba(20, 18, 15, 0.55);
-  color: #fff; font-size: var(--t-md);
-  opacity: 0; cursor: pointer;
-  transition: opacity var(--t-fast) var(--ease);
-  .who__face:hover & { opacity: 1; }
-}
-
 .lb-connect {
   display: flex; gap: var(--s-2);
   padding: var(--s-4);
 }
 .lb-connect .field__input { width: 50%; flex: none; padding: var(--s-3); }
-
-// Needs to be positioned, not just the default static flex child it was —
-// .who__scrim is also positioned, and paint order for a mix of positioned
-// and non-positioned siblings ignores DOM order in non-positioned's favour.
-// Without this the scrim drew on top of the name and links, not behind them.
-.who__body { position: relative; z-index: 1; min-width: 0; }
-
-.who__name {
-  margin: 0;
-  font-family: var(--f-display);
-  font-size: clamp(24px, 2.6vw, 34px);
-  font-weight: 600;
-  letter-spacing: -0.022em;
-  line-height: 1.06;
-}
-
-.who__meta  { display: flex; align-items: center; gap: var(--s-3); margin-top: var(--s-3);
-              @include label(var(--t-3xs), var(--text-3)); }
-.who__links { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-4); }
-
-// White against the scrim regardless of theme — the underlying photo makes
-// "match the paper/dark tokens" meaningless here.
-.who--banner {
-  .who__name { color: #fff; }
-  .who__meta { color: rgba(255, 255, 255, 0.75); }
-  .pill      { background: rgba(255, 255, 255, 0.15); border-color: rgba(255, 255, 255, 0.3); color: #fff; }
-  .ilink     { color: rgba(255, 255, 255, 0.85); &:hover { background: rgba(255, 255, 255, 0.15); color: #fff; } }
-  .btn--quiet { border-color: rgba(255, 255, 255, 0.4); color: #fff;
-                &:hover { background: rgba(255, 255, 255, 0.15); } }
-}
-
-.profile {
-  display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
-  gap: var(--s-7);
-  align-items: start;
-  padding-bottom: var(--s-9);
-}
-
-.profile__main { min-width: 0; }
-.profile__side { min-width: 0; }
-
-.profile__main .rows-view {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  overflow: hidden;
-  background: var(--surface);
-  .line:last-child { border-bottom: none; }
-}
-
 
 // ── Letterboxd ─────────────────────────────────────────────────────────────
 
@@ -3624,15 +3466,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .lb__year  { color: var(--text-4); }
 .lb__date  { flex: none; @include label(9px, var(--text-4)); }
 
-@media (max-width: 900px) {
-  .profile { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
-  .who { flex-direction: column; align-items: flex-start; gap: var(--s-4); }
-
-  // No "toward the right" once the header stacks to one column — the
-  // gradient's whole reason stops applying, so it becomes a flat scrim
-  // behind the stacked photo, name and links instead.
-  .who__scrim { background: rgba(0, 0, 0, 0.55); }
-}
 
 // ═══════════════════════════════════════════════════════════════════════════
 //  DASHBOARD  (/dashboard/)
@@ -3887,50 +3720,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 // ── Account ────────────────────────────────────────────────────────────────
 
-.profile-photo-wrap {
-  display: flex; align-items: center; gap: var(--s-5);
-  padding-bottom: var(--s-6);
-  margin-bottom: var(--s-6);
-  border-bottom: 1px solid var(--line);
-}
-
-.profile-photo-circle {
-  width: 84px; height: 84px; flex: none;
-  border-radius: 50%; overflow: hidden;
-  background: var(--surface-3);
-  display: flex; align-items: center; justify-content: center;
-  color: var(--text-4); font-size: var(--t-xl);
-  img { width: 100%; height: 100%; object-fit: cover; }
-}
-
-.profile-photo-actions { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
-
-.profile-banner-wrap {
-  padding-bottom: var(--s-6);
-  margin-bottom: var(--s-6);
-  border-bottom: 1px solid var(--line);
-}
-
-.profile-banner-preview {
-  width: 100%; max-width: 420px;
-  aspect-ratio: 3 / 1;
-  border-radius: var(--radius); overflow: hidden;
-  background: var(--surface-3);
-  margin-bottom: var(--s-3);
-  img { width: 100%; height: 100%; object-fit: cover; }
-}
-
-.profile-banner-actions { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
-
-.profile-photo-remove {
-  padding: var(--s-2) var(--s-3);
-  background: transparent; border: 1px solid var(--line); border-radius: 6px;
-  cursor: pointer; @include label(9px, var(--text-3));
-  &:hover { border-color: var(--red); color: var(--red-hi); }
-}
-
-.dash-form { max-width: 560px; }
-.dash-form .btn { margin-top: var(--s-3); }
 
 @media (max-width: 640px) {
   .draft-row  { flex-wrap: wrap; }
@@ -5072,6 +4861,37 @@ a.seg__btn { text-decoration: none; }
 }
 @keyframes led { to { background-position: 0 0; } }
 
+// A film a member made: through the viewfinder, recording.
+.reel--finder { --reel-pad: var(--s-5); border-color: #050505; background: radial-gradient(ellipse 80% 140% at 30% 20%, #34383A, #131516 75%); color: #F4F4EE; }
+.reel__frame { position: absolute; inset: 9px; opacity: 0.6; --c: #F4F4EE; background:
+  linear-gradient(var(--c) 0 0) 0 0 / 16px 1.5px, linear-gradient(var(--c) 0 0) 0 0 / 1.5px 16px, linear-gradient(var(--c) 0 0) 100% 0 / 16px 1.5px, linear-gradient(var(--c) 0 0) 100% 0 / 1.5px 16px,
+  linear-gradient(var(--c) 0 0) 0 100% / 16px 1.5px, linear-gradient(var(--c) 0 0) 0 100% / 1.5px 16px, linear-gradient(var(--c) 0 0) 100% 100% / 16px 1.5px, linear-gradient(var(--c) 0 0) 100% 100% / 1.5px 16px; background-repeat: no-repeat; }
+.reel__rec { position: absolute; top: 17px; right: 22px; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; line-height: 1; &::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #F0322B; animation: caret 2s steps(1) infinite; } }
+
+// On a profile. Saved Films: paper, with a bookmark let down over the edge.
+.reel--ribbon { --reel-pad: var(--s-5); border-color: #CFC3AB; background: #EDE4D1; color: #2A1E17; }
+.reel__ribbon {
+  position: absolute; z-index: -1; right: clamp(20px, 5cqi, 44px); top: -14px; width: 26px; height: 76px; background: linear-gradient(90deg, #7D2328, #A5343A 60%, #8A282D);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%); transform-origin: 50% 0; animation: ribbon 7s ease-in-out infinite alternate;
+}
+@keyframes ribbon { from { transform: translateY(-9px); } to { transform: none; } }
+
+// Writing: a typed page, the caret still blinking.
+.reel--typed {
+  --reel-pad: var(--s-5); border-color: #23303A; background: #33444F; color: #F1EEE4;
+  .reel__title::after { content: ''; align-self: center; width: 4px; height: 0.86em; margin-left: 0.06em; background: #F6D77A; animation: caret 1.2s steps(1) infinite; }
+}
+@keyframes caret { 50% { opacity: 0; } }
+
+// Letterboxd: their three dots, taking turns to brighten.
+.reel--dots { --reel-pad: var(--s-5); border-color: #0E1114; background: #1B2127; color: #fff; }
+.reel__three {
+  order: -1; flex: none; display: flex; mix-blend-mode: normal;
+  i { width: 24px; height: 24px; border-radius: 50%; background: #FF8000; mix-blend-mode: screen; animation: three 6s ease-in-out infinite; }
+  i + i { margin-left: -7px; background: #00E054; animation-delay: 1s; } i + i + i { background: #40BCF4; animation-delay: 2s; }
+}
+@keyframes three { 0%, 40%, 100% { opacity: 0.72; } 15% { opacity: 1; } }
+
 // Community: the corkboard by the door, its name cut out of flyers.
 .reel--board {
   --reel-pad: var(--s-5); border-color: #3E2917;
@@ -5199,12 +5019,10 @@ a.seg__btn { text-decoration: none; }
   a { color: var(--red-hi); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; overflow-wrap: anywhere; }
   p:last-child { margin-bottom: 0; }
 }
-// Tell us: a note, sent from where the question's asked. Read at /_admin/messages.php.
-.tell { margin-top: var(--s-5); font-family: var(--f-ui); scroll-margin-top: calc(var(--bar) + var(--s-6)); }
-.tell__form { display: block; textarea { display: block; min-height: 104px; line-height: 1.45; resize: vertical; } .submit-form__err { margin: var(--s-3) 0 0; } }
-.tell__ask { display: block; margin-bottom: var(--s-3); font-size: 17px; font-weight: 600; line-height: 1.35; color: var(--text); text-wrap: pretty; }
-.tell__row { display: flex; gap: var(--s-2); margin-top: var(--s-2); .field__input { flex: 1; min-width: 0; } .btn { flex: none; height: auto; margin: 0; padding-inline: var(--s-5); } }
-.tell__done { padding: var(--s-5) 0; text-align: left; .submit-done__say { color: var(--text); } }
+// Tell us: opens a popup. Read at /_admin/messages.php.
+.tell { margin-top: var(--s-5); scroll-margin-top: calc(var(--bar) + var(--s-6)); p { margin-bottom: var(--s-3) !important; } .btn { padding: var(--s-3) var(--s-5); i { margin-right: 6px; } } }
+.submit-form textarea.field__input { line-height: 1.45; resize: vertical; }
+.adm-row__read { margin-top: 6px; font-size: 14px; summary { cursor: pointer; color: var(--red-hi); } p { max-width: 44em; line-height: 1.55; overflow-wrap: anywhere; } img { max-width: 220px; margin: var(--s-3) var(--s-2) 0 0; border-radius: 6px; } }
 .adm-row__note { display: block; margin-bottom: 4px; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; color: var(--text); }
 
 // Not a nonprofit yet: said plainly, with the offices that decide it.
@@ -5402,6 +5220,101 @@ a.wire__item:hover b, a.wire__item:focus-visible b { text-decoration: underline;
   .sheet--class { width: 100vw; }
 }
 
+// ── A member's profile ─────────────────────────────────────────────────────
+// Their banner is the ground their name is set on, dark in both themes, like a
+// theatre's photo. Without one it's the projector's light.
+.prof { padding-bottom: var(--s-7); }
+.prof > * { grid-column: 1 / -1; }
+.prof__cols { margin-top: 0; }
+.prof__in { margin: 0; padding: var(--s-4) var(--s-5); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); font-size: 16px; line-height: 1.5; }
+.prof__in, .prof__say, .prof__who { a, button { padding: 0; background: none; border: 0; font: inherit; color: var(--text); text-decoration: underline; text-decoration-color: var(--red-hi); text-underline-offset: 3px; cursor: pointer; &:hover { color: var(--red-hi); } } }
+.me {
+  position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end; gap: clamp(20px, 2.6vw, 40px);
+  min-height: clamp(260px, 25vw, 380px); padding: clamp(20px, 3vw, 44px); border: 1px solid var(--line); border-radius: var(--radius); color: #F6F1E6;
+  background: radial-gradient(ellipse 60% 120% at 100% 0%, rgba(214, 158, 74, 0.34), transparent 70%), radial-gradient(ellipse 50% 90% at 0% 100%, rgba(146, 46, 50, 0.4), transparent 72%), #14120F;
+}
+.me--banner::after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, rgba(15, 13, 11, 0.55), transparent 75%), linear-gradient(transparent 8%, rgba(15, 13, 11, 0.86)); }
+.me__banner { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.me__edit { position: absolute; top: clamp(14px, 1.6vw, 24px); right: clamp(14px, 1.6vw, 24px); background: rgba(15, 13, 11, 0.62); border-color: rgba(246, 241, 230, 0.32); color: #F6F1E6; }
+.me__face {
+  flex: none; display: flex; align-items: center; justify-content: center; width: clamp(96px, 11vw, 168px); aspect-ratio: 1; overflow: hidden; border-radius: 50%;
+  background: #86282D; font-family: var(--f-name); font-size: clamp(44px, 5vw, 76px); font-weight: 500; color: #FFF3DC; box-shadow: 0 0 0 4px rgba(246, 241, 230, 0.14);
+  img { display: block; width: 100%; height: 100%; object-fit: cover; }
+}
+.me__txt { min-width: 0; }
+.me__name { margin: 0; font-family: var(--f-name); font-size: clamp(38px, 5.4vw, 88px); font-weight: 500; line-height: 0.95; letter-spacing: -0.045em; overflow-wrap: break-word; text-wrap: balance; }
+.me__name--long { font-size: clamp(32px, 4vw, 62px); }
+.me__roles { margin: var(--s-3) 0 0; font-size: 15px; line-height: 1.5; color: rgba(246, 241, 230, 0.86); a { color: inherit; text-decoration: none; &:hover { text-decoration: underline; text-underline-offset: 3px; } } span { display: block; color: rgba(246, 241, 230, 0.66); } }
+.me__bio { max-width: 40em; margin: var(--s-3) 0 0; font-family: var(--f-read); font-size: var(--t-lg); line-height: 1.5; color: #F6F1E6; overflow-wrap: anywhere; }
+.me__links { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-4) 0 0; a { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border: 1px solid rgba(246, 241, 230, 0.32); border-radius: 999px; background: rgba(15, 13, 11, 0.35); font-size: 14px; font-weight: 500; color: #F6F1E6; text-decoration: none; &:hover { background: #F6F1E6; color: #14120F; } } }
+
+.prof__body { padding: 0 var(--s-5) var(--s-5); }
+.prof__say { margin: 0; font-size: 15px; line-height: 1.5; color: var(--text-2); }
+.prof__say--none { padding-top: var(--s-5); font-size: 16px; }
+.prof__none { padding: var(--s-5); }
+.prof__who { margin: var(--s-5) 0 0; padding-top: var(--s-4); border-top: 1px solid var(--line); font-size: 14px; color: var(--text-3); }
+.prof .bill__art { border-radius: 6px; }
+.prof .card { scroll-margin-top: calc(var(--bar) + var(--s-6)); }
+.prof .bill__time { display: block; -webkit-line-clamp: none; white-space: normal; overflow: visible; }
+// A film they made, here and on the front page.
+.mfilms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5); padding-top: var(--s-5); }
+.mfilms--one { grid-template-columns: minmax(0, 1fr); }
+.mfilms__add { margin-top: var(--s-5); }
+.mfilm__art {
+  position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 6px; background: #14120F; color: #F6F1E6; text-decoration: none;
+  img, iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
+  &:hover .mfilm__play { background: var(--red); }
+}
+.mfilm__name { position: absolute; inset: 0; display: flex; align-items: flex-end; padding: var(--s-4); font-family: var(--f-name); font-size: 24px; font-weight: 500; line-height: 1.05; background: radial-gradient(ellipse 80% 120% at 100% 0%, rgba(214, 158, 74, 0.34), transparent 70%); overflow-wrap: anywhere; }
+.mfilm__play { position: absolute; inset: 0; margin: auto; display: flex; align-items: center; justify-content: center; width: 58px; height: 58px; border-radius: 50%; background: rgba(15, 13, 11, 0.72); font-size: 19px; transition: background var(--t-fast) var(--ease); i { margin-left: 3px; } }
+.mfilm__title { margin: var(--s-3) 0 0; font-size: 20px; font-weight: 600; line-height: 1.2; letter-spacing: -0.015em; overflow-wrap: anywhere; span { font-weight: 400; color: var(--text-3); } }
+.mfilm__by { margin: 3px 0 0; font-size: 15px; line-height: 1.4; color: var(--text-2); &:empty { display: none; } a { color: inherit; text-decoration: underline; text-underline-offset: 3px; &:hover { color: var(--red-hi); } } }
+.mfilm__about { margin: var(--s-2) 0 0; font-family: var(--f-read); font-size: var(--t-md); line-height: 1.5; color: var(--text-2); overflow-wrap: anywhere; }
+.mfilm__go { display: inline-block; margin-top: var(--s-2); font-size: 14px; color: var(--text-3); &:hover { color: var(--red-hi); } }
+.mfilm__mine { margin: var(--s-2) 0 0; font-size: 13px; line-height: 1.45; color: var(--text-3); button { padding: 0; background: none; border: 0; font: inherit; color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; } span { margin-left: 6px; } }
+.adm-row__still { flex: none; width: 96px; aspect-ratio: 16 / 9; border-radius: 4px; object-fit: cover; }
+
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: var(--s-3); margin: var(--s-4) 0 0; padding: 0; list-style: none; }
+.shelf__art {
+  display: block; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 5px; background: var(--surface-3);
+  img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  > span { display: flex; align-items: flex-end; height: 100%; padding: 10px; font-size: 13px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+}
+.works { margin: 0; padding: 0 var(--s-5); list-style: none;
+  li + li { border-top: 1px solid var(--line); }
+  a { display: block; padding: var(--s-4) 0; color: var(--text); text-decoration: none; &:hover b { color: var(--red-hi); } }
+  b { display: block; font-size: 20px; font-weight: 600; line-height: 1.2; letter-spacing: -0.015em; }
+}
+.works__sub { display: block; margin-top: 4px; font-size: 15px; line-height: 1.45; color: var(--text-2); }
+.works__when { display: block; margin-top: 4px; font-size: 13px; color: var(--text-3); }
+.prof .lb-connect { padding: var(--s-3) 0 0; .field__input { flex: 1; width: auto; min-width: 0; font-size: 16px; } }
+
+.sheet--edit { width: min(560px, calc(100vw - 2 * var(--s-6))); .sheet__title { margin: 0; } }
+.edit__pics { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin-bottom: var(--s-5); padding-bottom: var(--s-5); border-bottom: 1px solid var(--line); > div { display: flex; align-items: center; gap: var(--s-2); } label { position: relative; overflow: hidden; } input { position: absolute; inset: 0; opacity: 0; font-size: 60px; cursor: pointer; } label:focus-within { border-color: var(--red-hi); } }
+.edit__off { padding: 6px; background: none; border: 0; font: inherit; font-size: 13px; color: var(--text-3); cursor: pointer; &:hover { color: var(--red-hi); } }
+.edit__say { width: 100%; margin: 0; font-size: 13px; color: var(--text-3); }
+.edit__show { margin: var(--s-2) 0 var(--s-5); padding: var(--s-4) 0 0; legend { padding: 0; } border: 0; border-top: 1px solid var(--line);
+  legend { float: left; width: 100%; margin-bottom: var(--s-2); font-size: 15px; font-weight: 600; }
+  label { clear: both; display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; font-size: 15px; line-height: 1.4; cursor: pointer; overflow-wrap: anywhere; }
+  input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--red); }
+}
+
+// Until they've confirmed their email: a line under the bar, in the page's own row.
+.notice { grid-column: 1; margin: 0; padding: 10px var(--s-6); background: #F6D77A; font-size: 14px; line-height: 1.45; text-align: center; color: #241C08; button { padding: 0; background: none; border: 0; font: inherit; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; &:disabled { opacity: 0.5; cursor: default; } } }
+.app--top:has(> .notice) { grid-template-rows: var(--bar) auto minmax(0, 1fr) auto; > .notice { grid-row: 2; } > .canvas { grid-row: 3; } > .rail { grid-row: 4; } }
+.resend__say { font-size: 14px; }
+.gate .resend__say { margin: var(--s-3) 0 0; color: var(--text-2); &:empty { display: none; } }
+.gate__dev { padding: var(--s-3); border: 1px dashed var(--line-2); border-radius: 6px; font-size: 15px; a { color: var(--red-hi); text-decoration: underline; } }
+
+@media (max-width: 760px) {
+  .me { flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: var(--s-4); min-height: 320px; padding: 72px var(--s-4) var(--s-5); }
+  .prof__body, .works { padding-inline: var(--s-4); }
+  .mfilms { grid-template-columns: minmax(0, 1fr); }
+  .shelf { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+  .sheet--edit { width: 100vw; }
+  .notice { padding-inline: var(--s-4); }
+}
+
 // ── The theatres ───────────────────────────────────────────────────────────
 // Full width under both columns, one panel each: the place on the left, what
 // it's showing on the right.
@@ -5418,7 +5331,7 @@ a.wire__item:hover b, a.wire__item:focus-visible b { text-decoration: underline;
 // its middle (the sign, usually) stays clear of them; on phones it's behind them.
 .house__head { position: relative; padding: clamp(20px, 2.4vw, 32px) clamp(20px, 2.4vw, 40px) 0; }
 .house__head--photo {
-  display: flex; align-items: flex-end; min-height: 210px; padding-bottom: clamp(18px, 2vw, 26px); overflow: hidden; isolation: isolate; background: #14120F;
+  display: flex; align-items: flex-end; min-height: 168px; padding-bottom: clamp(18px, 2vw, 26px); overflow: hidden; isolation: isolate; background: #14120F;
   &::after {
     content: ''; position: absolute; z-index: -1; inset: 0;
     background:
@@ -5558,7 +5471,9 @@ a.wire__item:hover b, a.wire__item:focus-visible b { text-decoration: underline;
   margin: 0; font-family: var(--f-display); font-size: clamp(26px, 2.6vw, 42px); font-weight: 600; line-height: 1.05; letter-spacing: -0.03em;
   a { color: var(--text); text-decoration: none; &:hover { color: var(--red-hi); } }
 }
-.house__logo { display: block; width: auto; height: 52px; margin-bottom: var(--s-3); }
+.house__logo { position: absolute; top: clamp(16px, 1.8vw, 24px); right: clamp(16px, 1.8vw, 24px); display: block; width: auto; height: 52px; }
+.house__head--photo .house__logo { filter: drop-shadow(0 1px 8px rgba(0, 0, 0, 0.75)); }
+.house__head:has(.house__logo) .house__name, .house__head:has(.house__logo) .house__where { padding-right: 120px; }   // room for it
 :root:not([data-theme*="dark"]) .house__head:not(.house__head--photo) .house__logo--ink { filter: invert(1); }
 .house__where { margin: var(--s-2) 0 0; font-size: 14px; color: var(--text-3); }
 .house__say { margin: var(--s-3) 0 0; max-width: 38em; font-family: var(--f-read); font-size: var(--t-lg); line-height: 1.5; color: var(--text-2); text-wrap: pretty; }
@@ -5612,6 +5527,7 @@ a.wire__item:hover b, a.wire__item:focus-visible b { text-decoration: underline;
     &::after { background: linear-gradient(rgba(15, 13, 11, 0.22), rgba(15, 13, 11, 0.8) 62%); }
     .house__say { font-size: var(--t-md); }
   }
+  .house__logo { height: 44px; }
   // Swiped sideways, running off the panel's edge so it's plain there's more.
   .house__films:not(.house__films--few) {
     grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 124px; gap: var(--s-3);

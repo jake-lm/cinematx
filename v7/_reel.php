@@ -3,7 +3,7 @@
 //  A front-page section's title. Each is an object of its own ("Section titles"
 //  in v7.scss): $reel(title, kind, [link text, href]). Kinds: house, marker,
 //  slate, celluloid, bulletin, board, flash, star, chalk,
-//  crate, led. Needs $now.
+//  crate, led, finder; and on a profile ribbon, typed, dots. Needs $now.
 //
 //  The words in 'own' are in lettering of their own, dots inside a solid outline;
 //  any others are in the site's. 'set' is the scenery, all of it decoration.
@@ -19,6 +19,10 @@ $reel_kinds = [
     'board'   => ['own' => ['Community'],         'set' => '<span class="reel__pins"><i></i><i></i><i></i></span>'],
     'flash'   => ['own' => ['Instagram'],         'set' => '<span class="reel__flash"></span><span class="reel__flash reel__flash--b"></span><span class="reel__hearts"><i></i><i></i><i></i></span>'],
     'star'    => ['own' => ['Featured', 'Member'], 'set' => '<span class="reel__star"><i></i></span>'],
+    'finder'  => ['own' => [],                    'set' => '<span class="reel__frame"></span><span class="reel__rec">REC</span>'],
+    'ribbon'  => ['own' => [],                    'set' => '<span class="reel__ribbon"></span>'],
+    'typed'   => ['own' => [],                    'set' => ''],
+    'dots'    => ['own' => [],                    'set' => '<span class="reel__three"><i></i><i></i><i></i></span>'],
     'crate'   => ['own' => ['Resources'],         'set' => '<span class="reel__edge"></span><span class="reel__edge reel__edge--foot"></span><span class="reel__label"></span>'],
 ];
 

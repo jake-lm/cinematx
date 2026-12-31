@@ -8,7 +8,7 @@ if (!isset($_SESSION['username'])) {
   echo json_encode(['success' => false, 'error' => 'not_logged_in']); exit;
 }
 
-$uid_q = $conn->prepare("SELECT id, name, photo FROM users WHERE email = :email");
+$uid_q = $conn->prepare("SELECT id, name, photo, admin FROM users WHERE email = :email AND active = 1");
 $uid_q->execute([':email' => $_SESSION['username']]);
 $uid_row = $uid_q->fetch(PDO::FETCH_ASSOC);
 
@@ -42,7 +42,7 @@ $post_type = in_array($type, ['post', 'review', 'essay', 'note']) ? $type : 'pos
 try {
   $stmt = $conn->prepare(
     "INSERT INTO posts (uid, title, subtitle, content, type, stamp, active)
-     VALUES (:uid, :title, :subtitle, :content, :type, :stamp, 1)"
+     VALUES (:uid, :title, :subtitle, :content, :type, :stamp, :active)"
   );
   $stmt->execute([
     ':uid'      => $uid,
@@ -51,9 +51,10 @@ try {
     ':content'  => $content,
     ':type'     => $post_type,
     ':stamp'    => time(),
+    ':active'   => $uid_row['admin'] ? 1 : 2,      // a member's waits for an admin; see dashboard/post.php
   ]);
 } catch (PDOException $e) {
-  echo json_encode(['success' => false, 'error' => $e->getMessage()]); exit;
+  echo json_encode(['success' => false, 'error' => 'not_saved']); exit;
 }
 
 echo json_encode([

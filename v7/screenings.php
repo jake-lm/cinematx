@@ -1191,6 +1191,15 @@ function ctx_film_key(array $f) {
     return [!empty($f['imdb']) ? $f['imdb'] : 't:' . $n, $n];
 }
 
+const CTX_KEEP_MARK = '<svg viewBox="0 0 12 16" aria-hidden="true"><path d="M1.5 1.5h9v12.4L6 10.6l-4.5 3.3z"/></svg>';
+
+/** Just the bookmark, for a film already in the short keys (ctx_listed(), ctx_saved_films()). */
+function ctx_keep_icon(array $row) {
+    $h = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
+    return '<button class="keep" type="button" data-act="save" data-keep="' . $h(json_encode($row, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))
+         . '" aria-pressed="false" aria-label="Save ' . $h($row['f']) . '" title="Save">' . CTX_KEEP_MARK . '</button>';
+}
+
 /**
  * The buttons that save a film or put a showing on a calendar, carrying what
  * initSaved() needs: which film, and every showing of $f still to come. An icon
@@ -1212,14 +1221,13 @@ function ctx_keep(array $f, $words = false) {
     $h    = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
     $name = $f['display_title'] ?? $f['title'];
     [$k, $n] = ctx_film_key($f);
-    $data = $h(json_encode(array_filter([
+    $row = array_filter([
         'k' => $k, 'n' => $n, 'f' => $name, 'i' => $f['poster'] ?? null, 'v' => $f['venue'] ?? '', 'u' => $f['url'] ?? null,
         's' => array_values($shows),
-    ]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-    $mark = '<svg viewBox="0 0 12 16" aria-hidden="true"><path d="M1.5 1.5h9v12.4L6 10.6l-4.5 3.3z"/></svg>';
-    if (!$words) {
-        return '<button class="keep" type="button" data-act="save" data-keep="' . $data . '" aria-pressed="false" aria-label="Save ' . $h($name) . '" title="Save">' . $mark . '</button>';
-    }
+    ]);
+    if (!$words) return ctx_keep_icon($row);
+    $data = $h(json_encode($row, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    $mark = CTX_KEEP_MARK;
     return '<p class="keeps" data-keep="' . $data . '"><button class="keepw" type="button" data-act="save" aria-pressed="false">' . $mark . ' <span>Save</span></button>'
          . ($shows ? '<button class="keepw" type="button" data-act="cal">Add to calendar</button>' : '') . '</p>';
 }

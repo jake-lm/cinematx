@@ -11,7 +11,7 @@ $star = ctx_featured_member($conn, $now);
 if (!$star) return;
 [$star_lb, $star_fresh] = lb_saved($star['lb']);
 $star_roles = array_column(ctx_roles_grouped(ctx_user_roles($conn, $star['id'])), 'name');
-$star_site  = preg_match('#^https?://#i', (string)$star['website']) ? $star['website'] : null;
+$star_site  = ctx_site($star['website']);
 $star_page  = $state === 'member' ? '/users/profile.php?id=' . (int)$star['id'] : null;
 ?>
         <?php /* Featured Member */ ?>
