@@ -142,6 +142,9 @@ $ctx_link = function ($l, $class, $inner) use ($on) {
         <i class="fa-solid fa-circle-info"></i><span>About</span></a>
     </div>
     <?php endif; ?>
+    <?php if (empty($ctx_admin_nav)): ?>
+    <button class="ibtn savedb" type="button" data-open="saved" title="Saved screenings" aria-label="Saved screenings"><svg viewBox="0 0 12 16" aria-hidden="true"><path d="M1.5 1.5h9v12.4L6 10.6l-4.5 3.3z"/></svg><span class="savedb__n" id="saved-n" hidden></span></button>
+    <?php endif; ?>
     <?php if ($signed): ?>
       <?php if ($full): ?><a class="ibtn" href="/dashboard" title="Write"><i class="fa-solid fa-pen"></i></a><?php endif; ?>
       <?php if ($full && (int)($me['admin'] ?? 0) === 1): ?>

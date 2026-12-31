@@ -560,6 +560,7 @@ function ctx_group_sheet(array $e) {
       &middot; <?php echo (int)$e['n_showings']; ?> showing<?php echo $e['n_showings'] === 1 ? '' : 's'; ?></div>
 
     <?php foreach ($e['films'] as $f): ?>
+    <div class="cell cell--fold">
     <a class="fold__film" href="<?php echo $h($f['url'] ?: '#'); ?>" target="_blank" rel="noopener">
       <span class="fold__art">
         <?php if (!empty($f['poster'])): ?><img src="<?php echo $h($f['poster']); ?>" alt="" loading="lazy" /><?php endif; ?>
@@ -571,7 +572,8 @@ function ctx_group_sheet(array $e) {
         <?php endif; ?>
         <span class="fold__times"><?php echo $h(ctx_showings_label($f['showings'])); ?></span>
       </span>
-    </a>
+    </a><?php echo ctx_keep($f); ?>
+    </div>
     <?php endforeach; ?>
   </div>
 </aside>
@@ -650,7 +652,7 @@ function ctx_fold_children($s, $view) {
         $href  = !empty($f['url']) ? $f['url'] : '#';
 
         if ($view === 'grid') { ?>
-      <a class="shot is-hidden" <?php echo $attrs; ?> href="<?php echo $e($href); ?>" target="_blank" rel="noopener">
+      <div class="cell"><a class="shot is-hidden" <?php echo $attrs; ?> href="<?php echo $e($href); ?>" target="_blank" rel="noopener">
         <span class="shot__art">
           <?php if (!empty($f['poster'])): ?>
           <img src="<?php echo $e($f['poster']); ?>" alt="<?php echo $e($f['display_title']); ?>" loading="lazy" />
@@ -664,16 +666,16 @@ function ctx_fold_children($s, $view) {
         </span>
         <span class="shot__title"><?php echo $e($f['display_title']); ?></span>
         <span class="shot__venue"><?php echo $e($times); ?></span>
-      </a>
+      </a><?php echo ctx_keep($f); ?></div>
         <?php } else { ?>
-      <a class="line is-hidden" <?php echo $attrs; ?> href="<?php echo $e($href); ?>" target="_blank" rel="noopener">
+      <div class="cell cell--line"><a class="line is-hidden" <?php echo $attrs; ?> href="<?php echo $e($href); ?>" target="_blank" rel="noopener">
         <span class="line__time"><?php echo date('g:ia', $f['showings'][0]['t']); ?></span>
         <span>
           <span class="line__title"><?php echo $e($f['display_title']); ?></span>
           <span class="line__sub"><?php echo $e(implode(' · ', ctx_bits($f, false))); ?> &middot; <?php echo $e($times); ?></span>
         </span>
         <span class="line__venue"><?php echo date('D', $f['showings'][0]['t']); ?></span>
-      </a>
+      </a><?php echo ctx_keep($f); ?></div>
         <?php }
     }
 }
@@ -711,11 +713,12 @@ function ctx_fold_repeats(array $entries, $per_day = false) {
             $key .= '|' . (new DateTime('@' . $f['timestamp']))->setTimezone($tz)->format('Ymd');
         }
         if (!isset($at[$key])) {
-            $f['showings'] = [];
+            $f['showings'] = $f['every'] = [];      // `every` is never thinned out below; ctx_keep() offers them all
             $at[$key] = count($out);
             $out[] = $f;
         }
         $out[$at[$key]]['showings'][] = ['t' => $f['timestamp'], 'loc' => $f['location'] ?? ''];
+        $out[$at[$key]]['every'][]    = ['t' => $f['timestamp'], 'loc' => $f['location'] ?? '', 'url' => $f['url'] ?? null];
     }
 
     // A card announces itself by its earliest showing, and merging moved
@@ -855,7 +858,7 @@ function ctx_day_section($day) {
       if (!empty($s['is_group'])) { ctx_fold_card($s, 'grid'); ctx_fold_children($s, 'grid'); continue; }
     ?>
     <?php $times = ctx_time_lines($s['showings'] ?? [['t' => $s['timestamp'], 'loc' => $s['location'] ?? '']]); $stack = count($times) > 1; ?>
-    <a class="shot<?php echo ($s['source'] ?? '') === 'user' ? ' shot--member' : ''; ?><?php echo $stack ? ' shot--fold' : ''; ?>"
+    <div class="cell"><a class="shot<?php echo ($s['source'] ?? '') === 'user' ? ' shot--member' : ''; ?><?php echo $stack ? ' shot--fold' : ''; ?>"
        data-venue="<?php echo $e(ctx_slug($s['venue'])); ?>" data-source="<?php echo ($s['source'] ?? '') === 'user' ? 'user' : 'venue'; ?>"
        data-count="<?php echo count($times); ?>"<?php echo ctx_screening_hover($s); ?>
        href="<?php echo $e($s['url'] ?: '/list'); ?>"<?php echo ($s['source'] ?? '') === 'user' ? '' : ' target="_blank" rel="noopener"'; ?>>
@@ -874,10 +877,10 @@ function ctx_day_section($day) {
       </span>
       <span class="shot__title"><?php echo $e($s['display_title']); ?><?php if (!empty($s['series'])): ?><span class="shot__series"><?php echo $e($s['series']); ?></span><?php endif; ?></span>
       <span class="shot__venue">
-        <?php if (($s['source'] ?? '') === 'user'): ?><span class="shot__by">&#9679; By a member</span>
+        <?php if (($s['source'] ?? '') === 'user'): ?><span class="shot__by">&#9679; Sent in</span>
         <?php else: ?><?php echo $e(implode(' · ', array_merge([ctx_venue_short($s['venue'])], ctx_bits($s, false, false)))); ?><?php endif; ?>
       </span>
-    </a>
+    </a><?php echo ctx_keep($s); ?></div>
     <?php endforeach; ?>
   </div>
 
@@ -885,7 +888,7 @@ function ctx_day_section($day) {
     <?php foreach ($day['films'] as $s):
       if (!empty($s['is_group'])) { ctx_fold_card($s, 'rows'); ctx_fold_children($s, 'rows'); continue; }
     ?>
-    <a class="line<?php echo ($s['source'] ?? '') === 'user' ? ' line--member' : ''; ?>"
+    <div class="cell cell--line"><a class="line<?php echo ($s['source'] ?? '') === 'user' ? ' line--member' : ''; ?>"
        data-venue="<?php echo $e(ctx_slug($s['venue'])); ?>" data-source="<?php echo ($s['source'] ?? '') === 'user' ? 'user' : 'venue'; ?>"
        data-count="<?php echo count($s['showings'] ?? [1]); ?>"<?php echo ctx_screening_hover($s); ?>
        href="<?php echo $e($s['url'] ?: '/list'); ?>"<?php echo ($s['source'] ?? '') === 'user' ? '' : ' target="_blank" rel="noopener"'; ?>>
@@ -896,13 +899,13 @@ function ctx_day_section($day) {
           <?php elseif (!empty($s['series'])): ?><span class="line__series"><?php echo $e($s['series']); ?></span><?php endif; ?>
         </span>
         <span class="line__sub">
-          <?php if (($s['source'] ?? '') === 'user'): ?><span class="shot__by">&#9679; By a member</span> &middot; <?php endif; ?>
+          <?php if (($s['source'] ?? '') === 'user'): ?><span class="shot__by">&#9679; Sent in</span> &middot; <?php endif; ?>
           <?php echo $e(implode(' · ', ctx_bits($s))); ?>
           <?php if (!empty($s['showings']) && count($s['showings']) > 1): ?>&middot; <?php echo $e(implode(' · ', ctx_time_lines($s['showings']))); ?><?php endif; ?>
         </span>
       </span>
       <span class="line__venue"><?php echo $day['is_today'] ? 'Today' : date('D', $s['timestamp']); ?></span>
-    </a>
+    </a><?php echo ctx_keep($s); ?></div>
     <?php endforeach; ?>
   </div>
 
@@ -999,7 +1002,11 @@ function ctx_film_box(array $f, $h = 'h3') {
     $size   = fn($w) => preg_replace('#/t/p/w\d+/#', "/t/p/$w/", $poster);   // TMDB's; others come one size
     $logo   = in_array($poster, [HYPERREAL_LOGO, WELUVVIDEO_LOGO], true);
     $days   = [];
-    foreach ($f['lines'] as $l) $days[$l['day']][] = $l;
+    $every  = [];
+    foreach ($f['lines'] as $l) {
+        $days[$l['day']][] = $l;
+        foreach ($l['times'] as $t => $u) $every[] = ['t' => $t, 'loc' => $l['loc'], 'venue' => $l['venue'], 'url' => $u];
+    }
     $venues = array_unique(array_column($f['lines'], 'venue'));
     $where  = $f['only_venue'] ? implode(', ', array_filter([$f['only_venue'], $f['only_loc']])) : count($venues) . ' theatres';
     ob_start(); ?>
@@ -1042,13 +1049,14 @@ function ctx_film_box(array $f, $h = 'h3') {
             $place = implode(' · ', array_filter([
                 $f['only_format'] ? null : $l['format'],
                 $f['only_venue'] ? ($f['only_loc'] === null ? $l['loc'] : null) : trim(ctx_venue_short($l['venue']) . ' ' . $l['loc']),
-                $l['member'] ? 'By a member' : null,
+                $l['member'] ? 'Sent in' : null,
             ])); ?>
           <span class="film__line" data-t="<?php echo $l['t']; ?>" data-venue="<?php echo $e(ctx_slug($l['venue'])); ?>" data-source="<?php echo $l['member'] ? 'user' : 'venue'; ?>"><?php foreach ($l['times'] as $t => $u): ?><a class="film__time"<?php echo $link($u); ?>><?php echo str_replace(':00', '', date('g:ia', $t)); if ($place !== ''): ?> <small><?php echo $e($place); ?></small><?php endif; ?></a><?php endforeach; ?></span>
           <?php endforeach; ?>
         </div>
         <?php endforeach; ?>
       </div>
+      <?php echo ctx_keep(['every' => $every] + $f, true); ?>
     </div>
   </div>
 </article>
@@ -1126,6 +1134,47 @@ function ctx_screening_hover($s) {
                       . (empty($s['timestamp']) ? '' : ' · ' . date('D j M, g:ia', $s['timestamp'])), ' ·'),
         'link'  => empty($s['wiki']) ? null : ['href' => $s['wiki'], 'label' => 'Wikipedia'],
     ]);
+}
+
+/** How long to allow for a film nobody gives a length for, in minutes. The same figure is in initSaved(). */
+const CTX_USUAL_RUNTIME = 120;
+
+/** One showing's name, the same wherever it's worked out. initSaved() in v7.js builds it too, so change both. */
+function ctx_show_id($title, $venue, $loc, $t) {
+    return ctx_slug($title) . '.' . ctx_slug($venue) . '.' . ctx_slug($loc) . '.' . (int)$t;
+}
+
+/**
+ * The buttons that save a screening or put it on a calendar, carrying what
+ * initSaved() needs to know: every showing of $f still to come. An icon for a
+ * poster or a row, or with $words, "Save" and "Add to calendar" spelled out.
+ * Nothing at all once every showing has started.
+ */
+function ctx_keep(array $f, $words = false) {
+    $now   = $GLOBALS['CTX_NOW'] ?? time();
+    $shows = [];
+    foreach ($f['every'] ?? $f['showings'] ?? [['t' => $f['timestamp'], 'loc' => $f['location'] ?? '']] as $s) {
+        if ($s['t'] <= $now) continue;
+        $row = [(int)$s['t'], (string)($s['loc'] ?? ''), $s['venue'] ?? null, $s['url'] ?? null];   // the last two only where they differ from the film's
+        if ($row[2] === ($f['venue'] ?? null)) $row[2] = null;
+        if ($row[3] === ($f['url'] ?? null))   $row[3] = null;
+        while (end($row) === null) array_pop($row);
+        $shows["$row[0]|$row[1]|" . ($row[2] ?? '')] = $row;
+    }
+    if (!$shows) return '';
+    ksort($shows);
+    $h    = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
+    $name = $f['display_title'] ?? $f['title'];
+    $data = $h(json_encode(array_filter([
+        'f' => $name, 'i' => $f['poster'] ?? null, 'r' => (int)($f['runtime'] ?? 0), 'v' => $f['venue'] ?? '', 'u' => $f['url'] ?? null,
+        's' => array_values($shows),
+    ]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    $mark = '<svg viewBox="0 0 12 16" aria-hidden="true"><path d="M1.5 1.5h9v12.4L6 10.6l-4.5 3.3z"/></svg>';
+    if (!$words) {
+        return '<button class="keep" type="button" data-act="save" data-keep="' . $data . '" aria-pressed="false" aria-label="Save ' . $h($name) . '" title="Save">' . $mark . '</button>';
+    }
+    return '<p class="keeps" data-keep="' . $data . '"><button class="keepw" type="button" data-act="save" aria-pressed="false">' . $mark . ' <span>Save</span></button>'
+         . '<button class="keepw" type="button" data-act="cal">Add to calendar</button></p>';
 }
 
 /** Stable slug used for filter matching in the client. */

@@ -283,7 +283,10 @@ require __DIR__ . '/_chrome.php';
               </div>
             </div>
             <p class="spot__body spot__body--clip"><?php echo $e($pick['overview']); ?></p>
-            <a class="spot__more" href="<?php echo $e($pick['url'] ?: '/list'); ?>" target="_blank" rel="noopener"><?php echo $e($pick['venue']); ?> &rarr;</a>
+            <div class="spot__end">
+              <a class="spot__more" href="<?php echo $e($pick['url'] ?: '/list'); ?>" target="_blank" rel="noopener"><?php echo $e($pick['venue']); ?> &rarr;</a>
+              <?php echo ctx_keep($pick, true); ?>
+            </div>
           </article>
         </section>
         <?php endif; ?>
@@ -501,7 +504,7 @@ require __DIR__ . '/_chrome.php';
               <?php foreach ($films as $f):
                 // No poster of its own (or only the venue's logo): the title is the poster.
                 $art = in_array($f['poster'] ?? '', ['', HYPERREAL_LOGO, WELUVVIDEO_LOGO], true) ? null : $f['poster']; ?>
-              <a class="bill" href="<?php echo $e($f['url'] ?: $t['link']); ?>" target="_blank" rel="noopener"<?php echo $few ? '' : ctx_screening_hover($f); ?>>
+              <div class="cell cell--bill"><a class="bill" href="<?php echo $e($f['url'] ?: $t['link']); ?>" target="_blank" rel="noopener"<?php echo $few ? '' : ctx_screening_hover($f); ?>>
                 <span class="bill__art<?php echo $art ? '' : ' bill__art--title'; ?>">
                   <?php if ($art): ?><img src="<?php echo $e($art); ?>" alt="" loading="lazy" /><?php else: ?><span><?php echo $e($f['display_title']); ?></span><?php endif; ?>
                 </span>
@@ -511,7 +514,7 @@ require __DIR__ . '/_chrome.php';
                   <span class="bill__time"><?php echo $e(ctx_showing_line($f['showings'], $few ? 2 : 1)); ?></span>
                   <?php if ($few && !empty($f['overview'])): ?><span class="bill__plot"><?php echo $e($f['overview']); ?></span><?php endif; ?>
                 </span>
-              </a>
+              </a><?php echo ctx_keep($f); ?></div>
               <?php endforeach; ?>
             </div>
 

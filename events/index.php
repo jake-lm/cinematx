@@ -115,6 +115,13 @@ require dirname(__DIR__) . '/v7/_chrome.php';
         <?php endif; ?>
       </div>
 
+      <?php // The same shape fetch_all_screenings() gives it, so it's one saved screening from either place.
+      echo ctx_keep(ctx_enrich([[
+          'title' => $event['title'], 'timestamp' => (int)$event['screentime'], 'venue' => $event['location'], 'location' => null,
+          'poster' => $event['poster'] ? '/uploads/events/' . $event['poster'] : null, 'runtime' => $event['runtime'] ?? null,
+          'url' => ($event['ticket_url'] ?? '') ?: '/events/?id=' . $id,
+      ]])[0], true); ?>
+
       <?php if ($member && !empty($event['author_name'])): ?>
       <div class="reading__share">
         <a class="face" href="/users/profile.php?id=<?php echo (int)$event['uid']; ?>" title="<?php echo $e($event['author_name']); ?>">

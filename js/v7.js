@@ -1173,6 +1173,199 @@
       .then(function (html) { if (html.trim()) box.innerHTML = html; }).catch(function () {});
   }
 
+  // ══ Saved screenings ═════════════════════════════════════════════════════
+  // Kept in this browser and nowhere else. The buttons come from ctx_keep(),
+  // which puts a film and its showings in data-keep. One showing saves at a
+  // press; several open the popup (v7/_saved.php) to ask which. It also lists
+  // what's saved, checked against /list/showings.php so a changed or dropped
+  // showing says so.
+
+  var openSheet = function () {};      // initOverlays() fills this in
+
+  function initSaved() {
+    var sheet = $('#sheet-saved');
+    if (!sheet) return;
+    var KEY = 'ctx-saved', title = $('#saved-title'), body = $('#saved-body'), badge = $('#saved-n');
+    var asking = null;                 // {film, only, day}: the popup is asking about one film
+    var listed = null;                 // every showing on The List, once fetched
+    var MARK = '<svg viewBox="0 0 12 16" aria-hidden="true"><path d="M1.5 1.5h9v12.4L6 10.6l-4.5 3.3z"/></svg>';
+
+    var now  = function () { return Date.now() / 1000; };
+    var slug = function (s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); };   // ctx_slug()
+    var safe = function (u) { return /^(https?:\/\/|\/(?!\/))/i.test(u || '') ? u : ''; };
+    // Austin's clock, wherever the reader is.
+    function fmt(opts) { opts.timeZone = 'America/Chicago'; return new Intl.DateTimeFormat('en-US', opts); }
+    var DAY = fmt({ weekday: 'short', month: 'short', day: 'numeric' }), TIME = fmt({ hour: 'numeric', minute: '2-digit' });
+    function dayOf(t) {
+      var d = DAY.format(t * 1000);
+      return d === DAY.format(Date.now()) ? 'Today' : d === DAY.format(Date.now() + 864e5) ? 'Tomorrow' : d;
+    }
+    function said(t) { return dayOf(t).replace(/^T(oday|omorrow)$/, 't$1') + ' at ' + timeOf(t); }     // mid-sentence
+    function timeOf(t) { return TIME.format(t * 1000).replace(':00', '').replace(/\s/g, '').toLowerCase(); }
+    function place(x) { return x.v + (x.l ? ', ' + x.l : ''); }
+
+    function shows(d) {
+      return d.s.map(function (s) {
+        var v = s[2] || d.v || '';
+        return { id: [slug(d.f), slug(v), slug(s[1]), s[0]].join('.'), t: s[0], l: s[1], v: v, u: s[3] || d.u, f: d.f, i: d.i, r: d.r };
+      }).filter(function (x) { return x.t > now(); });
+    }
+    function dataOf(el) {
+      if (!el._keep) { try { el._keep = JSON.parse(el.getAttribute('data-keep')); } catch (e) { el._keep = { f: '', s: [] }; } }
+      return el._keep;
+    }
+
+    // Finished ones drop off here. 120 is CTX_USUAL_RUNTIME.
+    function read() {
+      var all;
+      try { all = JSON.parse(store.get(KEY)); } catch (e) {}
+      return (Array.isArray(all) ? all : []).filter(function (x) { return x && x.id && x.t + (x.r || 120) * 60 > now(); })
+        .sort(function (a, b) { return a.t - b.t; });
+    }
+    function has(id) { return read().some(function (x) { return x.id === id; }); }
+    function put(x, on) {
+      var all = read().filter(function (y) { return y.id !== x.id; });
+      if (on) all.push(x);
+      store.set(KEY, JSON.stringify(all));
+      paint();
+      return has(x.id) === on;         // false if the browser wouldn't keep it
+    }
+
+    function paint() {
+      var ids = {}, all = read();
+      all.forEach(function (x) { ids[x.id] = true; });
+      if (badge) { badge.hidden = !all.length; badge.textContent = all.length; badge.parentNode.classList.toggle('is-on', !!all.length); }
+      $$('[data-act="save"]').forEach(function (b) {
+        var on = all.length > 0 && shows(dataOf(b.closest('[data-keep]'))).some(function (x) { return ids[x.id]; });
+        if ((b.getAttribute('aria-pressed') === 'true') === on) return;
+        b.setAttribute('aria-pressed', on);
+        var word = $('span', b);
+        if (word) word.textContent = on ? 'Saved' : 'Save'; else b.title = on ? 'Saved' : 'Save';
+      });
+    }
+
+    // ── A word at the foot of the screen ──
+    var toast = document.createElement('div'), gone = null, act = null;
+    toast.className = 'toast'; toast.setAttribute('role', 'status');
+    document.body.appendChild(toast);
+    function say(text, label, then) {
+      toast.innerHTML = '<span>' + esc(text) + '</span>' + (label ? '<button type="button">' + esc(label) + '</button>' : '');
+      act = then;
+      toast.classList.add('is-on');
+      clearTimeout(gone);
+      gone = setTimeout(hush, 6000);
+    }
+    function hush() { toast.classList.remove('is-on'); }
+    toast.addEventListener('click', function (e) { if (e.target.closest('button') && act) { hush(); act(); } });
+    toast.addEventListener('pointerenter', function () { clearTimeout(gone); });
+    toast.addEventListener('pointerleave', function () { clearTimeout(gone); gone = setTimeout(hush, 2500); });
+
+    function toggle(x) {
+      var on = !has(x.id);
+      if (!put(x, on)) return say('Your browser isn’t letting us save that.');
+      if (on && sheet.classList.contains('is-on')) return;          // the button there already says so
+      if (on) say('Saved ' + x.f + ', ' + said(x.t) + '.', 'Add to calendar', function () { ask(x, x.id); });
+      else say('Removed ' + x.f, 'Undo', function () { put(x, true); if (!asking && sheet.classList.contains('is-on')) draw(); });
+    }
+
+    // ── The popup ──
+    function row(x, full, open) {
+      var note = full ? check(x) : '', url = safe(x.u), link = '/list/calendar.php?id=' + encodeURIComponent(x.id);
+      var one = { f: x.f, i: x.i, r: x.r, v: x.v, u: x.u, s: [[x.t, x.l]] };
+      return '<li class="kept' + (full ? '' : ' kept--time') + '" data-keep="' + esc(JSON.stringify(one)).replace(/"/g, '&quot;') + '">'
+        + (full ? '<span class="kept__art">' + (safe(x.i) ? '<img src="' + esc(x.i).replace(/"/g, '&quot;') + '" alt="" />' : '') + '</span>' : '')
+        + '<div class="kept__what">'
+        + (full ? '<span class="kept__film">' + (url ? '<a href="' + esc(url).replace(/"/g, '&quot;') + '"' + (url[0] === '/' ? '' : ' target="_blank" rel="noopener"') + '>' + esc(x.f) + '</a>' : esc(x.f)) + '</span>' : '')
+        + '<span class="kept__when">' + (full ? dayOf(x.t) + ', ' : '') + timeOf(x.t) + '</span> <span class="kept__where">' + esc(place(x)) + '</span>'
+        + (note ? '<span class="kept__note">' + esc(note) + '</span>' : '') + '</div>'
+        + '<div class="kept__do">'
+        + '<button class="keepw" type="button" data-act="save" aria-pressed="false">' + MARK + ' <span>Save</span></button>'
+        + (note ? '' : '<button class="keepw" type="button" data-act="cal" aria-expanded="' + !!open + '">Add to calendar</button>') + '</div>'
+        + (note ? '' : '<p class="kept__cal"' + (open ? '' : ' hidden') + '><a href="' + link + '&amp;to=google" target="_blank" rel="noopener">Google Calendar</a><a href="' + link + '">Apple, Outlook or other</a></p>')
+        + '</li>';
+    }
+
+    // What's become of a saved showing. Quiet if we can't tell: it has started, or that theatre's listings are empty.
+    function check(x) {
+      if (!listed || x.t <= now() || listed.indexOf(x.id) >= 0) return '';
+      var film = slug(x.f) + '.' + slug(x.v) + '.', venue = '.' + slug(x.v) + '.';
+      var other = listed.filter(function (id) { return id.indexOf(film) === 0; }).map(function (id) { return +id.split('.').pop(); }).sort()[0];
+      if (other) return 'No longer listed at this time. Its next showing there is ' + said(other) + '.';
+      return listed.some(function (id) { return id.indexOf(venue) > 0; }) || /^\/events\//.test(x.u || '') ? 'No longer listed. Check with the theatre.' : '';
+    }
+
+    function draw() {
+      var html = '';
+      if (asking) {
+        var list = shows(asking.film).filter(function (x) { return !asking.only || x.id === asking.only; }), last = '';
+        title.textContent = asking.film.f;
+        list.forEach(function (x) {
+          var day = dayOf(x.t);
+          if (day !== last) { html += (last ? '</ul>' : '') + '<h3 class="kept__day">' + day + '</h3><ul class="kepts">'; last = day; }
+          html += row(x, false, list.length === 1);
+        });
+        html = html ? html + '</ul>' : '<p class="kepts__none">That one has already started.</p>';
+      } else {
+        var all = read();
+        title.textContent = 'Saved screenings';
+        html = all.length
+          ? '<ul class="kepts">' + all.map(function (x) { return row(x, true); }).join('') + '</ul><p class="kepts__say">Kept in this browser only, so they won’t show on your other devices.</p>'
+          : '<p class="kepts__none">Nothing saved yet. Press the bookmark on any screening and it’ll be here. You don’t need an account.</p>';
+      }
+      body.innerHTML = html;
+      paint();
+    }
+    function ask(film, only, day) {
+      hush();
+      if (!film.s) film = { f: film.f, i: film.i, r: film.r, v: film.v, u: film.u, s: [[film.t, film.l]] };
+      asking = { film: film, only: only };
+      openSheet('saved');
+      if (day) $$('.kept__day', body).some(function (h) { if (h.textContent !== day) return false; body.scrollTop = h.offsetTop - body.offsetTop - 12; return true; });
+    }
+
+    sheet.addEventListener('ctx:open', function () {
+      sheet.classList.toggle('is-list', !asking);
+      draw();
+      body.scrollTop = 0;
+      setTimeout(function () { title.focus({ preventScroll: true }); }, 60);
+      if (!asking && listed === null && read().length) {
+        fetch('/list/showings.php').then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (ids) { if (Array.isArray(ids)) { listed = ids; if (!asking && sheet.classList.contains('is-on')) draw(); } }).catch(function () {});
+      }
+    });
+
+    document.addEventListener('click', function (e) {
+      if (e.target.closest('[data-open="saved"]')) asking = null;
+      var btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      e.preventDefault();
+      var box = btn.closest('[data-keep]'), film = dataOf(box), left = shows(film), cal = btn.getAttribute('data-act') === 'cal';
+      if (box.classList.contains('kept')) {                          // in the popup, each row is one showing
+        if (cal) {
+          var how = $('.kept__cal', box);
+          how.hidden = !how.hidden; btn.setAttribute('aria-expanded', !how.hidden);
+        } else {
+          var x = left[0] || read().filter(function (y) { return y.f === film.f && y.t === film.s[0][0]; })[0];
+          if (x) toggle(x);
+          if (!asking) draw();
+        }
+        return;
+      }
+      if (!left.length) return say('That one has already started.');
+      if (!cal && left.length === 1) return toggle(left[0]);
+      var on = $('.film__date.is-on', box.closest('.film') || box);
+      var first = on && left.filter(function (x) { return DAY.format(x.t * 1000) === DAY.format(Date.UTC(+on.getAttribute('data-day').slice(0, 4), +on.getAttribute('data-day').slice(4, 6) - 1, +on.getAttribute('data-day').slice(6), 18)); })[0];
+      ask(film, null, first && dayOf(first.t));
+    }, true);                                                        // before initOverlays() opens the popup
+
+    // Another tab saved something, or more of The List arrived.
+    window.addEventListener('storage', function (e) { if (e.key === KEY) paint(); });
+    [$('#day-stream'), $('.films__grid')].forEach(function (el) {
+      if (el && window.MutationObserver) new MutationObserver(function () { clearTimeout(el._t); el._t = setTimeout(paint, 60); }).observe(el, { childList: true });
+    });
+    paint();
+  }
+
   function initOverlays() {
     var scrim = $('#scrim');
     var open = null;
@@ -1191,6 +1384,7 @@
       open = el;
       el.dispatchEvent(new CustomEvent('ctx:open'));
     }
+    openSheet = show;
 
     // Delegated rather than bound per-element: a folded card loaded later by
     // "Load another day" (see initList()) carries the same data-open trigger and its
@@ -1205,6 +1399,7 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && open) close(); });
     if (location.hash === '#join') show('account');
     if (location.hash === '#submit') show('submit');
+    if (location.hash === '#saved') show('saved');
     if ($('#sheet-account [data-said]')) show('account');      // a sign-in that didn't take: say so, don't just reload
   }
 
@@ -3136,7 +3331,7 @@
   }
 
   function boot() {
-    initWelcome(); initTheme(); initThemeSwitcher(); initStackMenu(); initForecastCard(); initRail(); initList(); initFinder(); initProjector(); initReels(); initMap(); initGram(); initKit(); initSpy(); initSubmit(); initFeatured();
+    initWelcome(); initTheme(); initThemeSwitcher(); initStackMenu(); initForecastCard(); initRail(); initList(); initFinder(); initProjector(); initReels(); initMap(); initGram(); initKit(); initSpy(); initSubmit(); initFeatured(); initSaved();
     initOverlays(); initComposer(); initNotes(); initJoin();
     initCopyLink(); initDirectory(); initTheatre(); initScreening();
     initHovercard(); initImageCycle(); initCustomSelect();

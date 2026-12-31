@@ -28,6 +28,7 @@ conversion is complete. Don't edit it.
 | `v7/_screening.php` | Shared body of `/th1/` and `/th2/`; they set `$ctx_screen` and include it |
 | `v7/screenings.php` | Title cleaning, series parsing, `ctx_bits()`, `ctx_hover()` |
 | `list/tmdb.php` | TMDB lookup — poster, year, runtime, plot, genres, director, Wikipedia link. Versioned cache (`TMDB_CACHE_V`). `tmdb_best()` prefers an exact normalised title match over TMDB's relevance order |
+| `list/calendar.php` `list/showings.php` | Add to calendar, and the ids the Saved popup checks against. Ids are `ctx_show_id()`, built the same way in `initSaved()` |
 | `list/cache.php` | `ctx_cached_scrape()` — TTL, locking, stale-beats-empty |
 | `bin/warm-cache.php` | Cron entry point. CLI only |
 | `_admin/_guard.php` | Admin auth + CSRF. Included first by every `_admin/` file |

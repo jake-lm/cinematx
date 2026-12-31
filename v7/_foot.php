@@ -28,6 +28,8 @@ $signed    = ctx_me($conn) !== null;
 if (!empty($ctx_extra_sheets)) echo $ctx_extra_sheets;
 ?>
 
+<?php if (empty($ctx_admin_nav)) require __DIR__ . '/_saved.php'; ?>
+
 <?php if (!$signed): ?>
 <?php
 $err = $_GET['error'] ?? null;
