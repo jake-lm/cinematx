@@ -2220,68 +2220,33 @@ button, input, select, textarea {
 }
 
 .spot__when {
-  margin: calc(var(--s-1) * -1) 0 var(--s-4);
-  padding-bottom: var(--s-4);
-  border-bottom: 1px solid var(--line);
-}
-
-.spot__day {
-  margin: 0 0 6px;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--red-hi);
-}
-
-.spot__times {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-3) var(--s-5);
-  margin: 0;
+  margin: 0 0 var(--s-2);
   padding: 0;
   list-style: none;
-}
-.spot__times li {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-  min-width: 0;
-  font-size: 16px;
-  font-weight: 500;
+  font-size: 15px;
   line-height: 1.3;
   color: var(--text-2);
 }
-.spot__times time {
-  flex: none;
+.spot__when li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 9px;
+}
+.spot__when li + li {
+  margin-top: 5px;
+}
+.spot__when time {
   font-family: var(--f-name);
-  font-size: 52px;
-  font-weight: 700;
-  line-height: 0.95;
-  letter-spacing: -0.04em;
-  font-variant-numeric: lining-nums;
-  color: var(--text);
-}
-.spot__times time small {
-  margin-left: 2px;
-  font-size: 0.5em;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: clamp(21px, 1.7vw, 26px);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  color: var(--red-hi);
 }
 
-.spot__times--many li {
-  display: block;
-}
-.spot__times--many time {
-  display: block;
-  margin-bottom: 5px;
-  font-size: 40px;
-}
-.spot__times--many .spot__rest {
-  align-self: flex-end;
-  color: var(--text-3);
-}
-
-.spot__when--past .spot__day, .spot__when--past time {
+.spot__when--past time {
   color: var(--text-3);
 }
 
