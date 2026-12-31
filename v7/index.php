@@ -456,19 +456,17 @@ require __DIR__ . '/_chrome.php';
       <?php if ($theatres): ?>
       <!-- ── COMMUNITY: the theatres — words and photos live in v7/_theatres.php ─── -->
       <section class="houses" id="community">
-        <div class="houses__top">
-        <div class="houses__first">
+        <div class="houses__col">
         <header class="card">
           <?php $reel('Community', 'crowd'); ?>
           <p class="houses__say">The theatres and film clubs we follow, and what each one has coming up next.</p>
         </header>
 
         <?php foreach ($theatres as $name => $t):
-          $lead  = $name === array_key_first($theatres);   // shares its row with the Instagram box
           $pic   = !empty($t['photo']) && ($t['photo']['ok'] || CTX_DEBUG) ? $t['photo'] : null;
           $films = $t['next']['films'];
           $few   = count($films) < 3;      // room to say something about each ?>
-        <article class="card house<?php echo ($pic ? '' : ' house--bare') . ($lead ? ' house--lead' : ''); ?>">
+        <article class="card house">
           <?php if ($pic): ?>
           <figure class="house__photo">
             <img src="<?php echo $e($pic['src']); ?>" alt="<?php echo $e($name); ?>" loading="lazy" style="object-position:<?php echo $e($pic['at']); ?>" />
@@ -506,11 +504,9 @@ require __DIR__ . '/_chrome.php';
             <?php endif; ?>
           </div>
         </article>
-        <?php if ($lead): ?>
+        <?php endforeach; ?>
         </div>
         <?php require __DIR__ . '/_gram.php'; ?>
-        </div>
-        <?php endif; endforeach; ?>
       </section>
       <?php endif; ?>
     </div>

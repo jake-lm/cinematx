@@ -149,11 +149,11 @@ Settled across sessions. Do not relitigate without a reason.
   watching it (`v7/_crowd.php`). All in Hanken at its
   heaviest, cut with a halftone dot mesh (`halftone()`), all slow. A script face and a 3-2-1
   countdown were tried the same day and dropped: too much.
-- **On Instagram** sits beside the Community title and the first theatre (`v7/_gram.php`, accounts in
+- **On Instagram** stays in view beside the theatres, which keep to the left column (`v7/_gram.php`, accounts in
   `v7/_accounts.php`, posts in `list/ig_accounts.php`, fetched by the cache warmer). It turns by itself
   every 7 seconds and stops for hover, focus and reduced motion. With no posts to show it's only the list of
   accounts; on a `CTX_DEBUG` machine posters stand in, labelled as samples. Posts need
-  `instagram_manage_insights` on our token. The other theatres stay full width.
+  `instagram_manage_insights` on our token.
 - **The theatre map** is a popup off the hero's Theatre map button (`v7/_map.php`, places in `v7/_places.php`,
   `initMap()` in `v7.js`): streets in our own ink and paper, red numbered pins matching the list beside
   them. The library and tiles (MapLibre, OpenFreeMap) load only when it's first opened, and the list

@@ -4792,15 +4792,15 @@ a.seg__btn { text-decoration: none; }
 // Full width under both columns, one panel each: the place on the left, what
 // it's showing on the right.
 
-.houses { grid-column: 1 / -1; display: grid; gap: var(--s-6); min-width: 0; margin-top: var(--s-6); scroll-margin-top: calc(var(--bar) + var(--s-6)); }
+.houses {   // the theatres in the Screenings column, the Instagram box in the other
+  grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(330px, 1fr); gap: var(--s-6);
+  min-width: 0; margin-top: var(--s-6); scroll-margin-top: calc(var(--bar) + var(--s-6));
+}
+.houses__col { display: grid; gap: var(--s-6); align-content: start; min-width: 0; }
 .houses__say { margin: 0; padding: var(--s-4) clamp(20px, 2.4vw, 40px); font-family: var(--f-read); font-size: var(--t-lg); line-height: 1.5; color: var(--text-2); }
 
-.house { display: grid; grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr); min-height: 480px; }
-.house--bare { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-
-// The picture fills its side and never sets the panel's height.
 .house__photo {
-  position: relative; margin: 0; overflow: hidden; background: #14120F;
+  position: relative; aspect-ratio: 21 / 9; margin: 0; overflow: hidden; background: #14120F;
   img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
   figcaption {
     position: absolute; inset: auto 0 0; padding: var(--s-6) var(--s-4) var(--s-3);
@@ -4809,13 +4809,12 @@ a.seg__btn { text-decoration: none; }
   a { color: rgba(255, 255, 255, 0.78); text-decoration: none; &:hover { color: #fff; } }
 }
 
-// The title and the first theatre keep to the Screenings column; the Instagram
-// box has the other one, and both end level.
-.houses__top { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(330px, 1fr); gap: var(--s-6); min-width: 0; }
-.houses__first { display: grid; grid-template-rows: auto 1fr; gap: var(--s-6); min-width: 0; }
-.house--lead { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(220px, 1fr) auto; min-height: 0; &.house--bare { grid-template-rows: auto; } }
-
-.gram { display: flex; flex-direction: column; min-width: 0; }
+// Stays in view while the theatres go by: under the bar, or if it's taller than
+// the window, held by its foot. --gram-h is its height, from initGram().
+.gram {
+  display: flex; flex-direction: column; min-width: 0;
+  align-self: start; position: sticky; top: min(calc(var(--bar) + var(--s-6)), calc(100vh - var(--gram-h, 0px) - var(--s-6)));
+}
 .gram__stage { display: grid; padding: var(--s-5) var(--s-5) 0; }
 .gram__one { grid-area: 1 / 1; min-width: 0; opacity: 0; visibility: hidden; transition: opacity 0.5s var(--ease), visibility 0s linear 0.5s; &.is-on { opacity: 1; visibility: visible; transition-delay: 0s; } }
 .gram__who { display: flex; align-items: center; gap: var(--s-3); color: var(--text); text-decoration: none; &:hover .gram__name { color: var(--red-hi); } }
@@ -4853,7 +4852,21 @@ a.seg__btn { text-decoration: none; }
   .gram__name { font-size: 14px; }
   a:hover .gram__name, a.is-on .gram__name { color: var(--red-hi); }
 }
-@media (max-width: 980px) { .houses__top { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 980px) { .houses { grid-template-columns: minmax(0, 1fr); } .gram { position: static; } }
+// Kept whole while it's held in view: the pictures give up height first, then
+// the list its second lines, then the list itself (every account is in the turn).
+@media (min-width: 981px) {
+  .gram__posts { max-height: max(180px, calc(100vh - 710px)); }
+  @media (max-height: 1010px) {
+    .gram__posts { max-height: max(180px, calc(100vh - 585px)); }
+    .gram__text { -webkit-line-clamp: 2; min-height: 3em; }
+    .gram__all .gram__at { display: none; }
+  }
+  @media (max-height: 820px) {
+    .gram__posts { max-height: max(180px, calc(100vh - 385px)); }
+    .gram__all { display: none; }
+  }
+}
 
 .house__in { display: flex; flex-direction: column; min-width: 0; padding: clamp(20px, 2.4vw, 40px); }
 .house__name {
@@ -4902,14 +4915,9 @@ a.seg__btn { text-decoration: none; }
   }
 }
 
-@media (max-width: 1200px) {
-  .house { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-  .house__photo { aspect-ratio: 21 / 9; }
-}
-
 @media (max-width: 560px) {
   .houses { margin-top: var(--s-4); }
-  .houses, .houses__top, .houses__first { gap: var(--s-4); }
+  .houses, .houses__col { gap: var(--s-4); }
   .house__photo { aspect-ratio: 16 / 10; }
   // Swiped sideways, running off the panel's edge so it's plain there's more.
   .house__films:not(.house__films--few) {

@@ -967,6 +967,9 @@
 
   function initGram() {
     var box = $('#gram'), stage = $('#gram-stage');
+    if (box && window.ResizeObserver) {   // how far down it can stick, see .gram
+      new ResizeObserver(function () { box.style.setProperty('--gram-h', box.offsetHeight + 'px'); }).observe(box);
+    }
     if (!box || !stage) return;
     var all = $$('.gram__one', stage), bar = $('.gram__bar i', box), n = $('#gram-n'), at = 0;
     if (all.length < 2) return;
