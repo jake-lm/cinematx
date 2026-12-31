@@ -157,7 +157,7 @@ Settled across sessions. Do not relitigate without a reason.
   whole public site with a yellow line under the bar, never a wall. Because it's open: email and phone are hidden
   unless a member shows them, a member's writing waits for an admin like their screenings do, Featured Member skips
   the first week, and an account can be turned off at `/_admin/members.php`.
-- **"Join the Texas cinematic revolution!"** (`.join`) is a small blue flag hung from the navbar at the top right, only
+- **"Join the Texas cinematic revolution!"** (`.join`) is a small blue flag hung from the navbar's empty stretch, only
   for people not signed in; across the top on phones. The hero's own Sign up button went. A wide strip under a
   smaller hero was tried first: the hero is better at full size.
 - **A profile** (`users/profile.php`) is their banner with their name set large on it, then films they've made, films

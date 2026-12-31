@@ -4261,20 +4261,26 @@ a.seg__btn { text-decoration: none; }
 }
 
 // ── Join ───────────────────────────────────────────────────────────────────
-// For anyone not signed in: a small flag hung from the bar, over the posters. The
-// bar's own space on that side is empty, so it has the corner to itself.
+// For anyone not signed in: a small flag hung from the bar, in the middle of the gap
+// between its links and its buttons. --gap is that middle's distance from the window's:
+// half of (where The List ends, minus the width of the buttons and margin). Both are fixed
+// widths, so if the menu's links change, measure it again. On narrower windows it
+// stops at the right margin.
 
 .join {
+  --gap: 351px;
   --pad: var(--s-6);   // the canvas's own, which it climbs back over to meet the bar
-  position: absolute; z-index: 3; top: calc(var(--pad) * -1); right: calc(50% - 50vw + var(--pad));   // in line with Sign in
+  position: absolute; z-index: 3; top: calc(var(--pad) * -1); left: calc(50% + min(var(--gap), 50vw - var(--pad) - 188px)); width: max-content; transform: translateX(-50%);
   display: flex; align-items: center; gap: var(--s-3); padding: 7px 8px 7px var(--s-4);
   border-radius: 0 0 var(--radius) var(--radius); background: #17305C; color: #F6F1E6;
 }
 .join__star { flex: none; width: 18px; height: 18px; fill: #F6F1E6; }
 .join__name { flex: 1; min-width: 0; margin: 0; font-family: var(--f-ui); font-size: 15px; font-weight: 500; line-height: 1.2; }
 .join__go { flex: none; margin-left: var(--s-2); background: #F6F1E6; border-color: #F6F1E6; color: #17305C; &:hover { background: #fff; color: #17305C; } }
+@media (max-width: 1240px) { .join { --gap: 306px; } }
+@media (max-width: 1080px) { .join { --gap: 252px; } }
 @media (max-width: 760px) {
-  .join { position: relative; top: auto; right: auto; margin: calc(var(--s-4) * -1) calc(var(--s-4) * -1) var(--s-4); padding: 8px var(--s-4); border-radius: 0; }
+  .join { position: relative; top: auto; left: auto; width: auto; transform: none; margin: calc(var(--s-4) * -1) calc(var(--s-4) * -1) var(--s-4); padding: 8px var(--s-4); border-radius: 0; }
 }
 
 // ── Projector light ────────────────────────────────────────────────────────

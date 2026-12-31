@@ -6857,11 +6857,14 @@ a.seg__btn {
   }
 }
 .join {
+  --gap: 351px;
   --pad: var(--s-6);
   position: absolute;
   z-index: 3;
   top: calc(var(--pad) * -1);
-  right: calc(50% - 50vw + var(--pad));
+  left: calc(50% + min(var(--gap), 50vw - var(--pad) - 188px));
+  width: max-content;
+  transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: var(--s-3);
@@ -6900,11 +6903,23 @@ a.seg__btn {
   color: #17305C;
 }
 
+@media (max-width: 1240px) {
+  .join {
+    --gap: 306px;
+  }
+}
+@media (max-width: 1080px) {
+  .join {
+    --gap: 252px;
+  }
+}
 @media (max-width: 760px) {
   .join {
     position: relative;
     top: auto;
-    right: auto;
+    left: auto;
+    width: auto;
+    transform: none;
     margin: calc(var(--s-4) * -1) calc(var(--s-4) * -1) var(--s-4);
     padding: 8px var(--s-4);
     border-radius: 0;
