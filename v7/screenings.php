@@ -1260,14 +1260,19 @@ function ctx_acclaim(array $f) {
     return (($imdb - 6.8) / 0.95 + ($rt - 68) / 17) / 2;
 }
 
+/** The hour a film has to be showing at or after to be the Film Spotlight, and how many days one rests. */
+const CTX_SPOT_FROM = 17;
+const CTX_SPOT_REST = 7;
+
 /**
- * The front page's Film Spotlight: the best-liked film still to play today, by
- * ctx_acclaim(). It holds still through the day until that film has started,
- * then passes to the next. Null if nothing fits.
+ * The best-liked film showing tonight, by ctx_acclaim(), leaving out any whose
+ * ctx_spot_key() is in $resting. Its showings are tonight's only; an afternoon
+ * one isn't mentioned. Null if nothing fits.
  */
-function ctx_film_spotlight(array $today_raw, $now) {
-    $best = null; $top = -INF;
-    foreach (ctx_still_to_come($today_raw, $now) as $f) {
+function ctx_spot_choose(array $today_raw, $now, array $resting = []) {
+    $from = strtotime('today ' . CTX_SPOT_FROM . ':00', $now);
+    $best = null; $top = -INF; $rested = -INF;
+    foreach (ctx_still_to_come($today_raw, $from - 1) as $f) {
         if (($f['source'] ?? '') === 'user' || empty($f['poster']) || empty($f['director'])) continue;
         if (in_array($f['poster'], [HYPERREAL_LOGO, WELUVVIDEO_LOGO], true)) continue;
         // Comedians talking over a film isn't the film, and Alamo only says so in the link.
@@ -1276,12 +1281,71 @@ function ctx_film_spotlight(array $today_raw, $now) {
 
         $rank  = ctx_acclaim($f);
         $score = $rank ?? -99;                              // unrated only wins if nothing is rated
+        if (in_array(ctx_spot_key($f), $resting, true)) { $rested = max($rested, $score); continue; }
         if ($score <= $top) continue;
         $top  = $score;
-        $best = $f;
-        $print = preg_match('/\b(16|35|70)\s?mm\b/i', (string)($f['format'] ?? ''), $m) ? "showing on $m[1]mm" : null;
-        $best['why'] = $rank === null ? ($print ? ucfirst($print) . '.' : null)
-                     : 'The highest rated film still to play today' . ($print ? ", $print" : '') . '.';
+        $best = $f + ['rank' => $rank];
     }
+    if (!$best) return null;
+    $print = preg_match('/\b(16|35|70)\s?mm\b/i', (string)($best['format'] ?? ''), $m) ? "showing on $m[1]mm" : null;
+    $best['why'] = $best['rank'] === null ? ($print ? ucfirst($print) . '.' : null)
+                 : ($rested > $top ? 'One of the highest rated films' : 'The highest rated film') . ' playing tonight' . ($print ? ", $print" : '') . '.';
     return $best;
+}
+
+/** A film by its title, whatever a listing adds in brackets: a year, "Dubbed", "35mm". */
+function ctx_spot_key(array $f) {
+    $t = mb_strtolower($f['display_title']);
+    $t = trim(preg_replace('/\s*[(\[][^)\]]*[)\]]/u', '', $t)) ?: $t;
+    return trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', $t));
+}
+
+/**
+ * The front page's Film Spotlight. Chosen once, the first time the page is
+ * opened that day, and kept until midnight whether or not it has played yet;
+ * then it rests for CTX_SPOT_REST days.
+ *
+ * That takes remembering, in data/spotlight.json: each recent day's key, and the
+ * whole film for today, because theatres take a showing off their calendars once
+ * it has started. The one thing that changes a day's pick is its film being
+ * called off, i.e. gone from the listings with its showing still ahead.
+ */
+function ctx_film_spotlight(array $today_raw, $now, $file = null) {
+    $file = $file ?? dirname(__DIR__) . '/data/spotlight.json';
+    $day  = date('Y-m-d', $now);
+    $read = fn() => is_file($file) ? (json_decode((string)file_get_contents($file), true) ?: []) : [];
+
+    // Today's, brought up to date: tonight's times as now listed, plus any already gone by.
+    $keep = function ($pick) use ($today_raw, $now) {
+        if (!$pick) return null;
+        $from = strtotime('today ' . CTX_SPOT_FROM . ':00', $now);
+        $gone = array_filter($pick['showings'], fn($s) => $s['t'] <= $now);
+        foreach (ctx_still_to_come($today_raw, max($now, $from - 1)) as $f) {
+            if (ctx_spot_key($f) === ctx_spot_key($pick) && $f['venue'] === $pick['venue']) {
+                return ['showings' => array_merge(array_values($gone), $f['showings'])] + $pick;
+            }
+        }
+        return $gone ? ['showings' => array_values($gone)] + $pick : null;
+    };
+
+    $log = $read();
+    if ($pick = $keep(($log['day'] ?? '') === $day ? $log['film'] : null)) return $pick;
+
+    // One visitor chooses; anyone arriving in the same instant waits for that.
+    $lock = @fopen($file . '.lock', 'c');
+    if ($lock) flock($lock, LOCK_EX);
+    $log = $read();
+    if ($pick = $keep(($log['day'] ?? '') === $day ? $log['film'] : null)) return $pick;
+
+    $since = date('Y-m-d', strtotime('-' . CTX_SPOT_REST . ' days', $now));
+    $past  = array_filter($log['past'] ?? [], fn($d) => $d >= $since && $d < $day, ARRAY_FILTER_USE_KEY);
+    $pick  = ctx_spot_choose($today_raw, $now, array_values($past));
+    if ($pick) {
+        $past[$day] = ctx_spot_key($pick);
+        $new = $file . '.' . getmypid();
+        if (@file_put_contents($new, json_encode(['day' => $day, 'film' => $pick, 'past' => $past])) === false || !@rename($new, $file)) {
+            error_log('Film Spotlight: could not write ' . $file . ', so it may change during the day');
+        }
+    }
+    return $pick;
 }
