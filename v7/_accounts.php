@@ -8,7 +8,7 @@
 //  or creator one for Instagram to hand them over.
 // ═══════════════════════════════════════════════════════════════════════════
 return [
-    'cinema.texas'       => ['Cinema, Texas',                   'What’s playing, every day', null],
+    'cinema.texas'       => ['Cinema Texas',                   'What’s playing, every day', null],
     'austinfilm'         => ['Austin Film Society',             'AFS Cinema',                 'Austin Film Society'],
     'hyperrealfilmclub'  => ['Hyperreal Film Club',             'Microcinema',                'Hyperreal Film Club'],
     'weluvvideo'         => ['We Luv Video',                    'Video store',                'We Luv Video'],

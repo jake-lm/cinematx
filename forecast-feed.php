@@ -27,7 +27,7 @@ unset($ep);
 $episodes = array_reverse($episodes);
 
 $showTitle = 'Film Forecast';
-$showDescription = 'A weekly look at what\'s playing around Austin, from Cinema, TX — new movies, old favorites, and a guest to talk it through.';
+$showDescription = 'A weekly look at what\'s playing around Austin, from Cinema Texas — new movies, old favorites, and a guest to talk it through.';
 $showImageUrl = ig_public_url('/assets/forecast-cover.png', __DIR__ . '/assets/forecast-cover.png');
 $feedUrl = ig_public_url('/forecast-feed.php');
 $siteUrl = rtrim(CTX_SITE_URL, '/') . '/';
@@ -47,7 +47,7 @@ echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
   <language>en-us</language>
   <itunes:author><?php echo $x($showTitle); ?></itunes:author>
   <itunes:owner>
-    <itunes:name>Cinema, TX</itunes:name>
+    <itunes:name>Cinema Texas</itunes:name>
     <itunes:email><?php echo $x($ownerEmail); ?></itunes:email>
   </itunes:owner>
   <itunes:image href="<?php echo $x($showImageUrl); ?>" />

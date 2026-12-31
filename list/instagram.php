@@ -529,7 +529,7 @@ function ig_neon_skull($im, $cx, $cy, $r, $st = null) {
     }
 }
 
-// "CINEMA, TX" with its E burnt out: the title drawn a letter at a time, the
+// "CINEMA TEXAS" with its E burnt out: the title drawn a letter at a time, the
 // E an unlit plum tube with no glow, the M beside it sagging to half
 // brightness, and a few sparks jumping off the dead tube. Drawn exactly where
 // the plain title sits ($x, $baseline) so nothing around it shifts. Letter
@@ -539,7 +539,7 @@ function ig_neon_skull($im, $cx, $cy, $r, $st = null) {
 // says how lit the E is (0 dead, 1 full neon), how bright the M is, how
 // hard the sparks are firing, and which way they jump; null is the still.
 function ig_neon_dying_title($im, $size, $x, $baseline, $font, $pink, $pinkGlow, $st = null) {
-    $text = 'CINEMA, TX';
+    $text = 'CINEMA TEXAS';
     $dead = ig_hex($im, '#5B1B48');
     $dim  = imagecolorallocatealpha($im, 0xFF, 0x2E, 0x9A, 58);
     $span = function ($s) use ($size, $font) { $b = imagettfbbox($size, 0, $font, $s . 'l'); $l = imagettfbbox($size, 0, $font, 'l'); return $b[2] - $l[2]; };
@@ -547,7 +547,7 @@ function ig_neon_dying_title($im, $size, $x, $baseline, $font, $pink, $pinkGlow,
     for ($i = 0; $i < strlen($text); $i++) {
         $ch = $text[$i];
         $px = $x + ($i === 0 ? 0 : $span(substr($text, 0, $i)));
-        if ($ch === 'E') {
+        if ($i === 3) {       // CINEMA's E, not TEXAS's
             $eX = $px;
             $e = $st['e'] ?? 0.0;
             if ($e <= 0.0) {
@@ -3793,9 +3793,9 @@ function ig_build_list_page_paper(array $films, $date, $moreCount = 0, $anim = n
         ig_paper_leaves($im, $u ?? 0.0);
     }
 
-    // "Cinema, TX" wordmark chip — the same lockup the site header uses,
+    // "Cinema Texas" wordmark chip — the same lockup the site header uses,
     // rendered here since a posted image needs its own brand mark.
-    $chipText = 'CINEMA, TX';
+    $chipText = 'CINEMA TEXAS';
     $chipBox  = imagettfbbox(20, 0, IG_FONT_BODY, $chipText);
     $chipW    = $chipBox[2] - $chipBox[0];
     ig_pill($im, $margin, 70, $margin + $chipW + 48, 114, $red);
@@ -4413,9 +4413,9 @@ function ig_mqd_gutter($im, $f, $T, $car = false) {
 // rides on the kicker's line, to leave room for the title under it.
 function ig_mqd_heading($im, $date, $kickerDate = false) {
     [$kc, $dc, $hc] = ig_christmas($date) ? ['#C9D4EE', '#AEBBDA', '#F6F1E6'] : ['#26323F', '#3E4A57', '#15181D'];   // the kicker, the date beside it, the headline
-    $chipBox = imagettfbbox(20, 0, IG_FONT_BODY, 'CINEMA, TX'); $chipW = $chipBox[2] - $chipBox[0];
+    $chipBox = imagettfbbox(20, 0, IG_FONT_BODY, 'CINEMA TEXAS'); $chipW = $chipBox[2] - $chipBox[0];
     ig_pill($im, 80, 62, 80 + $chipW + 48, 102, ig_hex($im, '#922E32'));
-    imagettftext($im, 20, 0, 104, 89, ig_hex($im, '#F5EFE3'), IG_FONT_BODY, 'CINEMA, TX');
+    imagettftext($im, 20, 0, 104, 89, ig_hex($im, '#F5EFE3'), IG_FONT_BODY, 'CINEMA TEXAS');
     if ($kickerDate) {
         $tx = 80 + $chipW + 72;
         imagettftext($im, 21, 0, $tx, 90, ig_hex($im, $kc), IG_FONT_BODY, 'TODAY IN AUSTIN');
@@ -5726,9 +5726,9 @@ function ig_build_list_page_zine_drizzle(array $films, $date, $moreCount = 0, $a
     ig_drizzle_rings($im, $u);
     imagefilledrectangle($im, 0, 0, $w, 20, $ink);
 
-    $chipBox = imagettfbbox(20, 0, IG_FONT_BODY, 'CINEMA, TX'); $chipW = $chipBox[2] - $chipBox[0];
+    $chipBox = imagettfbbox(20, 0, IG_FONT_BODY, 'CINEMA TEXAS'); $chipW = $chipBox[2] - $chipBox[0];
     imagefilledrectangle($im, $margin, 70, $margin + $chipW + 48, 114, $spot);
-    imagettftext($im, 20, 0, $margin + 24, 100, $paper, IG_FONT_BODY, 'CINEMA, TX');
+    imagettftext($im, 20, 0, $margin + 24, 100, $paper, IG_FONT_BODY, 'CINEMA TEXAS');
     ig_zine_ransom($im, $margin, 174, 'TODAY IN AUSTIN', 30, 21, $zf, 1.0, IG_DRIZZLE_SPOT);
     ig_cold_halo($im, 50, $margin, 246, IG_FONT_ZINE_TITLE, date('l, F j', $date), $paper, 5);      // cut out of the paper, so a cloud's edge does not run through it
     imagettftext($im, 50, 0, $margin, 246, $ink, IG_FONT_ZINE_TITLE, date('l, F j', $date));
@@ -5807,9 +5807,9 @@ function ig_build_feature_page_zine_drizzle(array $film, $date) {
     $maxW = $w - $margin * 2;
     $width = function ($text, $font, $size) { $b = imagettfbbox($size, 0, $font, $text); return $b[2] - $b[0]; };
 
-    $chipW = $width('CINEMA, TX', IG_FONT_BODY, 20);
+    $chipW = $width('CINEMA TEXAS', IG_FONT_BODY, 20);
     imagefilledrectangle($im, $margin, 60, $margin + $chipW + 48, 104, $spot);
-    imagettftext($im, 20, 0, $margin + 24, 90, $paper, IG_FONT_BODY, 'CINEMA, TX');
+    imagettftext($im, 20, 0, $margin + 24, 90, $paper, IG_FONT_BODY, 'CINEMA TEXAS');
     ig_zine_ransom($im, $margin, 150, 'TODAY IN AUSTIN', 26, 21, null, 1.0, IG_DRIZZLE_SPOT);
     imagettftext($im, 22, 0, $margin, 190, $muted, IG_FONT_BODY, date('l, F j', $date));
 
@@ -5952,7 +5952,7 @@ function ig_build_list_page_zine(array $films, $date, $moreCount = 0, $anim = nu
 
     $margin = 80;
 
-    $chipText = 'CINEMA, TX';
+    $chipText = 'CINEMA TEXAS';
     $chipBox  = imagettfbbox(20, 0, IG_FONT_BODY, $chipText);
     $chipW    = $chipBox[2] - $chipBox[0];
     imagefilledrectangle($im, $margin, 70, $margin + $chipW + 48, 114, $pink);
@@ -6397,7 +6397,7 @@ function ig_build_list_page_newsprint(array $films, $date, $moreCount = 0, $anim
     $dec = ig_december($date);
     $u   = $anim !== null ? ($anim['frame'] % $anim['frames']) / $anim['frames'] : IG_COLD_STILL;
 
-    imagettftext($im, 24, 0, $margin, 112, $ink, IG_FONT_NEWSPRINT_TITLE, 'CINEMA, TX');
+    imagettftext($im, 24, 0, $margin, 112, $ink, IG_FONT_NEWSPRINT_TITLE, 'CINEMA TEXAS');
     imagefilledrectangle($im, $margin, 126, $w - $margin, 130, $ink);
     imagefilledrectangle($im, $margin, 136, $w - $margin, 137, $ink);
 
@@ -6830,7 +6830,7 @@ function ig_build_list_page_neon(array $films, $date, $moreCount = 0, $anim = nu
         $recOn = fmod($t * 4, 1.0) < 0.55;
     }
     if ($season) ig_neon_dying_title($im, 34, $margin, 108, IG_FONT_NEON_TITLE, $pink, $pinkGlow, $titleSt);
-    else         ig_neon_text($im, 34, $margin, 108, IG_FONT_NEON_TITLE, 'CINEMA, TX', $pink, $pinkGlow);
+    else         ig_neon_text($im, 34, $margin, 108, IG_FONT_NEON_TITLE, 'CINEMA TEXAS', $pink, $pinkGlow);
     // December: the sign stutters after the lightning.
     if ($dec && $anim !== null) {
         if (in_array($anim['frame'], [106, 107, 110], true)) imagefilledrectangle($im, $margin - 8, 60, $margin + 250, 122, imagecolorallocatealpha($im, 0x0F, 0x13, 0x30, 38));
@@ -6982,7 +6982,7 @@ function ig_build_list_page_terminal(array $films, $date, $moreCount = 0) {
 
     $margin = 80;
 
-    ig_tracked_text($im, 20, $margin, 110, IG_FONT_TERMINAL, 'CINEMA, TX', $muted, 8);
+    ig_tracked_text($im, 20, $margin, 110, IG_FONT_TERMINAL, 'CINEMA TEXAS', $muted, 8);
     ig_tracked_text($im, 40, $margin, 168, IG_FONT_TERMINAL, 'SHOWTIMES', $ink, 6);
 
     $y = 216;
@@ -7418,13 +7418,13 @@ function ig_build_list_page_darkroom(array $films, $date, $moreCount = 0, $anim 
     ig_sprocket_edge($im, $w - 56, $h, 56, $strip, $bg);
 
     if ($dec) {
-        ig_cold_halo($im, 28, $margin, 110, IG_FONT_DARKROOM_TITLE, 'CINEMA, TX', $bg);
+        ig_cold_halo($im, 28, $margin, 110, IG_FONT_DARKROOM_TITLE, 'CINEMA TEXAS', $bg);
         ig_cold_halo($im, 24, $margin, 175, IG_FONT_BODY, strtoupper("Today's Reel"), $bg);
         ig_cold_halo($im, 44, $margin, 225, IG_FONT_DARKROOM_TITLE, date('l, F j', $date), $bg, 5);
     }
 
-    imagettftext($im, 28, 0, $margin, 110, $ink, IG_FONT_DARKROOM_TITLE, 'CINEMA, TX');
-    $stampBox = imagettfbbox(28, 0, IG_FONT_DARKROOM_TITLE, 'CINEMA, TX');
+    imagettftext($im, 28, 0, $margin, 110, $ink, IG_FONT_DARKROOM_TITLE, 'CINEMA TEXAS');
+    $stampBox = imagettfbbox(28, 0, IG_FONT_DARKROOM_TITLE, 'CINEMA TEXAS');
     imagefilledrectangle($im, $margin, 122, $margin + ($stampBox[2] - $stampBox[0]), 124, $amber);
 
     if (!$dec) ig_leader_mark($im, $w - $margin - 30, 70, 28, $amber);   // December: the pole star has the corner
@@ -8644,9 +8644,9 @@ function ig_drivein_overlay($im, $u, $y1, $animated = true) {
 // The heading, out in the sky: the chip, the kicker and (given) the date, in the Austin card's places.
 function ig_drivein_heading($im, $date, $kickerDate = false) {
     $red = ig_hex($im, '#C4494E'); $paper = ig_hex($im, '#F5EFE3');
-    $chipBox = imagettfbbox(20, 0, IG_FONT_BODY, 'CINEMA, TX'); $chipW = $chipBox[2] - $chipBox[0];
+    $chipBox = imagettfbbox(20, 0, IG_FONT_BODY, 'CINEMA TEXAS'); $chipW = $chipBox[2] - $chipBox[0];
     ig_pill($im, 80, 70, 80 + $chipW + 48, 110, $red);
-    imagettftext($im, 20, 0, 104, 97, $paper, IG_FONT_BODY, 'CINEMA, TX');
+    imagettftext($im, 20, 0, 104, 97, $paper, IG_FONT_BODY, 'CINEMA TEXAS');
     if ($kickerDate) {
         $tx = 80 + $chipW + 72;
         imagettftext($im, 21, 0, $tx, 98, ig_hex($im, '#E58A6A'), IG_FONT_BODY, 'TODAY IN AUSTIN');
@@ -8775,7 +8775,7 @@ function ig_build_list_page_austin(array $films, $date, $moreCount = 0, $anim = 
     // glowing through it.
     imagefilledrectangle($im, 0, $skyH, $w, $h, $cream);
 
-    $chipText = 'CINEMA, TX';
+    $chipText = 'CINEMA TEXAS';
     $chipBox  = imagettfbbox(20, 0, IG_FONT_BODY, $chipText);
     $chipW    = $chipBox[2] - $chipBox[0];
     ig_pill($im, $margin, $skyH + 18, $margin + $chipW + 48, $skyH + 58, $red);
@@ -9482,7 +9482,7 @@ function ig_build_feature_page_newsprint_cold(array $film, $date) {
     $seed = crc32((string) $film['title']);
     $width = function ($text, $font, $size) { $b = imagettfbbox($size, 0, $font, $text); return $b[2] - $b[0]; };
 
-    imagettftext($im, 24, 0, $margin, 84, $ink, IG_FONT_NEWSPRINT_TITLE, 'CINEMA, TX');
+    imagettftext($im, 24, 0, $margin, 84, $ink, IG_FONT_NEWSPRINT_TITLE, 'CINEMA TEXAS');
     imagefilledrectangle($im, $margin, 98, $w - $margin, 102, $ink);
     imagefilledrectangle($im, $margin, 108, $w - $margin, 109, $ink);
     imagettftext($im, 26, 0, $margin, 158, $red, IG_FONT_BODY, 'TODAY IN AUSTIN');
@@ -10074,7 +10074,7 @@ function ig_build_feature_page_terminal(array $film, $date) {
 
     $margin = 80;
 
-    ig_tracked_text($im, 20, $margin, 110, IG_FONT_TERMINAL, 'CINEMA, TX', $muted, 8);
+    ig_tracked_text($im, 20, $margin, 110, IG_FONT_TERMINAL, 'CINEMA TEXAS', $muted, 8);
     ig_tracked_text($im, 40, $margin, 168, IG_FONT_TERMINAL, 'SHOWTIMES', $ink, 6);
 
     $y = 216;
@@ -10196,8 +10196,8 @@ function ig_build_feature_page_darkroom_night(array $film, $date) {
         imagettftext($im, $size, 0, $x, $y, $col, $font, $text);
     };
 
-    $say(26, $margin, 90, $ink, IG_FONT_DARKROOM_TITLE, 'CINEMA, TX');
-    imagefilledrectangle($im, $margin, 101, $margin + $width('CINEMA, TX', IG_FONT_DARKROOM_TITLE, 26), 103, $amber);
+    $say(26, $margin, 90, $ink, IG_FONT_DARKROOM_TITLE, 'CINEMA TEXAS');
+    imagefilledrectangle($im, $margin, 101, $margin + $width('CINEMA TEXAS', IG_FONT_DARKROOM_TITLE, 26), 103, $amber);
     $say(24, $margin, 150, $amber, IG_FONT_BODY, "TODAY'S REEL");
     $say(22, $margin, 188, $muted, IG_FONT_BODY, date('l, F j', $date));
 
@@ -10358,7 +10358,7 @@ function ig_build_feature_page_darkroom(array $film, $date) {
     $season = ig_halloween_season($date) || ig_november($date);
     if (ig_halloween_season($date)) foreach ([[28, 32 + 64 * 11], [28, 32 + 64 * 17], [1052, 32 + 64 * 14]] as [$ex, $ey]) ig_sprocket_eyes($im, $ex, $ey);
 
-    // No "CINEMA, TX" wordmark or leader mark here — full-color hero art
+    // No "CINEMA TEXAS" wordmark or leader mark here — full-color hero art
     // underneath means no guaranteed contrast for plain text the way the
     // list page's solid background gives it. The list page (always page 1)
     // already establishes the brand mark once per carousel; this page's

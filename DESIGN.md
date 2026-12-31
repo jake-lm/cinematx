@@ -1,4 +1,4 @@
-# Cinema, TX — Design Brief & Accumulated Learnings
+# Cinema Texas — Design Brief & Accumulated Learnings
 
 Living document. Current as of **v7**.
 (`REDESIGN.md` is the v2-era analysis — superseded, kept for history.)
@@ -120,7 +120,7 @@ Settled across sessions. Do not relitigate without a reason.
 - The **theatre is always dark**, in both modes, on tokens that never flip.
 - The **multilingual welcome** stays. Ten languages, ten-second cadence.
   It is the one piece of interface that simply has personality.
-- **"Cinema, TX" gets emphasis** — but through scale and letterform, held at
+- **"Cinema Texas" gets emphasis** — but through scale and letterform, held at
   a muted tone. Presence without contrast. Never absent from the screen.
 
 **Structure**
@@ -134,8 +134,17 @@ Settled across sessions. Do not relitigate without a reason.
 - **One press saves a film**, no account needed (`ctx_keep()`, `v7/_saved.php`). The film, not a showing: it stays
   as a library after its run and says "Playing again" if it returns. Only "Add to calendar" asks which showing. A
   member's are kept with their account and seen only by them; anyone else's stay in their browser until they sign in.
-- **In the News** (`v7/_news.php`, sites listed in `list/feeds.php`): headlines that link out, Austin's beside
-  everyone else's, two at most from any one site. Never the sites' own words or pictures.
+- **In the News is Austin and Texas only** (`list/feeds.php`, `v7/_news.php`): three stories from Austin, three from
+  around Texas. National film coverage is dropped even when a Texas site runs it; Hyperreal always gets a place.
+  Each is one picture with the site's own logo top left (`img/news/`), the headline and writer over the foot, and
+  two lines of summary on hover. No picture, no story. The row is narrower than its card on purpose. On phones it's
+  one large and two slim, stacked: swiping hid two of every three.
+- **The name is Cinema Texas** (2026-12-30), never "TX". The hero alone keeps its red comma: "Cinema, Texas". The
+  web address, email and Instagram handle are unchanged.
+- **Not a nonprofit yet, and About says so**, with what it takes and the offices that decide it. Don't write
+  anything that implies 501(c)(3) status or deductible donations until it's approved.
+- **Phones get bigger labels and buttons** from one block at the end of `v7.scss`: nothing under 11px, and what you
+  press about 40px tall or with an unseen margin.
 - **The theatres' logos** (`ctx_venue_logo()`, `img/theatres/`) are on their panels, and small in the top left corner
   of a poster. We Luv Video's flyers go without, having one already.
 - **Featured Member**, between Instagram and Resources: one member a day in a shuffled order, with their Letterboxd
@@ -177,7 +186,7 @@ Settled across sessions. Do not relitigate without a reason.
   The choice is remembered, and `?by=film` links to it.
 - **A theatre's photo is a banner behind its name**, 210px (190 on phones), not a picture above it: the big
   photos pushed the films out of sight. It sits right and fades under the words so the sign stays visible.
-- **Cinema, Texas is the home base for film culture in Austin** (2026-12-30), not only a list of screenings, and
+- **Cinema Texas is the home base for film culture in Austin** (2026-12-30), not only a list of screenings, and
   the line under the name says so. **Resources** (`v7/_resources.php`) is where that includes making films: who
   teaches, rents, funds and permits, a few words each, no prices since they'd go stale. It stays in view beside
   the theatres, under On Instagram.

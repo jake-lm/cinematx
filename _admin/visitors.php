@@ -13,7 +13,7 @@ require dirname(__DIR__) . '/v7/_lib.php';
 $v = ctx_visit_stats(14);
 $e = 'ctx_e';
 
-$ctx_title     = 'Visitors — Cinema, TX Admin';
+$ctx_title     = 'Visitors — Cinema Texas Admin';
 $ctx_active    = 'visitors';
 $ctx_admin_nav = true;
 $ctx_shell     = 'admin-shell';

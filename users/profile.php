@@ -1,6 +1,6 @@
 <?php
 // ═══════════════════════════════════════════════════════════════════════════
-//  CINEMA, TX — a member's profile
+//  CINEMA TEXAS — a member's profile
 //  Who they are, what they've written, what they've been watching.
 // ═══════════════════════════════════════════════════════════════════════════
 require dirname(__DIR__) . '/v7/_lib.php';
@@ -34,7 +34,7 @@ $recent    = $lb['recent'] ?? [];
 
 $e = 'ctx_e';
 
-$ctx_title  = $who['name'] . ' — Cinema, TX';
+$ctx_title  = $who['name'] . ' — Cinema Texas';
 $ctx_active = $is_me ? 'profile' : 'directory';
 $ctx_scroll = true;
 $ctx_video  = false;

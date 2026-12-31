@@ -1,6 +1,6 @@
 <?php
 // ═══════════════════════════════════════════════════════════════════════════
-//  CINEMA, TX — a screening room
+//  CINEMA TEXAS — a screening room
 //
 //  Rendered by /th1/ and /th2/. Always dark, whatever the theme: a lit screen
 //  in an unlit room is the whole point, and it is the only place on the site
@@ -41,7 +41,7 @@ $when = function ($ts) use ($now) {
     return date('M j, g:ia', $ts);
 };
 
-$ctx_title   = ($film ? $film['title'] . ' — ' : '') . 'Theatre ' . $screen . ' — Cinema, TX';
+$ctx_title   = ($film ? $film['title'] . ' — ' : '') . 'Theatre ' . $screen . ' — Cinema Texas';
 $ctx_active  = 'theatre';
 $ctx_scroll  = false;      // a screening room is one screen by nature
 $ctx_video   = true;       // load video.js and the sync globals

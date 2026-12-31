@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-//  CINEMA, TX — v7 behaviour
+//  CINEMA TEXAS — v7 behaviour
 //  Vanilla. Unchanged PHP endpoints. theatre_1()'s sync algorithm carried over.
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -1171,6 +1171,16 @@
     if (!box) return;
     fetch(box.getAttribute('data-src')).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { if (html.trim()) box.innerHTML = html; }).catch(function () {});
+  }
+
+  // In the News is all pictures, from other sites' servers. A story whose picture
+  // won't load is taken away.
+  function initNews() {
+    $$('.clip__art').forEach(function (img) {
+      function drop() { img.closest('li').remove(); }
+      if (img.complete && img.currentSrc && !img.naturalWidth) drop();
+      else img.addEventListener('error', drop);
+    });
   }
 
   // ══ Saved films ══════════════════════════════════════════════════════════
@@ -3384,7 +3394,7 @@
   }
 
   function boot() {
-    initWelcome(); initTheme(); initThemeSwitcher(); initStackMenu(); initForecastCard(); initRail(); initList(); initFinder(); initProjector(); initReels(); initMap(); initGram(); initKit(); initSpy(); initSubmit(); initFeatured(); initSaved();
+    initWelcome(); initTheme(); initThemeSwitcher(); initStackMenu(); initForecastCard(); initRail(); initList(); initFinder(); initProjector(); initReels(); initMap(); initGram(); initKit(); initSpy(); initSubmit(); initFeatured(); initNews(); initSaved();
     initOverlays(); initComposer(); initNotes(); initJoin();
     initCopyLink(); initDirectory(); initTheatre(); initScreening();
     initHovercard(); initImageCycle(); initCustomSelect();

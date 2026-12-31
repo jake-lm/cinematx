@@ -1,6 +1,6 @@
 <?php
 // ═══════════════════════════════════════════════════════════════════════════
-//  CINEMA, TX — a single piece of writing
+//  CINEMA TEXAS — a single piece of writing
 //  A reading surface: normal page scroll, a real measure, serif body.
 // ═══════════════════════════════════════════════════════════════════════════
 require dirname(__DIR__) . '/v7/_lib.php';
@@ -34,7 +34,7 @@ $more = $q->fetchAll(PDO::FETCH_ASSOC);
 $e = 'ctx_e';
 
 // Shell
-$ctx_title  = $post['title'] . ' — Cinema, TX';
+$ctx_title  = $post['title'] . ' — Cinema Texas';
 $ctx_active = '';
 $ctx_scroll = true;
 $ctx_video  = false;
@@ -80,7 +80,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
         <a href="/users/profile.php?id=<?php echo (int)$post['uid']; ?>"><?php echo $e($post['author_name']); ?></a>
         <span>&middot;</span>
         <?php endif; ?>
-        <span>Cinema, TX</span>
+        <span>Cinema Texas</span>
       </div>
 
       <?php

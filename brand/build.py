@@ -35,7 +35,7 @@ def reel(cx, cy, r, n=5):
 def save(name, bg, layers):
     d = lambda polys: ''.join('M' + 'L'.join(f'{x:.1f} {y:.1f}' for x, y in p) + 'Z' for p in polys)
     open(f'brand/{name}.svg', 'w').write(
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {S} {S}" role="img" aria-label="Cinema, TX"><rect width="{S}" height="{S}" fill="{bg}"/>'
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {S} {S}" role="img" aria-label="Cinema Texas"><rect width="{S}" height="{S}" fill="{bg}"/>'
         + ''.join(f'<path fill="{c}" d="{d(p)}"/>' for c, p in layers) + '</svg>\n')
     k = 4.32; im = Image.new('RGB', (int(S*k),) * 2, bg); dr = ImageDraw.Draw(im)
     for c, polys in layers:

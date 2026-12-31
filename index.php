@@ -1,6 +1,6 @@
 <?php
 // ═══════════════════════════════════════════════════════════════════════════
-//  CINEMA, TX — front door
+//  CINEMA TEXAS — front door
 //
 //  The v7 front page now serves the root. The page itself and its partials
 //  live in /v7/ while the rest of the site is converted; once every surface

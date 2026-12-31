@@ -29,6 +29,7 @@ $at         = $ctx_active === 'index' ? '' : CTX_HOME;
 // [label, icon, link, the section it follows or the page it is]
 $ctx_links  = [
     ['Tonight',   'film',         $at . '#tonight',   'tonight'],
+    ['News',      'newspaper',    $at . '#news',      'news'],
     ['Theatres',  'masks-theater', $at . '#community', 'community'],
     ['Resources', 'clapperboard', $at . '#resources', 'resources'],
     ['About',     'circle-info',  $at . '#about',     'about'],
@@ -46,8 +47,8 @@ $ctx_link = function ($l, $class, $inner) use ($on) {
           // it, the icon when the rail is narrow. alt carries the name so the
           // link is never anonymous once the words are gone. ?>
     <a class="rail__mark" href="<?php echo CTX_HOME; ?>">
-      <img class="rail__icon" src="/img/iconimg.png" alt="Cinema, TX" width="100" height="100" />
-      <span class="rail__word">Cinema<span class="c">,</span> TX</span>
+      <img class="rail__icon" src="/img/iconimg.png" alt="Cinema Texas" width="100" height="100" />
+      <span class="rail__word">Cinema Texas</span>
     </a>
   </div>
   <nav class="rail__nav"><?php require dirname(__DIR__) . '/_admin/_nav.php'; ?></nav>
@@ -74,10 +75,10 @@ $ctx_link = function ($l, $class, $inner) use ($on) {
   $first = $me && !empty($me['name']) ? preg_split('/\s+/', trim($me['name']))[0] : ''; ?>
   <?php if (!empty($ctx_admin_nav)): ?>
   <button class="ibtn rail__toggle" id="rail-toggle" title="Collapse"><i class="fa-solid fa-bars"></i></button>
-  <a class="bar__mark" href="<?php echo CTX_HOME; ?>">Cinema<span class="c">,</span> TX</a>
+  <a class="bar__mark" href="<?php echo CTX_HOME; ?>">Cinema Texas</a>
   <span class="welcome" id="welcome"<?php echo $first ? ' data-name="' . ctx_e($first) . '"' : ''; ?>>Welcome to the Cinema<?php echo $first ? ', ' . ctx_e($first) : ''; ?></span>
   <?php else: ?>
-  <a class="bar__mark" href="<?php echo CTX_HOME; ?>"><img src="/img/iconimg.png" alt="" width="26" height="26" /><span>Cinema<span class="c">,</span> TX</span></a>
+  <a class="bar__mark" href="<?php echo CTX_HOME; ?>"><img src="/img/iconimg.png" alt="" width="26" height="26" /><span>Cinema Texas</span></a>
   <nav class="bar__nav" aria-label="Site">
     <?php foreach ($ctx_links as $l) echo $ctx_link($l, 'bar__link' . ($l[3] === 'list' ? ' bar__link--page' : ''), $l[0]), "\n    "; ?>
   </nav>

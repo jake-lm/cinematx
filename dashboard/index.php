@@ -1,6 +1,6 @@
 <?php
 // ═══════════════════════════════════════════════════════════════════════════
-//  CINEMA, TX — Dashboard
+//  CINEMA TEXAS — Dashboard
 //
 //  A restyle, not a rewrite. Every id, class and data attribute below is
 //  exactly what js/dashboard.js binds to — the write form, the image and
@@ -31,7 +31,7 @@ $event_count = count($all_events);
 
 $e = 'ctx_e';
 
-$ctx_title  = 'Dashboard — Cinema, TX';
+$ctx_title  = 'Dashboard — Cinema Texas';
 $ctx_active = 'dashboard';
 $ctx_scroll = true;
 $ctx_video  = false;

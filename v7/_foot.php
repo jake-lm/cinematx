@@ -91,7 +91,7 @@ $in  = in_array($err, ['100', '109'], true);   // these two come from signing in
 ?>
 <div class="theatre" id="theatre">
   <div class="theatre__bar">
-    <span class="theatre__name"><?php echo $film ? ctx_e($film['title']) : 'Cinema, TX'; ?></span>
+    <span class="theatre__name"><?php echo $film ? ctx_e($film['title']) : 'Cinema Texas'; ?></span>
     <button class="theatre__close" id="theatre-close">Close</button>
   </div>
   <div class="theatre__stage" id="theatre-stage">

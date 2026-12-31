@@ -55,7 +55,7 @@
   <div class="underlay"></div>
   <div class="right-hold"></div>
   <div class="top-hold">
-  <div class="head-txt"><span class="bgcolor">Cinema, TX</span></div>
+  <div class="head-txt"><span class="bgcolor">Cinema Texas</span></div>
   <span class="welcome">Welcome to the Cinema</span>
   <div class="menu-hold"><span class="menu-btn">
     <i class="fa-solid fa-bars"></i>

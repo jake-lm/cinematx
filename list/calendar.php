@@ -55,7 +55,7 @@ $fold = function ($line) {
     return $out . $line . "\r\n";
 };
 $lines = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Cinema TX//The List//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Cinema Texas//The List//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     'BEGIN:VEVENT',
     'UID:' . sha1($id) . '@cinematx.net',
     'DTSTAMP:' . $utc(time()),

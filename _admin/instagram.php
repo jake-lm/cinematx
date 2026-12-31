@@ -89,7 +89,7 @@ $qs = function ($overrides) use ($mode, $per_page, $features, $theme) {
     ));
 };
 
-$ctx_title     = 'Instagram — Cinema, TX Admin';
+$ctx_title     = 'Instagram — Cinema Texas Admin';
 $ctx_active    = 'instagram';
 $ctx_admin_nav = true;
 $ctx_shell     = 'admin-shell';

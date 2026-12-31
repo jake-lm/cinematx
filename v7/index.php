@@ -1,6 +1,6 @@
 <?php
 // ═══════════════════════════════════════════════════════════════════════════
-//  CINEMA, TX — front page
+//  CINEMA TEXAS — front page
 //  The List; beside it Film Forecast, Film Spotlight and Director Spotlight;
 //  under them all, a panel for each theatre.
 //  (The Journal is parked — see "03 · The Journal" below —
@@ -20,7 +20,7 @@ $signed  = $state !== 'guest';
 // Someone mid-signup or awaiting an access code gets the gate, not the front
 // page. Four states, not two — see ctx_state().
 if ($state === 'onboard' || $state === 'gated') {
-    $ctx_title  = $state === 'gated' ? 'Access code — Cinema, TX' : 'Welcome — Cinema, TX';
+    $ctx_title  = $state === 'gated' ? 'Access code — Cinema Texas' : 'Welcome — Cinema Texas';
     $ctx_active = 'index';
     $ctx_scroll = true;      // a form should never be trapped in a fixed panel
     $ctx_video  = false;
@@ -123,7 +123,7 @@ require __DIR__ . '/_submit.php';
 $ctx_extra_sheets .= ob_get_clean();
 
 // Shell configuration
-$ctx_title   = 'Cinema, TX';
+$ctx_title   = 'Cinema Texas';
 $ctx_active  = 'index';
 $ctx_scroll  = true;           // the landing sits above the cards
 $ctx_video   = true;

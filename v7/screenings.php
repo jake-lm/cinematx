@@ -1101,16 +1101,16 @@ function ctx_venue_short($v) {
  */
 function ctx_venue_logo($venue, $class) {
     static $logos = [
-        'Austin Film Society' => ['afs-mark.png', true],
-        'Alamo Drafthouse'    => ['alamo.svg', false],
-        'Hyperreal Film Club' => ['hyperreal.png', false],
-        'We Luv Video'        => ['weluvvideo.png', false],
-        'Flick Clique'        => ['flickclique.png', false],
-        'Paramount Theatre'   => ['paramount.png', true],
+        'Austin Film Society' => ['afs-mark.png', true, 155, 147],
+        'Alamo Drafthouse'    => ['alamo.svg', false, 180, 72],
+        'Hyperreal Film Club' => ['hyperreal.png', false, 200, 200],
+        'We Luv Video'        => ['weluvvideo.png', false, 240, 200],
+        'Flick Clique'        => ['flickclique.png', false, 286, 200],
+        'Paramount Theatre'   => ['paramount.png', true, 687, 200],
     ];
     if (!isset($logos[$venue])) return '';
-    [$file, $white] = $logos[$venue];
-    return '<img class="' . $class . ($white ? ' ' . $class . '--ink' : '') . '" src="/img/theatres/' . $file . '" alt="" loading="lazy" />';
+    [$file, $white, $w, $h] = $logos[$venue];
+    return '<img class="' . $class . ($white ? ' ' . $class . '--ink' : '') . '" src="/img/theatres/' . $file . '" width="' . $w . '" height="' . $h . '" alt="" />';
 }
 
 /**

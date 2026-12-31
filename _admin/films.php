@@ -29,7 +29,7 @@ function admin_fmt_dur($seconds) {
 
 $e = 'ctx_e';
 
-$ctx_title     = 'Films — Cinema, TX Admin';
+$ctx_title     = 'Films — Cinema Texas Admin';
 $ctx_active    = 'films';
 $ctx_admin_nav = true;
 $ctx_shell     = 'admin-shell';

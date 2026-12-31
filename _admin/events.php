@@ -44,7 +44,7 @@ $waiting = count(array_filter($members, fn($m) => (int)$m['active'] === 2));
 $e  = 'ctx_e';
 $tz = new DateTimeZone('America/Chicago');
 
-$ctx_title     = 'Screenings — Cinema, TX Admin';
+$ctx_title     = 'Screenings — Cinema Texas Admin';
 $ctx_active    = 'events';
 $ctx_admin_nav = true;
 $ctx_shell     = 'admin-shell';

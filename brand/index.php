@@ -1,6 +1,6 @@
 <?php
 // ═══════════════════════════════════════════════════════════════════════════
-//  CINEMA, TX — the brand on one page
+//  CINEMA TEXAS — the brand on one page
 //  A working sheet, not a public page: unlinked and noindexed. The marks are
 //  drawn by brand/build.py; the theme samples are real Instagram renders.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -19,7 +19,7 @@ $colours = [
 $week = ['Mon' => ['newsprint', 'Newsprint'], 'Tue' => ['darkroom', 'Film Reel'], 'Wed' => ['zine', 'Zine'], 'Thu' => ['austin', 'Evening in Austin'],
          'Fri' => ['marquee', 'Marquee'], 'Sat' => ['paper', 'Paper'], 'Sun' => ['neon', 'Neon']];
 
-$ctx_title = 'Brand — Cinema, TX'; $ctx_active = ''; $ctx_scroll = true; $ctx_video = false;
+$ctx_title = 'Brand — Cinema Texas'; $ctx_active = ''; $ctx_scroll = true; $ctx_video = false;
 $ctx_meta  = '<meta name="robots" content="noindex" />';
 require dirname(__DIR__) . '/v7/_head.php';
 require dirname(__DIR__) . '/v7/_chrome.php';
@@ -41,7 +41,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
 @media (max-width: 760px) { .b-opt { grid-template-columns: 1fr; } }
 </style>
 <main class="canvas"><div class="brand">
-  <h1>Cinema<span style="color:var(--red-hi)">,</span> TX, on one page</h1>
+  <h1>Cinema Texas, on one page</h1>
   <p>The comma is the brand. It is the one odd, memorable thing in the name, and it is already red everywhere we appear. The mark grows out of it.</p>
 
   <section><h2>The mark</h2><p>Three candidates. Each is shown at profile size, then as it appears beside a post, in a comment, and in a browser tab.</p>
@@ -49,7 +49,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
     <div class="b-opt"><img src="/brand/<?php echo $k; ?>-red.svg" alt="<?php echo $name; ?>" />
       <div><h2><?php echo $name; ?><?php if ($pick): ?> <span class="pill">Recommended</span><?php endif; ?></h2><p><?php echo $why; ?></p>
         <div class="b-row">
-          <span class="b-prof"><img src="/brand/<?php echo $k; ?>-red.svg" width="40" height="40" alt="" /><b>Cinema, TX</b></span>
+          <span class="b-prof"><img src="/brand/<?php echo $k; ?>-red.svg" width="40" height="40" alt="" /><b>Cinema Texas</b></span>
           <img src="/brand/<?php echo $k; ?>-red.svg" width="26" height="26" alt="" /><img src="/brand/<?php echo $k; ?>-red.svg" width="16" height="16" alt="" />
           <img src="/brand/<?php echo $k; ?>-paper.svg" width="76" height="76" alt="On paper" /><img src="/brand/<?php echo $k; ?>-dark.svg" width="76" height="76" alt="On dark" />
         </div></div></div>
@@ -63,7 +63,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
     <div><div style="font:600 40px/1.05 var(--f-display);letter-spacing:-.025em">What&rsquo;s on tonight</div><span>Hanken Grotesk, semibold. Film titles, headlines, times, venues, buttons.</span></div>
     <div><div style="font:400 21px/1.45 var(--f-read)">A restored print, one night only, and the director&rsquo;s staying for questions.</div><span>Newsreader. Anything written to be read.</span></div></div></section>
 
-  <section><h2>The week on Instagram</h2><p>Every day has its own look, so the feed never goes stale. What holds it together is everything that doesn&rsquo;t change: &ldquo;Cinema, TX&rdquo; top left, the date up top, every film with its time and venue, the site at the foot, and now the mark.</p>
+  <section><h2>The week on Instagram</h2><p>Every day has its own look, so the feed never goes stale. What holds it together is everything that doesn&rsquo;t change: &ldquo;Cinema Texas&rdquo; top left, the date up top, every film with its time and venue, the site at the foot, and now the mark.</p>
     <div class="b-week"><?php foreach ($week as $d => [$t, $n]): ?><div><img src="/brand/themes/<?php echo $t; ?>.jpg" alt="<?php echo $n; ?> sample" loading="lazy" /><b><?php echo $d; ?></b><span><?php echo $n; ?></span></div><?php endforeach; ?></div></section>
 </div></main>
 <?php require dirname(__DIR__) . '/v7/_foot.php'; ?>

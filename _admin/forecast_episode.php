@@ -158,7 +158,7 @@ $configured = defined('IG_ACCESS_TOKEN') && IG_ACCESS_TOKEN
 
 $e = 'ctx_e';
 
-$ctx_title     = $episode['guest_name'] . ' — Film Forecast — Cinema, TX Admin';
+$ctx_title     = $episode['guest_name'] . ' — Film Forecast — Cinema Texas Admin';
 $ctx_active    = 'forecast';
 $ctx_admin_nav = true;
 $ctx_shell     = 'admin-shell';

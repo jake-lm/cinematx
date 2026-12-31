@@ -1,6 +1,6 @@
 <?php
 // ═══════════════════════════════════════════════════════════════════════════
-//  CINEMA, TX — The Journal, the archive
+//  CINEMA TEXAS — The Journal, the archive
 //
 //  Every published essay and review, laid out the way a modern editorial
 //  front page is: one loud lead with a big cover, a short stack of the next
@@ -108,7 +108,7 @@ function journal_date($p, $fmt = 'j M Y') { return date($fmt, $p['edited'] ?: $p
 $e = 'ctx_e';
 
 // Shell
-$ctx_title  = 'The Journal — Cinema, TX';
+$ctx_title  = 'The Journal — Cinema Texas';
 $ctx_active = '';
 $ctx_scroll = true;
 $ctx_video  = false;
@@ -123,7 +123,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
       <div class="listing__head listing__head--paper">
         <div class="listing__title">
           <h1 class="listing__h">The Journal</h1>
-          <span class="jtag">Essays &amp; reviews from Cinema<span class="c">,</span> TX</span>
+          <span class="jtag">Essays &amp; reviews from Cinema Texas</span>
         </div>
 
         <div class="listing__controls">

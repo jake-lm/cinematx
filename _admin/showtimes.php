@@ -25,7 +25,7 @@ $booked = $booked->fetchAll(PDO::FETCH_ASSOC);
 
 $e = 'ctx_e';
 
-$ctx_title     = 'Showtimes — Cinema, TX Admin';
+$ctx_title     = 'Showtimes — Cinema Texas Admin';
 $ctx_active    = 'showtimes';
 $ctx_admin_nav = true;
 $ctx_shell     = 'admin-shell';

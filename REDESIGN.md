@@ -1,4 +1,4 @@
-# Cinema, TX — UI v2
+# Cinema Texas — UI v2
 
 Analysis of the existing interface, the direction chosen, and what has been
 built so far.

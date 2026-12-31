@@ -1,4 +1,4 @@
-# CinemaTX — Project Notes
+# Cinema Texas — Project Notes
 
 ## What This Is
 A PHP/MySQL website for a pseudo-cinema streaming experience. Users visit theatre pages (`/th1`, etc.) and watch films synced to a universal showtime schedule. Includes a member directory, admin panel, and header with sign-in.

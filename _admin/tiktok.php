@@ -62,7 +62,7 @@ foreach (forecast_list_episodes($conn) as $ep) {
     if (count($episodes) >= TIKTOK_FORECAST_LIMIT) break;
 }
 
-$ctx_title     = 'TikTok — Cinema, TX Admin';
+$ctx_title     = 'TikTok — Cinema Texas Admin';
 $ctx_active    = 'tiktok';
 $ctx_admin_nav = true;
 $ctx_shell     = 'admin-shell';

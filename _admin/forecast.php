@@ -26,7 +26,7 @@ $episodes = forecast_list_episodes($conn);
 
 $e = 'ctx_e';
 
-$ctx_title     = 'Film Forecast — Cinema, TX Admin';
+$ctx_title     = 'Film Forecast — Cinema Texas Admin';
 $ctx_active    = 'forecast';
 $ctx_admin_nav = true;
 $ctx_shell     = 'admin-shell';

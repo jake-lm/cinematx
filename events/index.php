@@ -1,6 +1,6 @@
 <?php
 // ═══════════════════════════════════════════════════════════════════════════
-//  CINEMA, TX — a member-submitted screening
+//  CINEMA TEXAS — a member-submitted screening
 //
 //  The last public page on the old stylesheet, and The List links straight
 //  into it, so it was a visible seam mid-design.
@@ -32,7 +32,7 @@ $past   = $event['screentime'] < $CTX_NOW;
 // listing — no "submitted by a member" framing, since it isn't one.
 $member = empty($event['author_admin']);
 
-$ctx_title  = $event['title'] . ' — Cinema, TX';
+$ctx_title  = $event['title'] . ' — Cinema Texas';
 $ctx_active = 'list';                 // it was reached from The List
 $ctx_scroll = true;
 $ctx_video  = false;

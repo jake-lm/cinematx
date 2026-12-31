@@ -1,4 +1,4 @@
-# Deploying Cinema, TX
+# Deploying Cinema Texas
 
 Written for a first deploy onto a fresh server with a fresh database.
 Everything here has an order for a reason — the last two steps are what stop

@@ -99,7 +99,7 @@ $my_roles = $me ? ctx_user_roles($conn, $me['id']) : [];
         <span class="gate__step">Almost there</span>
         <h1 class="gate__title">You'll need a code</h1>
         <p class="gate__lede">
-          Cinema, TX is small on purpose. Membership runs on access codes —
+          Cinema Texas is small on purpose. Membership runs on access codes —
           ask a member, or look around your local coffee shop.
         </p>
 

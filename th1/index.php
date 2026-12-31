@@ -1,6 +1,6 @@
 <?php
 // ═══════════════════════════════════════════════════════════════════════════
-//  CINEMA, TX — Theatre 1
+//  CINEMA TEXAS — Theatre 1
 //
 //  The old page carried its own queries, its own markup and its own copy of
 //  the sync. All three now live in one place: the schedule lookup in

@@ -1,6 +1,6 @@
 <?php
 // ═══════════════════════════════════════════════════════════════════════════
-//  CINEMA, TX — Admin dashboard
+//  CINEMA TEXAS — Admin dashboard
 //
 //  Four panels, deliberately unequal. Each one shows the thing it is about —
 //  the Instagram card as it would post, the actual poster art, the actual next
@@ -57,7 +57,7 @@ $ig_posted = file_exists(dirname(__DIR__) . '/uploads/social/.posted-' . date('Y
 $v = ctx_visit_stats(14);
 $e = 'ctx_e';
 
-$ctx_title     = 'Admin — Cinema, TX';
+$ctx_title     = 'Admin — Cinema Texas';
 $ctx_active    = 'dashboard';
 $ctx_admin_nav = true;
 $ctx_shell     = 'admin-shell';

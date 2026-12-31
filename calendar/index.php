@@ -1,6 +1,6 @@
 <?php
 // ═══════════════════════════════════════════════════════════════════════════
-//  CINEMA, TX — Calendar
+//  CINEMA TEXAS — Calendar
 //
 //  The same screenings as The List, laid out as an actual month-shaped grid
 //  instead of a day-by-day feed — a different lens on the same data, not a
@@ -51,7 +51,7 @@ $today_key  = $today->format('Ymd');
 $cutoff_key = $last_day->format('Ymd');
 
 // Shell
-$ctx_title  = 'Calendar — Cinema, TX';
+$ctx_title  = 'Calendar — Cinema Texas';
 $ctx_active = 'calendar';
 $ctx_scroll = true;
 $ctx_video  = false;

@@ -3,7 +3,7 @@
 //  v7 — document head and shell opening
 //
 //  Set before including:
-//    $ctx_title   string   page title (defaults to "Cinema, TX")
+//    $ctx_title   string   page title (defaults to "Cinema Texas")
 //    $ctx_scroll  bool     true for content pages that scroll normally.
 //                          The index is the only surface locked to one screen.
 //    $ctx_video   bool     load video.js and expose the theatre sync globals
@@ -13,7 +13,7 @@
 //                          to take the whole shell dark, chrome included
 // ═══════════════════════════════════════════════════════════════════════════
 
-$ctx_title  = $ctx_title  ?? 'Cinema, TX';
+$ctx_title  = $ctx_title  ?? 'Cinema Texas';
 $ctx_scroll = $ctx_scroll ?? false;
 $ctx_video  = $ctx_video  ?? false;
 $ctx_shell  = $ctx_shell  ?? '';

@@ -1417,7 +1417,7 @@ function forecast_generate_intro_animation(array $episode, $conn, $filmsOverride
 // intro before the episode itself starts, so there's something to look at
 // besides a still frame while the audio hasn't said anything yet. Same
 // visual language as the show's own podcast-platform cover art
-// (assets/forecast-cover.png: paper, the red bars, "CINEMA, TX" eyebrow,
+// (assets/forecast-cover.png: paper, the red bars, "CINEMA TEXAS" eyebrow,
 // the big two-line wordmark) rather than a new design, adapted to this
 // frame's portrait aspect and reserved top/bottom bands. No episode data
 // in it at all, deliberately — this is the show's own ident, not this
@@ -1470,7 +1470,7 @@ function forecast_build_preshow_card() {
     $contentH   = FORECAST_WAVE_BAND_Y - $contentTop;
     $y = $contentTop + (int) round(($contentH - $blockH) / 2) + $eyebrowSize;
 
-    imagettftext($im, $eyebrowSize, 0, $margin, $y, $red, IG_FONT_BODY, strtoupper('Cinema, TX'));
+    imagettftext($im, $eyebrowSize, 0, $margin, $y, $red, IG_FONT_BODY, strtoupper('Cinema Texas'));
     $y += $eyebrowGap;
 
     $lastBaseline = $y;

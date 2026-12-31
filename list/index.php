@@ -1,6 +1,6 @@
 <?php
 // ═══════════════════════════════════════════════════════════════════════════
-//  CINEMA, TX — The List
+//  CINEMA TEXAS — The List
 //
 //  Everything playing in Austin over the look-ahead window (CTX_LOOKAHEAD_DAYS),
 //  grouped by day.
@@ -78,7 +78,7 @@ $today_key = (new DateTime('today', $tz))->format('Ymd');
 $tmrw_key  = (new DateTime('tomorrow', $tz))->format('Ymd');
 
 // Shell
-$ctx_title  = 'The List — Cinema, TX';
+$ctx_title  = 'The List — Cinema Texas';
 $ctx_active = 'list';
 $ctx_scroll = true;
 $ctx_video  = false;

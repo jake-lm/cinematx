@@ -1,6 +1,6 @@
 <?php
 // ═══════════════════════════════════════════════════════════════════════════
-//  CINEMA, TX — The Directory
+//  CINEMA TEXAS — The Directory
 //
 //  Every member, rendered server-side and filtered in the browser. The old
 //  page paged through function.php's loadmore / listsearch / mydept branches,
@@ -45,7 +45,7 @@ ksort($roles_present);
 
 $e = 'ctx_e';
 
-$ctx_title  = 'Directory — Cinema, TX';
+$ctx_title  = 'Directory — Cinema Texas';
 $ctx_active = 'directory';
 $ctx_scroll = true;
 $ctx_video  = false;
