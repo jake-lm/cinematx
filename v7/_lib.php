@@ -282,6 +282,16 @@ function ctx_state($conn) {
     return 'member';
 }
 
+/** The checkboxes for everything someone is, at sign-up and on their profile. At least one, held to by initRoles(). */
+function ctx_role_boxes(array $picked) {
+    global $roles;
+    $all = [];
+    foreach ($roles as $top => $subs) $all = array_merge($all, [$top], (array)$subs);
+    $out = '<fieldset class="roles" data-roles><legend class="field__label">You are&hellip; <span class="roles__hint">Tick all that apply</span></legend><div class="roles__in">';
+    foreach ($all as $x) $out .= '<label class="roles__one"><input type="checkbox" name="roles[]" value="' . ctx_e($x) . '"' . (in_array($x, $picked, true) ? ' checked' : '') . ' /><span>' . ctx_e($x) . '</span></label>';
+    return $out . '</div></fieldset>';
+}
+
 // ctx_user_roles(), ctx_roles_grouped() and ctx_save_user_roles() live in
 // roles.php, not here — dashboard/signup.php writes roles without loading
 // the rest of this bootstrap (fetch_screenings.php, visits.php and its

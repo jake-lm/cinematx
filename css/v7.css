@@ -2916,6 +2916,75 @@ button, input, select, textarea {
   color: #fff;
 }
 
+.roles {
+  min-width: 0;
+  margin: 0 0 var(--s-5);
+  padding: 0;
+  border: 0;
+}
+.roles legend {
+  padding: 0;
+}
+
+.roles__hint {
+  margin-left: var(--s-1);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-3);
+}
+
+.roles__in {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-2);
+}
+
+.roles__one {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 42px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  font-size: 15px;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+}
+.roles__one input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--red);
+}
+.roles__one:hover {
+  border-color: var(--text-4);
+}
+.roles__one:has(:checked) {
+  border-color: var(--red-hi);
+  background: color-mix(in srgb, var(--red) 16%, transparent);
+  color: var(--text);
+}
+.roles__one:has(:focus-visible) {
+  outline: 2px solid var(--red-hi);
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .roles__one {
+    gap: 6px;
+    padding: 0 var(--s-2);
+    font-size: 14px;
+  }
+}
+@media (max-width: 350px) {
+  .roles__in {
+    grid-template-columns: 1fr;
+  }
+}
 .role-check {
   display: flex;
   align-items: center;
@@ -2926,33 +2995,6 @@ button, input, select, textarea {
 }
 .role-check input {
   accent-color: var(--red);
-}
-
-.role-check--sub {
-  color: var(--text-2);
-}
-
-.role-sub {
-  max-height: 0;
-  overflow: hidden;
-  margin-left: var(--s-6);
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
-  transition: max-height var(--t-mid) var(--ease);
-}
-.role-sub.is-on {
-  max-height: 300px;
-}
-
-.role-sub__hint {
-  margin: var(--s-1) 0;
-  font-family: var(--f-ui);
-  font-size: var(--t-3xs);
-  font-weight: 600;
-  letter-spacing: var(--track);
-  text-transform: uppercase;
-  color: var(--text-4);
 }
 
 .pill__dot {

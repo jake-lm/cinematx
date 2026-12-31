@@ -5,7 +5,7 @@
 //  Needs $me, $roles.
 // ═══════════════════════════════════════════════════════════════════════════
 $edit_roles = ctx_user_roles($conn, $me['id']);
-$edit_err   = ['106' => 'Add your name and pick a role.', '111' => 'That website doesn’t look right.'][$_GET['error'] ?? ''] ?? null;
+$edit_err   = ['106' => 'Add your name and tick at least one box.', '111' => 'That website doesn’t look right.'][$_GET['error'] ?? ''] ?? null;
 ?>
 <section class="sheet sheet--edit" id="sheet-edit" role="dialog" aria-modal="true" aria-labelledby="edit-title"<?php echo isset($_GET['edit']) ? ' data-now' : ''; ?>>
   <div class="sheet__head">
@@ -31,21 +31,7 @@ $edit_err   = ['106' => 'Add your name and pick a role.', '111' => 'That website
           <input class="field__input" id="d-name" type="text" name="uname" maxlength="80" value="<?php echo ctx_e($me['name']); ?>" autocomplete="name" required /></div>
         <div class="field"><label class="field__label" for="d-bio">About you</label>
           <textarea class="field__input" id="d-bio" name="bio" rows="3" maxlength="300" placeholder="A sentence or two"><?php echo ctx_e($me['bio']); ?></textarea></div>
-        <div class="field"><label class="field__label" for="d-role">Role</label>
-          <select class="field__input" id="d-role" name="roles[]" required data-role-select>
-            <option value="0">Select one</option>
-            <?php foreach ($roles as $top => $subs): ?>
-            <option value="<?php echo ctx_e($top); ?>"<?php echo in_array($top, $edit_roles, true) ? ' selected' : '', $subs ? ' data-expands="role-sub-' . ctx_e(ctx_slug($top)) . '"' : ''; ?>><?php echo ctx_e($top); ?></option>
-            <?php endforeach; ?>
-          </select></div>
-        <?php foreach ($roles as $top => $subs): if (!$subs) continue; ?>
-        <div class="role-sub" id="role-sub-<?php echo ctx_e(ctx_slug($top)); ?>">
-          <p class="role-sub__hint">Select as many as apply.</p>
-          <?php foreach ($subs as $s): ?>
-          <label class="role-check role-check--sub"><input type="checkbox" name="roles[]" value="<?php echo ctx_e($s); ?>"<?php echo in_array($s, $edit_roles, true) ? ' checked' : ''; ?> /> <?php echo ctx_e($s); ?></label>
-          <?php endforeach; ?>
-        </div>
-        <?php endforeach; ?>
+        <?php echo ctx_role_boxes($edit_roles); ?>
         <div class="gate__row">
           <div class="field"><label class="field__label" for="d-lb">Letterboxd username</label>
             <input class="field__input" id="d-lb" type="text" name="lb" maxlength="255" value="<?php echo ctx_e($me['lb']); ?>" autocapitalize="none" autocomplete="off" /></div>

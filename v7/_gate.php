@@ -31,12 +31,12 @@ $my_roles = $me ? ctx_user_roles($conn, $me['id']) : [];
         <span class="gate__step">Step 2 of 2</span>
         <h1 class="gate__title">Tell us who you are</h1>
         <p class="gate__lede">
-          A name and a role is all it takes. The rest can wait: it&rsquo;s all on
-          your profile.
+          Your name and what you do is all it takes. The rest can wait: it&rsquo;s
+          all on your profile.
         </p>
 
         <?php if ($err === '106' || $err === '111'): ?>
-        <p class="account__err" role="alert"><?php echo $err === '106' ? 'A name and a role are both required.' : 'That website doesn&rsquo;t look right.'; ?></p>
+        <p class="account__err" role="alert"><?php echo $err === '106' ? 'Add your name and tick at least one box.' : 'That website doesn&rsquo;t look right.'; ?></p>
         <?php endif; ?>
 
         <form action="/dashboard/signup.php?action=firstcontact" method="post">
@@ -46,32 +46,7 @@ $my_roles = $me ? ctx_user_roles($conn, $me['id']) : [];
                    value="<?php echo ctx_e($me['name'] ?? ''); ?>" required />
           </div>
 
-          <div class="field">
-            <label class="field__label" for="g-role">Role</label>
-            <select class="field__input" id="g-role" name="roles[]" required data-role-select>
-              <option value="0">Select one</option>
-              <?php foreach ($roles as $top => $subs): ?>
-              <option value="<?php echo ctx_e($top); ?>"
-                      <?php echo in_array($top, $my_roles, true) ? ' selected' : ''; ?>
-                      <?php echo $subs ? ' data-expands="role-sub-' . ctx_slug($top) . '"' : ''; ?>>
-                <?php echo ctx_e($top); ?>
-              </option>
-              <?php endforeach; ?>
-            </select>
-          </div>
-
-          <?php foreach ($roles as $top => $subs): if (!$subs) continue; ?>
-          <div class="role-sub" id="role-sub-<?php echo ctx_slug($top); ?>">
-            <p class="role-sub__hint">Select as many as apply.</p>
-            <?php foreach ($subs as $s): ?>
-            <label class="role-check role-check--sub">
-              <input type="checkbox" name="roles[]" value="<?php echo ctx_e($s); ?>"
-                     <?php echo in_array($s, $my_roles, true) ? ' checked' : ''; ?> />
-              <?php echo ctx_e($s); ?>
-            </label>
-            <?php endforeach; ?>
-          </div>
-          <?php endforeach; ?>
+          <?php echo ctx_role_boxes($my_roles); ?>
 
           <div class="gate__optional">
             <div class="gate__optional-head">Optional</div>

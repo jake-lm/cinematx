@@ -1874,31 +1874,13 @@
 
   // ══ Join ═════════════════════════════════════════════════════════════════
 
-  // ══ Role picker ══════════════════════════════════════════════════════════
-  // The Role field is a single <select> (Filmmaker, Actor, Critic, …) — same
-  // as before this taxonomy grew sub-roles. Picking the one option that has
-  // children (currently Filmmaker) reveals its sub-role checkboxes; picking
-  // anything else hides them and clears any that were checked, so switching
-  // away doesn't silently submit a sub-role with no parent selected. Shared
-  // by the onboarding gate and the dashboard's Account tab, since both render
-  // the same select + [data-expands] markup from roles.php's taxonomy.
-
-  function initRoleGroup() {
-    $$('[data-role-select]').forEach(function (select) {
-      // A generous fixed cap rather than a measured scrollHeight — the
-      // dashboard's copy of this sits inside a tab panel that starts
-      // display:none, where scrollHeight reads 0 regardless of content.
-      function sync() {
-        var opt = select.options[select.selectedIndex];
-        var activeId = opt ? opt.getAttribute('data-expands') : null;
-        $$('.role-sub').forEach(function (sub) {
-          var on = sub.id === activeId;
-          sub.classList.toggle('is-on', on);
-          if (!on) $$('input[type="checkbox"]', sub).forEach(function (cb) { cb.checked = false; });
-        });
-      }
-      sync();
-      select.addEventListener('change', sync);
+  // "You are…": a browser can require one checkbox, but not one of several.
+  function initRoles() {
+    $$('[data-roles]').forEach(function (set) {
+      var boxes = $$('input', set);
+      function check() { boxes[0].setCustomValidity(boxes.some(function (b) { return b.checked; }) ? '' : 'Tick at least one.'); }
+      set.addEventListener('change', check);
+      check();
     });
   }
 
@@ -3433,7 +3415,7 @@
     initCopyLink(); initDirectory(); initTheatre(); initScreening();
     initHovercard(); initImageCycle(); initCustomSelect();
     initEdit(); initFilms(); initResend(); initLetterboxdConnect(); initYouMenu();
-    initRoleGroup(); initPosterCrop(); initForecastVideoUpload(); initForecastProgress(); initForecastTimeline();
+    initRoles(); initPosterCrop(); initForecastVideoUpload(); initForecastProgress(); initForecastTimeline();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

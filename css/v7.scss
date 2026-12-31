@@ -1695,35 +1695,32 @@ button, input, select, textarea { font: inherit; color: inherit; }
          color: #fff; border-radius: 6px; @include label(var(--t-3xs), #fff); }
 
 // ═══════════════════════════════════════════════════════════════════════════
-//  ROLE PICKER — a single <select> (Filmmaker, Actor, Critic, …) shared by
-//  the onboarding gate and the dashboard's Account tab. Picking Filmmaker is
-//  what makes someone a Filmmaker; the sub-role checkboxes that reveal below
-//  it are additional detail, not a second question.
+//  ROLES — everything someone is, as checkboxes: at sign-up and in the profile
+//  popup (ctx_role_boxes()). The whole box can be pressed, not just the tick.
 // ═══════════════════════════════════════════════════════════════════════════
 
-.role-check {
+.roles { min-width: 0; margin: 0 0 var(--s-5); padding: 0; border: 0; legend { padding: 0; } }
+.roles__hint { margin-left: var(--s-1); font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--text-3); }
+.roles__in { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+.roles__one {
+  display: flex; align-items: center; gap: var(--s-2); min-height: 42px; padding: 0 var(--s-3);
+  border: 1px solid var(--line-2); border-radius: 8px; font-size: 15px; color: var(--text-2); cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+  input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--red); }
+  &:hover { border-color: var(--text-4); }
+  &:has(:checked) { border-color: var(--red-hi); background: color-mix(in srgb, var(--red) 16%, transparent); color: var(--text); }
+  &:has(:focus-visible) { outline: 2px solid var(--red-hi); outline-offset: 2px; }
+}
+
+@media (max-width: 760px) { .roles__one { gap: 6px; padding: 0 var(--s-2); font-size: 14px; } }   // "Cinematographer" has to fit
+@media (max-width: 350px) { .roles__in { grid-template-columns: 1fr; } }
+
+.role-check {   // the ticks on /_admin/instagram.php
   display: flex; align-items: center; gap: var(--s-2);
   font-size: var(--t-sm); color: var(--text);
   cursor: pointer;
   input { accent-color: var(--red); }
 }
-.role-check--sub { color: var(--text-2); }
-
-// max-height + measured scrollHeight, not display:none — an instant cut is
-// jarring for something the click just caused, and jQuery's slide helpers
-// are exactly what this project moved away from.
-.role-sub {
-  max-height: 0; overflow: hidden;
-  margin-left: var(--s-6);
-  display: flex; flex-direction: column; gap: var(--s-2);
-  transition: max-height var(--t-mid) var(--ease);
-  // A fixed cap rather than a measured scrollHeight — comfortably more than
-  // five checkboxes and a hint line will ever need, and unlike a measured
-  // value it's still correct when this sits inside a dashboard tab that's
-  // display:none at the moment JS first runs.
-  &.is-on { max-height: 300px; }
-}
-.role-sub__hint { margin: var(--s-1) 0; @include label(var(--t-3xs), var(--text-4)); }
 
 .pill__dot {
   width: 6px; height: 6px; flex: none;

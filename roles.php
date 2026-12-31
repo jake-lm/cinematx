@@ -55,6 +55,8 @@ function ctx_save_user_roles($conn, $uid, array $selected) {
         $valid[] = $top;
         foreach ((array)$subs as $s) $valid[] = $s;
     }
+    // A director is a filmmaker, ticked or not: the directory and profiles group by it.
+    foreach ($roles as $top => $subs) if (array_intersect((array)$subs, $selected)) array_unshift($selected, $top);
     $selected = array_values(array_unique(array_intersect($selected, $valid)));
 
     $conn->prepare("DELETE FROM `user_roles` WHERE `uid` = :uid")->execute([':uid' => (int)$uid]);
