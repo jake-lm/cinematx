@@ -72,6 +72,11 @@ foreach ($have as $k => $n)   printf("           %-24s %d/%d\n", $k, $n, $total)
 echo "           (rt = Rotten Tomatoes audience score, imdb_score = IMDb rating; gaps are normal, mostly indie/local screenings)\n";
 if (!$imdb_ready) fwrite(STDERR, date('c') . " warm: no IMDb ratings file yet — run: php bin/refresh-imdb.php\n");
 
+[$rt_pages, $rt_scored] = rt_tally();
+if ($rt_pages >= 5 && !$rt_scored) {
+    fwrite(STDERR, date('c') . " warm: WARNING — opened $rt_pages Rotten Tomatoes pages and found no score on any; their markup has probably changed (rt_parse_scores() in list/rt.php)\n");
+}
+
 // A venue that scrapes to nothing is usually a changed page structure, and it
 // fails quietly — The List simply stops mentioning them. Worth a loud line in
 // the log rather than a silent gap in the listings.

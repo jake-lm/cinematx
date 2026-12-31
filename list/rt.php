@@ -32,6 +32,10 @@ const RT_TTL = 7 * 86400;
 // rather than sending a couple of hundred requests to RT in one burst.
 const RT_MAX_PER_RUN = 40;
 
+// Bump when the way a page or its address is read changes. Blanks saved by an
+// older reader are then looked up again at once, not after RT_TTL.
+const RT_READER = 2;
+
 function rt_http($url) {
     $ch = curl_init($url);
     curl_setopt_array($ch, [
@@ -53,15 +57,15 @@ function rt_http($url) {
  */
 function rt_slug_from_wikidata($qid) {
     $d = tmdb_get('https://www.wikidata.org/w/api.php?action=wbgetclaims&format=json&property=P1258&entity=' . urlencode($qid));
-    if ($d === null) return false;
+    if (!isset($d['claims'])) return false;
 
     $best = null;
-    foreach ($d['claims']['P1258'] ?? [] as $claim) {
+    foreach ($d['claims']['P1258'] ?? [] as $claim) {   // older films' paths are hyphenated: m/1003625-carrie
         $rank = $claim['rank'] ?? 'normal';
         $val  = $claim['mainsnak']['datavalue']['value'] ?? null;
         if ($rank === 'deprecated' || !is_string($val)) continue;
         // Movies only. A TV path here would be a different page shape.
-        if (!preg_match('#^m/[a-z0-9_]+$#', $val)) continue;
+        if (!preg_match('#^m/[a-z0-9_-]+$#', $val)) continue;
         if ($rank === 'preferred') return $val;
         $best = $best ?? $val;
     }
@@ -70,8 +74,8 @@ function rt_slug_from_wikidata($qid) {
 
 /**
  * Both scores on an RT page, each null when the page has none yet.
- * The audience score is pinned to scoreType ALL: newer pages also carry a
- * VERIFIED-audience variant, and ALL is the Popcornmeter RT leads with.
+ * The audience score is the Popcornmeter the page leads with: verified ticket
+ * buyers for newer films, everyone for older ones.
  */
 function rt_parse_scores($html) {
     $pick = function ($re) use ($html) {
@@ -80,9 +84,20 @@ function rt_parse_scores($html) {
         return $n >= 0 && $n <= 100 ? $n : null;
     };
     return [
-        'critics'  => $pick('/"criticsScore":\{[^}]*?"score":"(\d{1,3})"/'),
-        'audience' => $pick('/"audienceScore":\{[^}]*?"score":"(\d{1,3})","scoreType":"ALL"/'),
+        'critics'  => $pick('/"criticsScore":\{[^}]*?"scorePercent":"(\d{1,3})%"/'),
+        'audience' => $pick('/"audienceScore":\{[^}]*?"scorePercent":"(\d{1,3})%"/'),
     ];
+}
+
+/**
+ * How many pages this run opened, and how many had either score on them. Pages
+ * but never a score means RT has changed its markup (it did, in autumn 2026, and
+ * nothing said so for weeks) — bin/warm-cache.php warns about it.
+ */
+function rt_tally($scored = null) {
+    static $pages = 0, $with = 0;
+    if ($scored !== null) { $pages++; $with += $scored ? 1 : 0; }
+    return [$pages, $with];
 }
 
 /**
@@ -100,10 +115,8 @@ function fetch_rt($qid) {
     }
 
     $have  = $cache[$qid] ?? null;
-    // An entry that has a page but no 'audience' key predates the swap from
-    // critics to audience — stale however recent, so it's fetched again.
     $fresh = $have && (time() - (int)($have['at'] ?? 0)) < RT_TTL
-          && (empty($have['slug']) || array_key_exists('audience', $have));
+          && (isset($have['audience']) || ($have['v'] ?? 1) === RT_READER);
     $live  = defined('CTX_RT_LIVE') && CTX_RT_LIVE;
     if ($fresh || !$live || $blocked || $fetched >= RT_MAX_PER_RUN) return $have['audience'] ?? null;
 
@@ -114,7 +127,7 @@ function fetch_rt($qid) {
         if ($slug === false) return $have['audience'] ?? null;   // transient — retry next run
     }
 
-    $entry = ['slug' => $slug, 'score' => null, 'audience' => null, 'at' => time()];
+    $entry = ['slug' => $slug, 'score' => null, 'audience' => null, 'at' => time(), 'v' => RT_READER];
     if ($slug) {
         usleep(300000);
         [$code, $html] = rt_http('https://www.rottentomatoes.com/' . $slug);
@@ -123,6 +136,7 @@ function fetch_rt($qid) {
             // RT's markup moving than a film losing its ratings — keep the
             // scores we had rather than blank them.
             $got = rt_parse_scores($html);
+            rt_tally($got['critics'] !== null || $got['audience'] !== null);
             $entry['score']    = $got['critics']  ?? ($have['score']    ?? null);
             $entry['audience'] = $got['audience'] ?? ($have['audience'] ?? null);
         } elseif ($code === 404) {
