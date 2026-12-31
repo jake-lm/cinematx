@@ -2,7 +2,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 //  A front-page section's title. Each is an object of its own ("Section titles"
 //  in v7.scss): $reel(title, kind, [link text, href]). Kinds: house, marker,
-//  slate, bulletin, board, flash, star, crate. Needs $now.
+//  slate, celluloid, bulletin, board, flash, star, chalk,
+//  crate, led. Needs $now.
 //
 //  The words in 'own' are in lettering of their own, dots inside a solid outline;
 //  any others are in the site's. 'set' is the scenery, all of it decoration.
@@ -12,6 +13,9 @@ $reel_kinds = [
     'marker'  => ['own' => ['Spotlight'],         'set' => ''],
     'slate'   => ['own' => ['Director'],          'set' => '<span class="reel__stripes"></span><span class="reel__stripes reel__stripes--b"></span>'],
     'bulletin' => ['own' => ['News'],             'set' => '<span class="reel__live"><span>' . date('l, F j', $now) . '</span></span>'],
+    'celluloid' => ['own' => [],                  'set' => '<span class="reel__holes"></span>'],
+    'chalk'   => ['own' => [],                    'set' => ''],
+    'led'     => ['own' => [],                    'set' => ''],
     'board'   => ['own' => ['Community'],         'set' => '<span class="reel__pins"><i></i><i></i><i></i></span>'],
     'flash'   => ['own' => ['Instagram'],         'set' => '<span class="reel__flash"></span><span class="reel__flash reel__flash--b"></span><span class="reel__hearts"><i></i><i></i><i></i></span>'],
     'star'    => ['own' => ['Featured', 'Member'], 'set' => '<span class="reel__star"><i></i></span>'],
@@ -33,6 +37,6 @@ $reel = function ($title, $kind, $link = null) use ($reel_kinds) {
             <?php if ($k['set']): ?><span aria-hidden="true"><?php echo $k['set']; ?></span><?php endif; ?>
 
             <h2 class="reel__title" aria-label="<?php echo ctx_e($title); ?>"><?php echo implode(' ', $words); ?></h2>
-            <?php if ($link): ?><a class="reel__more" href="<?php echo ctx_e($link[1]); ?>"><?php echo ctx_e($link[0]); ?> &rarr;</a><?php endif; ?>
+            <?php if ($link): ?><a class="reel__more" href="<?php echo ctx_e($link[1]); ?>"<?php echo $link[1][0] === '/' ? '' : ' target="_blank" rel="noopener"'; ?>><?php echo ctx_e($link[0]); ?> &rarr;</a><?php endif; ?>
           </div>
 <?php };

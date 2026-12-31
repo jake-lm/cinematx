@@ -27,6 +27,7 @@ $films = ctx_enrich(fetch_all_screenings($conn, $now, $end));
 $venues     = ctx_venues($films);
 $counts     = ctx_venue_counts($films);
 $by_member  = count(array_filter($films, fn($f) => ($f['source'] ?? '') === 'user'));
+$on_film    = count(array_filter($films, 'ctx_print'));
 $n_screenings = count($films);
 
 // The other way to read the page: one entry per film. See ctx_by_film().
@@ -99,6 +100,7 @@ function ctx_screening($s, $view) {
     $attrs  = 'data-venue="' . $e(ctx_slug($s['venue'])) . '"'
             . ' data-source="' . ($member ? 'user' : 'venue') . '"'
             . ' data-count="' . ($group ? (int)$s['n_showings'] : 1) . '"'
+            . (!$group && ctx_print($s) ? ' data-print' : '')
             . ($group ? ' data-open="' . $e($s['group_id']) . '"' : ctx_screening_hover($s));
 
     if ($group) { ctx_fold_card($s, $view); ctx_fold_children($s, $view); return; }
@@ -207,6 +209,9 @@ require dirname(__DIR__) . '/v7/_chrome.php';
               <?php echo $e(ctx_venue_short($v)); ?><span class="chip__n"><?php echo (int)($counts[$vs] ?? 0); ?></span>
             </button>
             <?php endforeach; ?>
+            <?php if ($on_film): ?>
+            <button class="chip" data-narrow="print">On film<span class="chip__n"><?php echo $on_film; ?></span></button>
+            <?php endif; ?>
             <?php if ($by_member): ?>
             <button class="chip chip--member" data-narrow="source:user">Sent in<span class="chip__n"><?php echo $by_member; ?></span></button>
             <?php endif; ?>

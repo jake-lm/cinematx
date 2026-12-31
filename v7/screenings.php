@@ -647,6 +647,7 @@ function ctx_fold_children($s, $view) {
         $attrs = 'data-venue="' . $e($key) . '" data-source="venue"'
                . ' data-count="' . count($f['showings']) . '"'
                . ' data-unfold="' . $e($key) . '"'
+               . (ctx_print($f) ? ' data-print' : '')
                . ctx_screening_hover($f);
         $times = ctx_showings_label($f['showings']);
         $href  = !empty($f['url']) ? $f['url'] : '#';
@@ -961,6 +962,7 @@ function ctx_by_film(array $films, $now) {
             'loc'    => $loc,
             'format' => $format,
             'member' => $user,
+            'print'  => ctx_print($f),
             'times'  => [],
         ];
         $out[$k]['lines'][$line]['times'][$f['timestamp']] = $f['url'] ?? null;
@@ -1053,7 +1055,7 @@ function ctx_film_box(array $f, $h = 'h3') {
                 $f['only_venue'] ? ($f['only_loc'] === null ? $l['loc'] : null) : trim(ctx_venue_short($l['venue']) . ' ' . $l['loc']),
                 $l['member'] ? 'Sent in' : null,
             ])); ?>
-          <span class="film__line" data-t="<?php echo $l['t']; ?>" data-venue="<?php echo $e(ctx_slug($l['venue'])); ?>" data-source="<?php echo $l['member'] ? 'user' : 'venue'; ?>"><?php foreach ($l['times'] as $t => $u): ?><a class="film__time"<?php echo $link($u); ?>><?php echo str_replace(':00', '', date('g:ia', $t)); if ($place !== ''): ?> <small><?php echo $e($place); ?></small><?php endif; ?></a><?php endforeach; ?></span>
+          <span class="film__line" data-t="<?php echo $l['t']; ?>" data-venue="<?php echo $e(ctx_slug($l['venue'])); ?>" data-source="<?php echo $l['member'] ? 'user' : 'venue'; ?>"<?php echo $l['print'] ? ' data-print' : ''; ?>><?php foreach ($l['times'] as $t => $u): ?><a class="film__time"<?php echo $link($u); ?>><?php echo str_replace(':00', '', date('g:ia', $t)); if ($place !== ''): ?> <small><?php echo $e($place); ?></small><?php endif; ?></a><?php endforeach; ?></span>
           <?php endforeach; ?>
         </div>
         <?php endforeach; ?>
@@ -1220,6 +1222,26 @@ function ctx_keep(array $f, $words = false) {
     }
     return '<p class="keeps" data-keep="' . $data . '"><button class="keepw" type="button" data-act="save" aria-pressed="false">' . $mark . ' <span>Save</span></button>'
          . ($shows ? '<button class="keepw" type="button" data-act="cal">Add to calendar</button>' : '') . '</p>';
+}
+
+/** "35mm" if this showing is a real print, by the venue's own label for it, else null. A description that mentions 35mm isn't enough. */
+function ctx_print(array $f) {
+    return preg_match('/\b(16|35|70)\s?mm\b/i', ($f['format'] ?? '') . ' ' . ($f['tag_billing'] ?? ''), $m) ? $m[1] . 'mm' : null;
+}
+
+/**
+ * Everything coming up on a film print, for the front page's On Film: once per film,
+ * place and gauge, with its `showings`, soonest first. $upcoming is as in ctx_theatre_next().
+ */
+function ctx_on_film(array $upcoming, $now) {
+    $films = [];
+    foreach ($upcoming as $f) {
+        if ($f['timestamp'] <= $now || !($mm = ctx_print($f))) continue;
+        $k = mb_strtolower(ctx_clean_title($f['title'])) . "|$mm|{$f['venue']}";
+        $films[$k] ??= $f + ['print' => $mm, 'showings' => []];
+        $films[$k]['showings'][] = ['t' => $f['timestamp'], 'loc' => (string)($f['location'] ?? ''), 'url' => $f['url'] ?? null];
+    }
+    return ctx_enrich(array_values($films));
 }
 
 /** Stable slug used for filter matching in the client. */

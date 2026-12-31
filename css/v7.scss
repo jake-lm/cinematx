@@ -332,6 +332,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   i { margin-left: 3px; font-size: 9px; color: var(--text-3); }
   &:hover, &[aria-expanded="true"] { background: var(--surface-2); border-color: var(--line-2); }
 }
+@media (max-width: 1240px) { .bar__nav { flex: 0 1 auto; min-width: 0; margin-left: 0; overflow-x: auto; scrollbar-width: none; &::-webkit-scrollbar { display: none; } } .bar__link { padding-inline: 8px; font-size: 13px; &::after { left: 8px; right: 8px; bottom: 0; } } }
+@media (min-width: 761px) and (max-width: 1080px) { .app--top .bar__mark span { display: none; } .bar .btn { white-space: nowrap; } }
 @media (min-width: 761px) { .you-menu .you-menu__link--phone { display: none; } }
 @media (max-width: 760px) { .bar__nav, .you { display: none; } }
 
@@ -5040,6 +5042,36 @@ a.seg__btn { text-decoration: none; }
 @keyframes live { 50% { opacity: 0.25; } }
 @container (max-width: 480px) { .reel__live span { display: none; } }
 
+// On Film: a strip of negative, its holes moving along a frame at a time.
+.reel--celluloid {
+  --reel-pad: var(--s-5); padding-bottom: 16px; border-color: #5A2208; color: #FFEFD6;
+  background: linear-gradient(100deg, #C45418, #A23C0E 55%, #7E2C0A);
+}
+.reel__holes {
+  position: absolute; z-index: -1; inset: auto 0 6px -22px; height: 11px; animation: holes 5s steps(6) infinite;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='11'%3E%3Crect x='3' width='15' height='11' rx='3' fill='%23160A04'/%3E%3C/svg%3E") 0 0 / 22px 11px;
+}
+@keyframes holes { to { transform: translateX(22px); } }
+
+// Classes: a blackboard, with a line chalked under the name.
+.reel--chalk {
+  --reel-pad: var(--s-5); border-color: #16302A; color: #F4F3EA;
+  background: radial-gradient(ellipse 42% 120% at 78% 30%, rgba(255, 255, 255, 0.07), transparent), radial-gradient(ellipse 30% 90% at 30% 90%, rgba(255, 255, 255, 0.05), transparent), #22483D;
+  .reel__title::after {
+    content: ''; position: absolute; left: -2px; right: -10px; bottom: -7px; height: 7px; animation: chalk 9s ease-in-out infinite;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 8' preserveAspectRatio='none'%3E%3Cpath d='M2 5C60 1 140 3 198 2' fill='none' stroke='%23F6D77A' stroke-width='3' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+  }
+}
+@keyframes chalk { 0%, 4% { clip-path: inset(-2px 100% -2px 0); opacity: 1; } 9% { clip-path: inset(-2px); } 92% { clip-path: inset(-2px); opacity: 1; } 98%, 100% { clip-path: inset(-2px); opacity: 0; } }
+
+// Now Playing: the lit sign outside, a brighter patch passing along the bulbs.
+.reel--led {
+  --reel-pad: var(--s-5); border-color: #2A2114; color: #FFB52E;
+  background: radial-gradient(circle, rgba(255, 190, 80, 0.13) 1px, transparent 1.4px) 0 0 / 6px 6px, #0D0B09;
+  .reel__dots { background: linear-gradient(100deg, #FFB52E 42%, #FFF4D2 50%, #FFB52E 58%) 100% 0 / 320% 100%; background-clip: text; color: transparent; animation: led 6s linear infinite; }
+}
+@keyframes led { to { background-position: 0 0; } }
+
 // Community: the corkboard by the door, its name cut out of flyers.
 .reel--board {
   --reel-pad: var(--s-5); border-color: #3E2917;
@@ -5167,6 +5199,14 @@ a.seg__btn { text-decoration: none; }
   a { color: var(--red-hi); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; overflow-wrap: anywhere; }
   p:last-child { margin-bottom: 0; }
 }
+// Tell us: a note, sent from where the question's asked. Read at /_admin/messages.php.
+.tell { margin-top: var(--s-5); font-family: var(--f-ui); scroll-margin-top: calc(var(--bar) + var(--s-6)); }
+.tell__form { display: block; textarea { display: block; min-height: 104px; line-height: 1.45; resize: vertical; } .submit-form__err { margin: var(--s-3) 0 0; } }
+.tell__ask { display: block; margin-bottom: var(--s-3); font-size: 17px; font-weight: 600; line-height: 1.35; color: var(--text); text-wrap: pretty; }
+.tell__row { display: flex; gap: var(--s-2); margin-top: var(--s-2); .field__input { flex: 1; min-width: 0; } .btn { flex: none; height: auto; margin: 0; padding-inline: var(--s-5); } }
+.tell__done { padding: var(--s-5) 0; text-align: left; .submit-done__say { color: var(--text); } }
+.adm-row__note { display: block; margin-bottom: 4px; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; color: var(--text); }
+
 // Not a nonprofit yet: said plainly, with the offices that decide it.
 .goal {
   grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: var(--s-5) clamp(24px, 5vw, 80px); align-items: start; min-width: 0;
@@ -5242,14 +5282,16 @@ a.seg__btn { text-decoration: none; }
 // On a desk the whole section sits in further than its neighbours, and the space that
 // leaves either side holds a newspaper column: more headlines, and films showing once.
 // Each rolls slowly past and holds still under the pointer. Narrower windows have no
-// room for that, so there the columns are two short lists underneath.
+// room for that, so there the columns are two short lists underneath. Now Playing is
+// set the same way, with other films in its columns.
 .wire { min-width: 0; }
 .wire__head { margin: 0; padding: 7px 0 6px; border-block: 1px solid var(--line-2); box-shadow: 0 -3px 0 var(--bg), 0 -4px 0 var(--line-2); font-size: 14px; font-weight: 600; line-height: 1.2; color: var(--red-hi); }
 .wire__page { margin: 0; padding: 0; list-style: none; li { border-bottom: 1px solid var(--line); } }
 .wire__item {
   display: block; padding: 11px 0 12px; color: var(--text); text-decoration: none;
   small { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 600; line-height: 1.25; color: var(--text-3); }
-  b { display: block; font-family: Newsreader, Georgia, serif; font-size: clamp(16px, 1.1vw, 19px); font-weight: 500; line-height: 1.16; letter-spacing: -0.01em; overflow-wrap: break-word; text-wrap: pretty; }
+  b { display: block; font-size: clamp(15px, 1.02vw, 17px); font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; overflow-wrap: break-word; text-wrap: pretty; }
+  .wire--paper & b { font-family: Newsreader, Georgia, serif; font-size: clamp(16px, 1.1vw, 19px); font-weight: 500; line-height: 1.16; }
 }
 a.wire__item:hover b, a.wire__item:focus-visible b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .wire__text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin-top: 5px; font-size: 13px; line-height: 1.36; color: var(--text-2); }
@@ -5257,7 +5299,7 @@ a.wire__item:hover b, a.wire__item:focus-visible b { text-decoration: underline;
 @keyframes wire { to { transform: translateY(-50%); } }
 @media (min-width: 1181px) {
   .newsroom { display: grid; grid-template-columns: 12% minmax(0, 1fr) 12%; }
-  .news { grid-area: 1 / 2; }
+  .newsroom > .card { grid-area: 1 / 2; }
   .wire { grid-area: 1 / 1; display: flex; flex-direction: column; contain: size; margin: 4px clamp(14px, 1.3vw, 22px) 0 0; }   // as tall as the news, whatever is in it
   .wire--b { grid-column: 3; margin: 4px 0 0 clamp(14px, 1.3vw, 22px); .wire__roll { animation-direction: reverse; animation-duration: calc(var(--n) * 12s); } }   // shorter entries
   .wire__view { flex: 1; min-height: 0; overflow: hidden; mask: linear-gradient(transparent, #000 18px calc(100% - 48px), transparent); }
@@ -5265,7 +5307,7 @@ a.wire__item:hover b, a.wire__item:focus-visible b { text-decoration: underline;
   .wire.is-off, .wire:hover, .wire:has(:focus-visible) { .wire__roll { animation-play-state: paused; } }
 }
 @media (max-width: 1180px) {
-  .newsroom { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5) var(--s-6); .news { grid-column: 1 / -1; } }
+  .newsroom { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5) var(--s-6); > .card { grid-column: 1 / -1; } }
   .wire__page + .wire__page, .wire__page li:nth-child(n + 5) { display: none; }
   .wire__page li:nth-child(4) { border-bottom: 0; }
 }
@@ -5295,6 +5337,70 @@ a.wire__item:hover b, a.wire__item:focus-visible b { text-decoration: underline;
   .clip__title { font-size: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .clip__art, .clip__more { transition: none; } .clip:hover .clip__art { transform: none; } }
+
+// ── On Film ────────────────────────────────────────────────────────────────
+// A strip under the listings. The gauge is the news here, so it's the biggest thing on each.
+.prints { grid-column: 1 / -1; min-width: 0; scroll-margin-top: calc(var(--bar) + var(--s-6)); }
+.prints__row { display: flex; flex-wrap: wrap; gap: 1px; margin: 0; padding: 0; list-style: none; background: var(--line); li { flex: 1 1 300px; display: grid; min-width: 0; background: var(--surface); } }
+.print {
+  display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: var(--s-4); align-items: center; padding: var(--s-4) var(--s-5); color: var(--text); text-decoration: none; transition: background-color var(--t-fast) var(--ease);
+  &:hover, &:focus-visible { background: var(--surface-2); .print__title { color: var(--red-hi); } }
+}
+.print__art { display: block; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 5px; background: var(--surface-3); img { display: block; width: 100%; height: 100%; object-fit: cover; } }
+.print__txt { display: block; min-width: 0; line-height: 1.35; }
+.print__mm { display: block; font-family: var(--f-name); font-size: 36px; font-weight: 800; line-height: 0.95; letter-spacing: -0.045em; color: #D8682A; small { margin-left: 1px; font-size: 0.5em; font-weight: 700; letter-spacing: -0.01em; } }
+:root:not([data-theme$="dark"]) .print__mm { color: #A8420F; }
+.print__title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 6px; font-size: 17px; font-weight: 650; line-height: 1.2; letter-spacing: -0.01em; }
+.print__when { display: block; margin-top: 5px; font-size: 14px; font-weight: 600; }
+.print__where { display: block; margin-top: 1px; font-size: 13px; color: var(--text-3); }
+
+// ── Now Playing ────────────────────────────────────────────────────────────
+.newsroom--films { margin-top: var(--s-6); }
+.playing { min-width: 0; scroll-margin-top: calc(var(--bar) + var(--s-6)); }
+.playing__say { margin: 0; padding: var(--s-4) var(--s-5) 0; font-size: 15px; line-height: 1.45; color: var(--text-2); }
+.playing__row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-5) var(--s-4); margin: 0; padding: var(--s-4) var(--s-5) var(--s-5); list-style: none; li { min-width: 0; } }
+.wide { display: block; line-height: 1.35; color: var(--text); text-decoration: none; &:hover .wide__title, &:focus-visible .wide__title { color: var(--red-hi); } }
+.wide__art { display: block; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 6px; background: var(--surface-3); img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.9s var(--ease); } .wide:hover & img { transform: scale(1.03); } }
+.wide__title { display: block; margin-top: 10px; font-size: 15px; font-weight: 650; line-height: 1.2; letter-spacing: -0.01em; text-wrap: balance; }
+.wide__when { display: block; margin-top: 4px; font-size: 13px; font-weight: 500; }
+.wide__bits { display: block; font-size: 13px; color: var(--text-3); }
+
+// ── Classes ────────────────────────────────────────────────────────────────
+.lessons { scroll-margin-top: calc(var(--bar) + var(--s-6)); }
+.lessons__in { padding: 0 var(--s-5) var(--s-5); }
+.lessons__list { margin: 0; padding: 0; list-style: none; li { border-top: 1px solid var(--line); min-width: 0; } }
+.lesson {
+  display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: var(--s-4); align-items: center; padding: 12px 0; line-height: 1.35; color: var(--text); text-decoration: none;
+  &:hover .lesson__title, &:focus-visible .lesson__title { color: var(--red-hi); }
+}
+.lesson__day { small { display: block; font-size: 13px; color: var(--text-3); } b { display: block; font-size: 17px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; white-space: nowrap; } }
+.lesson__txt { min-width: 0; }
+.lesson__title { display: block; font-size: 16px; font-weight: 650; line-height: 1.25; letter-spacing: -0.006em; text-wrap: pretty; }
+.lesson__by { display: block; margin-top: 2px; font-size: 13px; color: var(--text-3); & + & { margin-top: 0; } }
+.lesson__left { font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--red-hi); }
+.lessons__more { border-top: 1px solid var(--line); summary { padding: 11px 0; font-size: 14px; font-weight: 600; cursor: pointer; color: var(--text-2); &:hover { color: var(--text); } } }
+.lessons__list--two .lesson { align-items: start; }
+.lessons__list--two, .lessons__places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-6); }
+.lessons__places li + li { border-top: 0; }
+.lessons__add { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); margin-top: var(--s-4); padding-top: var(--s-4); border-top: 1px solid var(--line); p { margin: 0; font-size: 15px; font-weight: 600; } }
+.sheet--class { width: min(480px, calc(100vw - 2 * var(--s-6))); .sheet__title { margin: 0; } }
+.submit-form--plain { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 760px) {
+  .print { padding: 12px var(--s-4); grid-template-columns: 72px minmax(0, 1fr); }
+  .print__mm { font-size: 30px; }
+  .prints__row li:nth-child(n + 5) { display: none; }       // the rest are a tap away, on the list
+  .playing__say { padding-inline: var(--s-4); }
+  .playing__row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4) 12px; padding-inline: var(--s-4); li:nth-child(n + 7) { display: none; } }
+  .wide__title { font-size: 14px; }
+  .wide__loc { display: none; }
+  .lesson__day b { font-size: 16px; }
+  .lesson { grid-template-columns: 70px minmax(0, 1fr); gap: 2px var(--s-3); align-items: start; }
+  .lesson__left { grid-column: 2; }
+  .lessons__in { padding-inline: var(--s-4); }
+  .lessons__list--two, .lessons__places { grid-template-columns: minmax(0, 1fr); }
+  .lessons__places li + li { border-top: 1px solid var(--line); }
+  .sheet--class { width: 100vw; }
+}
 
 // ── The theatres ───────────────────────────────────────────────────────────
 // Full width under both columns, one panel each: the place on the left, what
@@ -5558,7 +5664,9 @@ html.glides { scroll-behavior: smooth; }
   .hero__jump { display: grid; gap: var(--s-2); }
   .hero__set { display: flex; flex-wrap: wrap; gap: var(--s-2); .btn { flex: 1 1 auto; padding-inline: 10px; } .btn:not(.btn--quiet) { flex-basis: 100%; } }
   .bar__mark { min-height: 44px; }
-  .app--top > .rail .rail__link .txt { font-size: 11px; letter-spacing: -0.01em; }
+  .app--top > .rail .rail__nav { gap: 2px; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+  .app--top > .rail .rail__link { flex: 1 0 auto; width: auto; min-width: 68px; padding-inline: 5px; .txt { font-size: 11px; letter-spacing: -0.01em; } }
+  .app--top > .rail .rail__link[data-you] { position: sticky; right: calc(var(--s-2) * -1); background: var(--surface); box-shadow: -10px 0 10px -4px var(--surface); }
   .seg__btn { min-width: 38px; height: 34px; }
   .chip { display: inline-flex; align-items: center; min-height: 36px; &.is-hidden { display: none; } }
   .views__b { min-height: 40px; min-width: 40px; }

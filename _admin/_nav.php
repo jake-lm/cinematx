@@ -22,9 +22,13 @@
 <a class="rail__link<?php echo $on('tiktok'); ?>" href="/_admin/tiktok.php">
   <span class="ico"><i class="fa-brands fa-tiktok"></i></span><span class="txt">TikTok</span></a>
 <?php $nav_waiting = $conn->prepare("SELECT COUNT(*) FROM `events` e LEFT JOIN `users` u ON u.id = e.uid WHERE e.active = 2 AND COALESCE(u.admin, 0) = 0 AND e.screentime > ?");
-$nav_waiting->execute([$CTX_NOW]); $nav_waiting = (int)$nav_waiting->fetchColumn(); ?>
+$nav_waiting->execute([$CTX_NOW]); $nav_waiting = (int)$nav_waiting->fetchColumn();
+require_once dirname(__DIR__) . '/list/classes.php'; $nav_waiting += ctx_classes_waiting($conn, $CTX_NOW); ?>
 <a class="rail__link<?php echo $on('events'), $nav_waiting ? ' has-news' : ''; ?>" href="/_admin/events.php"<?php if ($nav_waiting) echo ' title="' . $nav_waiting . ' waiting for approval"'; ?>>
   <span class="ico"><i class="fa-solid fa-map-location-dot"></i></span><span class="txt">Screenings<?php if ($nav_waiting) echo ' <b class="rail__n">' . $nav_waiting . '</b>'; ?></span></a>
+<?php $nav_notes = 0; try { $nav_notes = (int)$conn->query("SELECT COUNT(*) FROM `messages` WHERE done = 0")->fetchColumn(); } catch (PDOException $x) {} ?>
+<a class="rail__link<?php echo $on('messages'), $nav_notes ? ' has-news' : ''; ?>" href="/_admin/messages.php"<?php if ($nav_notes) echo ' title="' . $nav_notes . ' new"'; ?>>
+  <span class="ico"><i class="fa-solid fa-envelope"></i></span><span class="txt">Messages<?php if ($nav_notes) echo ' <b class="rail__n">' . $nav_notes . '</b>'; ?></span></a>
 <a class="rail__link<?php echo $on('forecast'); ?>" href="/_admin/forecast.php">
   <span class="ico"><i class="fa-solid fa-microphone"></i></span><span class="txt">Film Forecast</span></a>
 <a class="rail__link<?php echo $on('news'); ?>" href="/_admin/news.php">

@@ -90,6 +90,7 @@ $hero = ctx_next_up($conn, $now, $today);
 $pick = ctx_film_spotlight($today['raw'], $now);
 
 require __DIR__ . '/_reel.php';     // $reel(), a section's title
+require __DIR__ . '/_wire.php';     // $wire(), the columns that roll past beside two of them
 
 $theatres = [];
 foreach (require __DIR__ . '/_theatres.php' as $name => $t) {
@@ -465,7 +466,7 @@ require __DIR__ . '/_chrome.php';
 
       </div>
 
-      <?php require __DIR__ . '/_news.php'; ?>
+      <?php require __DIR__ . '/_prints.php'; require __DIR__ . '/_news.php'; ?>
 
       <?php if ($theatres): ?>
       <?php /* ── COMMUNITY: the theatres — words and photos live in v7/_theatres.php ─── */ ?>
@@ -519,12 +520,15 @@ require __DIR__ . '/_chrome.php';
           </div>
         </article>
         <?php endforeach; ?>
+        <?php require __DIR__ . '/_classes.php'; ?>
         </div>
         <div class="houses__side">
         <?php require __DIR__ . '/_gram.php'; require __DIR__ . '/_member.php'; require __DIR__ . '/_resources.php'; ?>
         </div>
       </section>
       <?php endif; ?>
+
+      <?php require __DIR__ . '/_playing.php'; ?>
 
       <?php require __DIR__ . '/_about.php'; ?>
     </div>

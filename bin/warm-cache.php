@@ -50,10 +50,15 @@ $now     = time();
 // started before this run would go without one for the rest of the day.
 $films = ctx_enrich(fetch_all_screenings($conn, strtotime('today', $now), $now + CTX_LOOKAHEAD_DAYS * 86400, true));
 
+// New releases, which The List leaves out, for the front page's Now Playing.
+require_once $root . '/list/wide.php';
+fetch_wide_releases(true);
+$wide = array_merge(...ctx_wide_releases($now));
+
 // Pulls this schedule's IMDb ids out of the downloaded ratings file (see
 // list/imdb.php). The scores were read during enrichment above, before the
 // file had been scanned for any new ids, so they're re-read here.
-$imdb_ready = imdb_index(array_column($films, 'imdb')) !== false;
+$imdb_ready = imdb_index(array_merge(array_column($films, 'imdb'), array_column($wide, 'imdb'))) !== false;
 foreach ($films as &$f) $f['imdb_score'] = !empty($f['imdb']) ? fetch_imdb($f['imdb']) : null;
 unset($f);
 
@@ -96,6 +101,12 @@ foreach ($films as $f) if (empty($f['poster'])) $posterless[] = $f['title'] ?? '
 if ($posterless) {
     fwrite(STDERR, date('c') . ' warm: WARNING — no poster for: ' . implode('; ', array_unique($posterless)) . "\n");
 }
+
+printf("           %-24s %d\n", 'New releases', count($wide));
+
+// Classes, for the front page. Read once a day.
+require_once $root . '/list/classes.php';
+foreach (ctx_classes_read() as $from => $c) printf("           %-24s %d\n", 'Classes, ' . $from, count($c));
 
 // Headlines for the front page's In the News. Its own TTL too.
 require_once $root . '/list/feeds.php';

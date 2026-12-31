@@ -107,6 +107,9 @@ the PHP error log either way.
 
 ## 3. Database
 
+Run `php bin/setup-classes.php` and `php bin/setup-messages.php` once: they make the tables for classes people
+send in and for the form in About, which can't save anything without them.
+
 Run `php bin/setup-saved.php` once: it makes the table members' saved films are
 kept in. Until then everyone's stay in their own browser.
 

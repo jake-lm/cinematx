@@ -29,6 +29,8 @@ conversion is complete. Don't edit it.
 | `v7/screenings.php` | Title cleaning, series parsing, `ctx_bits()`, `ctx_hover()` |
 | `list/tmdb.php` | TMDB lookup — poster, year, runtime, plot, genres, director, Wikipedia link. Versioned cache (`TMDB_CACHE_V`). `tmdb_best()` prefers an exact normalised title match over TMDB's relevance order |
 | `list/calendar.php` `list/showings.php` `list/saved.php` | Add to calendar (one showing, by `ctx_show_id()`), every film with its showings, and a member's saved films. Films are recognised by `ctx_film_key()`; `initSaved()` applies the same rules |
+| `list/wide.php` `list/classes.php` | Alamo's new releases for Now Playing, and classes around town. Both fetched by the cache warmer |
+| `events/submit.php` | Takes everything visitors send: screenings, classes (`kind=class`) and messages (`kind=message`) |
 | `list/cache.php` | `ctx_cached_scrape()` — TTL, locking, stale-beats-empty |
 | `bin/warm-cache.php` | Cron entry point. CLI only |
 | `_admin/_guard.php` | Admin auth + CSRF. Included first by every `_admin/` file |
@@ -84,6 +86,7 @@ requests instead of `206 Partial Content`, which blocks seeking.
 - `notes` — `f_id`, `note`, `stamp`
 - `events` — submitted screenings, by members or anyone (`uid` 0 = not signed in): `title`, `poster`, `screentime`, `location`, `address`, `active` (0 draft, 1 live, 2 waiting for approval, 3 not approved; everyone's go live only through `_admin/event_review.php`, except admins' own).
 - `saved_films` — `uid`, `k` (IMDb id or `t:` title), `title`, `ends`, `back`. Private to the member. Visitors' stay in localStorage (`ctx-films`) and move here when they sign in
+- `classes` — sent-in classes; `active` as in `events`. `messages` — the form in About, read at `/_admin/messages.php`; `done` 1 once dealt with
 - `users` — `admin` gates `/_admin/`; `active` gates sign-in
 
 Showtimes are Unix time, `America/Chicago`.

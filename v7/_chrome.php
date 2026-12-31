@@ -28,12 +28,15 @@ $on         = fn($k) => $ctx_active === $k ? ' is-on' : '';
 $at         = $ctx_active === 'index' ? '' : CTX_HOME;
 // [label, icon, link, the section it follows or the page it is]
 $ctx_links  = [
-    ['Tonight',   'film',         $at . '#tonight',   'tonight'],
-    ['News',      'newspaper',    $at . '#news',      'news'],
-    ['Community', 'masks-theater', $at . '#community', 'community'],
-    ['Resources', 'clapperboard', $at . '#resources', 'resources'],
-    ['About',     'circle-info',  $at . '#about',     'about'],
-    ['The List',  'calendar-days', '/list',           'list'],
+    ['Tonight',     'ticket',          $at . '#tonight',     'tonight'],
+    ['On Film',     'film',            $at . '#on-film',     'on-film'],
+    ['News',        'newspaper',       $at . '#news',        'news'],
+    ['Community',   'masks-theater',   $at . '#community',   'community'],
+    ['Resources',   'clapperboard',    $at . '#resources',   'resources'],
+    ['Classes',     'chalkboard-user', $at . '#classes',     'classes'],
+    ['Now Playing', 'circle-play',     $at . '#now-playing', 'now-playing'],
+    ['About',       'circle-info',     $at . '#about',       'about'],
+    ['The List',    'calendar-days',   '/list',              'list'],
 ];
 $ctx_link = function ($l, $class, $inner) use ($on) {
     [, , $href, $key] = $l;
@@ -56,9 +59,10 @@ $ctx_link = function ($l, $class, $inner) use ($on) {
 <?php else: ?>
 <aside class="rail">
   <nav class="rail__nav" aria-label="Site">
-    <?php // Phones only. Members get "You" for their own pages, and About moves
-          // in there to make room for it. ?>
-    <?php foreach ($ctx_links as $l) echo $ctx_link($l, 'rail__link' . ($full && $l[3] === 'about' ? ' rail__link--full' : ''),
+    <?php // Phones only. It swipes sideways, so The List comes up beside Tonight, where
+          // it's always in sight. Members get "You" for their own pages, held at the
+          // right-hand end, and About moves in there. ?>
+    <?php foreach (array_merge([$ctx_links[0], end($ctx_links)], array_slice($ctx_links, 1, -1)) as $l) echo $ctx_link($l, 'rail__link' . ($full && $l[3] === 'about' ? ' rail__link--full' : ''),
         '<span class="ico"><i class="fa-solid fa-' . $l[1] . '"></i></span><span class="txt">' . $l[0] . '</span>'), "\n    "; ?>
     <?php if ($full): ?>
     <button class="rail__link" type="button" data-you aria-haspopup="true" aria-expanded="false">

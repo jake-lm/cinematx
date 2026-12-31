@@ -14,7 +14,8 @@ require_once __DIR__ . '/cache.php';
 //  own programming, so we do not have to guess:
 //
 //    first-run                the wide-release slate                 — excluded,
-//                             but for its showings on film (see ALAMO_PRINTS)
+//                             but for its showings on film (see ALAMO_PRINTS).
+//                             list/wide.php has them, for Now Playing
 //    hdr-by-barco             a projection format, not programming   — excluded
 //    advance-screening        a preview of a wide release            — excluded
 //    alamo-exclusive          "Only at the Alamo"                    — KEPT
@@ -172,7 +173,10 @@ function fetch_alamo_films($force = false) {
     return ctx_cached_scrape('cache_alamo.json', 6 * 3600, 'fetch_alamo_films_scrape', $force);
 }
 
-function fetch_alamo_films_scrape() {
+/** The whole Austin schedule as Alamo sends it, once a request: list/wide.php reads it too. Null if it didn't come. */
+function alamo_feed() {
+    static $data = false;
+    if ($data !== false) return $data;
     $ch = curl_init(ALAMO_URL);
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
@@ -189,11 +193,14 @@ function fetch_alamo_films_scrape() {
     ]);
     $body = curl_exec($ch);
     curl_close($ch);
-    if (!$body) return [];
+    $data = $body ? (json_decode($body, true)['data'] ?? null) : null;
+    if (empty($data['presentations']) || empty($data['sessions'])) $data = null;
+    return $data;
+}
 
-    $data = json_decode($body, true);
-    $data = $data['data'] ?? null;
-    if (!$data || empty($data['presentations']) || empty($data['sessions'])) return [];
+function fetch_alamo_films_scrape() {
+    $data = alamo_feed();
+    if (!$data) return [];
 
     // cinemaId → the short name people actually use. One venue chip covers all
     // five, so this is what tells you which side of town you are driving to.

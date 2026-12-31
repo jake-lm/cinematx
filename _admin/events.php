@@ -41,6 +41,16 @@ $members->execute([':now' => $CTX_NOW]);
 $members = $members->fetchAll(PDO::FETCH_ASSOC);
 $waiting = count(array_filter($members, fn($m) => (int)$m['active'] === 2));
 
+// Classes people sent in for the front page. None until bin/setup-classes.php has run.
+$classes = [];
+try {
+    $q = $conn->prepare("SELECT c.*, u.name AS who FROM `classes` c LEFT JOIN `users` u ON u.id = c.uid
+                         WHERE c.active IN (1, 2) AND c.starts > ? ORDER BY c.active DESC, c.starts ASC LIMIT 100");
+    $q->execute([$CTX_NOW]);
+    $classes = $q->fetchAll(PDO::FETCH_ASSOC);
+} catch (PDOException $x) {}
+$classes_waiting = count(array_filter($classes, fn($c) => (int)$c['active'] === 2));
+
 $e  = 'ctx_e';
 $tz = new DateTimeZone('America/Chicago');
 
@@ -88,6 +98,40 @@ require dirname(__DIR__) . '/v7/_chrome.php';
               <input type="hidden" name="event_id" value="<?php echo (int)$m['id']; ?>">
               <input type="hidden" name="seen" value="<?php echo (int)($m['edited'] ?: $m['stamp']); ?>">
               <?php if ($is_new): ?>
+              <button class="btn btn--sm" name="do" value="approve">Approve</button>
+              <button class="btn btn--quiet btn--sm" name="do" value="decline">Decline</button>
+              <?php else: ?>
+              <span class="post-status status-live">live</span>
+              <button class="btn btn--quiet btn--sm" name="do" value="takedown">Take down</button>
+              <?php endif; ?>
+            </form>
+          </div>
+          <?php endforeach; ?>
+        </div>
+      </section>
+      <?php endif; ?>
+
+      <?php if ($classes): ?>
+      <section class="card adm-card" style="margin-bottom:var(--s-5)">
+        <div class="card__head">
+          <span class="card__title">Classes sent in</span>
+          <span class="adm-count"><?php echo $classes_waiting ? $classes_waiting . ' waiting' : 'none waiting'; ?></span>
+        </div>
+        <div class="card__body card__body--flush">
+          <?php foreach ($classes as $c): ?>
+          <div class="adm-row">
+            <span class="adm-row__text">
+              <span class="adm-row__title adm-row__title--full"><?php echo $e($c['title']); ?></span>
+              <span class="adm-row__sub"><?php echo $e(date('D, M j, g:ia', $c['starts']) . ' · ' . $c['teacher'] . ' · ' . $c['location']); ?></span>
+              <span class="adm-row__sub"><a href="<?php echo $e($c['url']); ?>" target="_blank" rel="noopener noreferrer nofollow"><?php echo $e($c['url']); ?></a></span>
+              <span class="adm-row__sub"><?php if ($c['who']): ?>From <a href="/users/profile.php?id=<?php echo (int)$c['uid']; ?>" target="_blank"><?php echo $e($c['who']); ?></a><?php else: ?>From a visitor<?php endif; ?></span>
+            </span>
+            <form class="adm-row__end" action="/_admin/event_review.php" method="post">
+              <?php echo admin_csrf_field(); ?>
+              <input type="hidden" name="what" value="class">
+              <input type="hidden" name="event_id" value="<?php echo (int)$c['id']; ?>">
+              <input type="hidden" name="seen" value="<?php echo (int)$c['stamp']; ?>">
+              <?php if ((int)$c['active'] === 2): ?>
               <button class="btn btn--sm" name="do" value="approve">Approve</button>
               <button class="btn btn--quiet btn--sm" name="do" value="decline">Decline</button>
               <?php else: ?>

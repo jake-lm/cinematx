@@ -32,7 +32,20 @@ $about_goal = [
           <p>We follow the calendars of the city&rsquo;s theatres and film clubs, from the Alamo Drafthouse to one run by teenagers, and put everything they&rsquo;re showing in one place. We don&rsquo;t sell tickets. The posters lead to the people who do.</p>
           <p>Showing something yourself? <a href="/#submit" data-open="submit">Submit a screening</a>. Anyone can, and we look over each one before it goes on The List.</p>
           <p><strong>Registration is limited</strong>, and it takes an access code. Ask around.</p>
-          <p>Did we miss a screening, a film club, somewhere that rents lights? Tell us: <a href="mailto:contact.cinematx@gmail.com">contact.cinematx@gmail.com</a></p>
+          <div class="tell" id="contact">
+            <form class="submit-form tell__form" id="tell-form" action="/events/submit.php" method="post" novalidate>
+              <input type="hidden" name="kind" value="message" />
+              <label class="tell__ask" for="tell-body">Did we miss a screening, a film club, somewhere that rents lights? Tell us.</label>
+              <textarea class="field__input" id="tell-body" name="body" rows="4" maxlength="3000" required></textarea>
+              <div class="tell__row">
+                <input class="field__input" name="email" type="email" maxlength="255" placeholder="Your email, if you&rsquo;d like a reply" aria-label="Your email, if you&rsquo;d like a reply" autocomplete="email" value="<?php echo $signed ? ctx_e(ctx_me($conn)['email'] ?? '') : ''; ?>" />
+                <button class="btn submit-form__go" type="submit">Send</button>
+              </div>
+              <div class="submit-form__trap" aria-hidden="true"><label>Leave this empty <input name="homepage" type="text" tabindex="-1" autocomplete="off" /></label></div>
+              <p class="submit-form__err" id="tell-err" role="alert" hidden></p>
+            </form>
+            <div class="submit-done tell__done" id="tell-done" tabindex="-1" hidden><p class="submit-done__say"></p><p class="submit-done__next"></p></div>
+          </div>
         </div>
 
         <div class="people">
@@ -71,5 +84,5 @@ $about_goal = [
           </ol>
         </section>
 
-        <p class="colophon__fine">Very few cookies are used on this site. Passwords are one-way encrypted. Visits are counted anonymously. Email for more info, though there is none.</p>
+        <p class="colophon__fine">Very few cookies are used on this site. Passwords are one-way encrypted. Visits are counted anonymously. Ask for more info, though there is none.</p>
       </section>

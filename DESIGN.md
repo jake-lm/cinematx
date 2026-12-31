@@ -125,8 +125,9 @@ Settled across sessions. Do not relitigate without a reason.
 
 **Structure**
 - **A top bar, no left rail** (2026-12-30; admin keeps its collapsible rail). Three links didn't earn a strip of
-  every page. The links are places on the front page (Tonight, News, Community, Resources, About), lit as you pass them,
-  and The List, which is a page. Phones have them along the foot of the screen. Members' own pages are in a menu
+  every page. The links are places on the front page (Tonight, On Film, News, Community, Resources, Classes, Now Playing, About), lit
+  as you pass them, and The List, which is a page. Phones have them along the foot of the screen, in a strip that
+  swipes and follows along, with The List second so it's always in sight. A section that isn't on the page has no link. Members' own pages are in a menu
   under their name. **About** is the end of the front page (`v7/_about.php`), as big as the name at the top;
   `/about/` leads there. It ends the page in the hero's projector light, mirrored (`.beam--end`).
 - **Submit a screening** and **Sign up** sit with the hero's other buttons. Submitting is open to
@@ -143,11 +144,21 @@ Settled across sessions. Do not relitigate without a reason.
   headlines" (the other recent stories) and "One night only" (films showing once in the next week and not again).
   They roll slowly and hold still under the pointer; up to 1180px they're two short lists underneath. On phones it's
   one large and two slim, stacked: swiping hid two of every three.
+- **On Film** (`v7/_prints.php`, `ctx_on_film()`): what's showing on real 16, 35 or 70mm, the gauge the biggest thing on
+  each. Only when the theatre bills it that way; a description that mentions a print doesn't count, since the print
+  may be what was scanned. Gone when nothing is. `/list/?print=1` is the same thing in full.
+- **Now Playing** (`v7/_playing.php`, `list/wide.php`) is the eight new releases with the most showings this week,
+  which The List leaves out. Low on the page and inset like the news, with the same columns (`v7/_wire.php`) for
+  smaller releases and old films back in theatres. Alamo's only, and it says so.
+- **Classes** (`v7/_classes.php`, `list/classes.php`) are read from Austin School of Film and Precision Camera, film and
+  video first. Anyone can add one; an admin approves it. Austin Public posts no dates, so it's a link.
+- **Contact is a form in About**, not an address (`.tell`). It's read at `/_admin/messages.php`; an email is optional.
 - **Every section title is an object** (`v7/_reel.php`), the same in both themes, with one small thing that moves:
   Screenings plain theatre red with the house lights coming up and down, Film Spotlight black on paper with a
   highlighter over one word (those two are the top of the page: keep them simple and inviting), Director Spotlight a clapperboard's
   stripes drifting along the top, In the News a news
-  channel's bulletin with a light pulsing by the date (modern, not old newsprint), Community a corkboard in a breeze, On Instagram their colours and script with hearts going up, Featured
+  channel's bulletin with a light pulsing by the date (modern, not old newsprint), On Film a strip of negative moving along, Now Playing a lit
+  theatre sign, Classes a blackboard, Community a corkboard in a breeze, On Instagram their colours and script with hearts going up, Featured
   Member a star on the sidewalk, Resources a road case and its sticker. The lettering keeps the site's dots, inside a
   solid outline so thin strokes don't fray (`.reel__own`).
 - **The name is Cinema Texas** (2026-12-30), never "TX". The hero alone keeps its red comma: "Cinema, Texas". The

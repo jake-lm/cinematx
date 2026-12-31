@@ -487,20 +487,28 @@
     var links = $$('[data-spy]'), was = null;
     var spots = links.map(function (a) { return document.getElementById(a.getAttribute('data-spy')); })
       .filter(function (el, i, all) { return el && all.indexOf(el) === i; });
+    // A section with nothing in it isn't on the page (On Film, some weeks), so neither is its link.
+    if (spots.length) links.forEach(function (a) { if (!document.getElementById(a.getAttribute('data-spy'))) a.style.display = 'none'; });
     window.addEventListener('load', function () {
       setTimeout(function () { document.documentElement.classList.add('glides'); if (spots.length) look(); }, 300);   // see html.glides
     });
     if (!spots.length) return;
     function look() {
-      var line = window.innerHeight / 3, now = '';
-      spots.forEach(function (el) { if (el.getBoundingClientRect().top <= line) now = el.id; });
-      if (window.scrollY > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) now = spots[spots.length - 1].id;
+      var line = window.innerHeight / 3, now = '', best = -Infinity, foot = null, low = -Infinity;
+      spots.forEach(function (el) {
+        var top = el.getBoundingClientRect().top, id = el.id;
+        if (top <= line && top >= best) { best = top; now = id; }
+        if (top >= low) { low = top; foot = id; }
+      });
+      if (window.scrollY > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) now = foot;
       if (now === was) return;
       was = now;
       links.forEach(function (a) {
         var on = a.getAttribute('data-spy') === now;
         a.classList.toggle('is-on', on);
         if (on) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+        var row = a.parentNode;      // where the links don't all fit, keep the lit one in sight
+        if (on && row.scrollWidth > row.clientWidth) row.scrollTo({ left: a.offsetLeft - row.offsetLeft - (row.clientWidth - a.offsetWidth) / 2, behavior: 'smooth' });
       });
     }
     window.addEventListener('scroll', look, { passive: true });
@@ -623,12 +631,13 @@
     function applyFilms(inScope) {
       var out = { shown: 0, all: 0, venues: {} };
       var cards = $$('.film', grid).map(function (card) {
-        var here = {}, first = null, open = [];
+        var here = {}, first = null, open = [], printed = false;
         $$('.film__day', card).forEach(function (day) {
           var key = day.getAttribute('data-day'), scoped = inScope(key), any = false;
           $$('.film__line', day).forEach(function (line) {
             var ok = scoped && matches(line);
             if (scoped) here[line.getAttribute('data-venue')] = true;
+            if (scoped && line.hasAttribute('data-print')) printed = true;
             line.classList.toggle('is-hidden', !ok);
             if (ok) { first = first || line; any = true; }
           });
@@ -638,6 +647,7 @@
         showDay(card, open);
         Object.keys(here).forEach(function (v) { out.venues[v] = (out.venues[v] || 0) + 1; });
         if (Object.keys(here).length) out.all++;
+        if (printed) prints++;
         if (first) out.shown++;
         return { el: card, t: first ? +first.getAttribute('data-t') : Infinity };
       });
@@ -729,6 +739,8 @@
       return parseInt(el.getAttribute('data-count'), 10) || 1;
     }
 
+    var prints = 0;      // showings on film, for that chip's count
+
     function matches(el) {
       var n = state.narrow;
 
@@ -737,6 +749,7 @@
       // once you have asked for Alamo, a card headed "Alamo" says nothing.
       var fold   = el.getAttribute('data-fold');
       var unfold = el.getAttribute('data-unfold');
+      if (n === 'print') return !fold && el.hasAttribute('data-print');    // a folded card can't say which of its films are
       var asked  = n.indexOf('venue:') === 0 ? n.slice(6) : null;
       if (fold   && fold   === asked) return false;
       if (unfold && unfold !== asked) return false;
@@ -764,11 +777,13 @@
       if (el.getAttribute('data-fold')) return;
       var v = el.getAttribute('data-venue');
       totals[v] = (totals[v] || 0) + weight(el);
+      if (el.hasAttribute('data-print')) prints += weight(el);
     }
 
     function apply() {
       var shown = 0;
       var venueTotals = {};
+      prints = 0;
       var days  = $$('.day');
       var allFilms = null;
       var inScope = function (key) {
@@ -836,6 +851,8 @@
         // on the front page in practice.
         c.classList.toggle('is-hidden', count === 0);
       });
+      var onFilm = $('[data-narrow="print"] .chip__n');
+      if (onFilm) onFilm.textContent = prints;
       $$('[data-when]').forEach(function (c) {
         c.classList.toggle('is-on', c.getAttribute('data-when') === state.when);
       });
@@ -868,6 +885,8 @@
     if (at && $$('[data-narrow]').some(function (b) { return b.getAttribute('data-narrow') === 'venue:' + at; })) {
       state.narrow = 'venue:' + at;
     }
+    // /list/?print=1, from the front page's On Film.
+    if (new URLSearchParams(window.location.search).get('print') && $('[data-narrow="print"]')) state.narrow = 'print';
 
     applyView();
     apply();
@@ -1162,6 +1181,46 @@
     $('#submit-again').addEventListener('click', function () { done.hidden = true; form.hidden = false; $('#sub-title').focus(); });
     $('#sheet-submit').addEventListener('ctx:open', function () {
       if (matchMedia('(hover: hover)').matches) setTimeout(function () { if (!form.hidden) $('#sub-title').focus(); }, 60);
+    });
+  }
+
+  // Add a class (v7/_classes.php): the same post, without a poster.
+  // A form that posts, then gives way to a thank you. said(r) returns its two lines.
+  function sends(form, err, done, gapText, said) {
+    var go = $('.submit-form__go', form);
+    function oops(text) { err.textContent = text; err.hidden = !text; }
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (go.disabled) return;
+      var gap = $$('[required]', form).filter(function (i) { return !i.value.trim(); })[0];
+      if (gap) { oops(gapText); gap.focus(); return; }
+      var label = go.textContent;
+      oops(''); go.disabled = true; go.textContent = 'Sending\u2026';
+      fetch(form.action, { method: 'POST', body: new FormData(form) }).then(function (r) { return r.json(); }).then(function (r) {
+        if (!r.ok) { oops(r.say); return; }
+        var lines = said(r);
+        $('.submit-done__say', done).textContent = lines[0];
+        $('.submit-done__next', done).textContent = lines[1];
+        form.reset(); form.hidden = true; done.hidden = false; done.focus();
+      }).catch(function () { oops('That didn\u2019t send. Check your connection and try again.'); })
+        .then(function () { go.disabled = false; go.textContent = label; });
+    });
+  }
+
+  function initClassForm() {
+    var form = $('#class-form'), done = $('#class-done');
+    if (!form) return;
+    sends(form, $('#class-err'), done, 'It needs a name, who\u2019s teaching, a place, a date and time, and a link.', function (r) {
+      return r.live ? ['It\u2019s on the front page.', ''] : ['Got it. Thank you.', 'We\u2019ll look it over, and once it\u2019s approved it goes on the front page.'];
+    });
+    $('#class-again').addEventListener('click', function () { done.hidden = true; form.hidden = false; $('#cls-title').focus(); });
+  }
+
+  // The form in About.
+  function initTell() {
+    var form = $('#tell-form');
+    if (form) sends(form, $('#tell-err'), $('#tell-done'), 'Write something first.', function (r) {
+      return ['Got it. Thank you.', r.reply ? 'If it needs an answer, we\u2019ll write back.' : ''];
     });
   }
 
@@ -3396,7 +3455,7 @@
   }
 
   function boot() {
-    initWelcome(); initTheme(); initThemeSwitcher(); initStackMenu(); initForecastCard(); initRail(); initList(); initFinder(); initProjector(); initReels(); initMap(); initGram(); initKit(); initSpy(); initSubmit(); initFeatured(); initNews(); initSaved();
+    initWelcome(); initTheme(); initThemeSwitcher(); initStackMenu(); initForecastCard(); initRail(); initList(); initFinder(); initProjector(); initReels(); initMap(); initGram(); initKit(); initSpy(); initSubmit(); initClassForm(); initTell(); initFeatured(); initNews(); initSaved();
     initOverlays(); initComposer(); initNotes(); initJoin();
     initCopyLink(); initDirectory(); initTheatre(); initScreening();
     initHovercard(); initImageCycle(); initCustomSelect();
