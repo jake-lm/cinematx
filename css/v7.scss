@@ -16,7 +16,7 @@
 //  dark by default: _head.php puts data-theme="dark" on <html>.
 // ═══════════════════════════════════════════════════════════════════════════
 
-@import url("https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..700&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&family=Anton&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..700&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&family=Anton&family=Grand+Hotel&display=swap");
 
 :root {
   // ── Paper (default) ──────────────────────────────────────────────────────
@@ -52,6 +52,7 @@
   --f-display: 'Hanken Grotesk', system-ui, sans-serif;
   --f-read:    'Newsreader', Georgia, serif;
   --f-ui:      'Hanken Grotesk', system-ui, sans-serif;
+  --f-reel:    'Grand Hotel', 'Snell Roundhand', cursive;   // projected section titles only
   // Card/row/theatre titles only — Marquee overrides this to Anton, but
   // long-form headings (essays, modal titles) stay on --f-display even
   // there, since a tall condensed poster face gets hard to read past a
@@ -4568,14 +4569,8 @@ a.seg__btn { text-decoration: none; }
 
 // A card that opens by saying what it is, rather than with a labelled strip.
 .lister { padding: var(--s-5) var(--s-4) 0; border-bottom: 1px solid var(--line); }
-.lister__top { display: flex; align-items: baseline; gap: var(--s-3); }
-.lister__title {
-  margin: 0;
-  font-family: var(--f-display); font-size: clamp(22px, 1.9vw, 30px); font-weight: 600;
-  line-height: 1.1; letter-spacing: -0.025em; color: var(--text);
-}
 .lister__say {
-  margin: var(--s-3) 0 0; max-width: 40em; text-wrap: pretty;
+  margin: 0; max-width: 40em; text-wrap: pretty;
   font-family: var(--f-read); font-size: var(--t-md); line-height: 1.5; color: var(--text-2);
 }
 .lister__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); margin-top: var(--s-4); }
@@ -4600,16 +4595,114 @@ a.seg__btn { text-decoration: none; }
   &:hover, &.is-on { color: var(--text); }
 }
 
+// ── Projected titles ───────────────────────────────────────────────────────
+// Each section opens on a strip of screen with its name thrown onto it by the
+// same lamp as the landing's. Always dark, in both themes: a screen is. The
+// lamp strikes, a countdown runs (the big ones), the name is pulled into focus,
+// and after that it only flickers. initReels() adds --wait until it's on screen
+// and .is-off when it leaves; with no script or reduced motion it's just there.
+
+@property --sweep { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+
+.reel {
+  --reel-h: 116px; --reel-pad: clamp(20px, 2.4vw, 40px); --at: 101% 62%;
+  position: relative; flex: none; overflow: hidden; isolation: isolate;
+  display: flex; align-items: center; gap: var(--s-4);
+  height: var(--reel-h); padding: 0 var(--reel-pad);
+  background: #14120F; color: #FFF3D9;
+  // A scratch in the print, passing now and then.
+  &::after {
+    content: ''; position: absolute; z-index: 3; inset: 0 auto 0 0; width: 1px;
+    background: rgba(255, 243, 217, 0.5); opacity: 0;
+    animation: reel-scratch 9s 3s linear infinite;
+  }
+}
+.card > .reel { border-bottom: 1px solid var(--line); }
+.main-col .reel { --reel-pad: var(--s-4); }
+.reel--small { --reel-h: 78px; --reel-pad: var(--s-5); }
+
+.reel__light {
+  position: absolute; z-index: -1; inset: 0;
+  background:
+    radial-gradient(ellipse 46% 120% at 16% 50%, rgba(255, 208, 142, 0.17), transparent),
+    conic-gradient(from 258deg at var(--at),
+      transparent 0deg, rgba(255, 208, 142, 0.20) 5deg, rgba(255, 208, 142, 0.10) 8deg, rgba(255, 220, 168, 0.32) 12deg,
+      rgba(255, 208, 142, 0.13) 16deg, rgba(255, 208, 142, 0.24) 20deg, transparent 27deg);
+  animation: reel-strike 1s linear both, beam-flicker 5.3s 1s linear infinite;
+}
+
+.reel__title {
+  margin: 0; padding: 0 0.12em 0.06em 0;   // the script's tails need the room
+  font-family: var(--f-reel); font-size: clamp(50px, 4.4vw, 68px); font-weight: 400; line-height: 1; white-space: nowrap;
+  text-shadow: 0 0 26px rgba(255, 196, 110, 0.38);
+  animation: reel-focus 1.3s 1.25s ease-out both, reel-gate 9s 3s linear infinite;
+}
+.reel--small .reel__title { font-size: 37px; animation-delay: 0.35s, 4s; }
+
+.reel__more {
+  position: relative; z-index: 3;   // above the countdown
+  margin-left: auto; white-space: nowrap;
+  @include label(var(--t-3xs), rgba(255, 243, 217, 0.82));
+  text-decoration: none; text-shadow: 0 0 6px #14120F;
+  &:hover { color: #fff; }
+}
+
+// Film leader: a hand sweeping round a crosshair, three to one, where the name
+// is about to be.
+.reel__leader {
+  position: absolute; z-index: 2; inset: 0; opacity: 0;
+  --c: calc(var(--reel-pad) + var(--reel-h) * 0.42) 50%;
+  background:
+    radial-gradient(circle at var(--c), transparent calc(var(--reel-h) * 0.36 - 1px), rgba(255, 243, 217, 0.75) calc(var(--reel-h) * 0.36) calc(var(--reel-h) * 0.36 + 1px), transparent calc(var(--reel-h) * 0.36 + 2px)),
+    linear-gradient(rgba(255, 243, 217, 0.4), rgba(255, 243, 217, 0.4)) 0 50% / 100% 1px no-repeat,
+    linear-gradient(rgba(255, 243, 217, 0.4), rgba(255, 243, 217, 0.4)) calc(var(--reel-pad) + var(--reel-h) * 0.42) 0 / 1px 100% no-repeat,
+    conic-gradient(at var(--c), rgba(20, 18, 15, 0.62) var(--sweep), transparent 0);
+  animation: reel-leader 1.35s linear both, reel-sweep 0.45s linear 3;
+}
+.reel__count {
+  position: absolute; top: 50%; left: calc(var(--reel-pad) + var(--reel-h) * 0.42);
+  height: 1em; overflow: hidden; transform: translate(-50%, -50%);
+  font-family: var(--f-display); font-size: calc(var(--reel-h) * 0.46); font-weight: 600; line-height: 1; text-align: center;
+  > span { display: block; animation: reel-count 1.35s steps(3) both; }
+}
+
+.reel--wait { &::after, .reel__light, .reel__title, .reel__leader, .reel__count > span { animation-play-state: paused; } }
+.reel.is-off { &::after, .reel__light, .reel__title { animation-play-state: paused; } }
+
+@keyframes reel-strike { 0% { opacity: 0; } 8% { opacity: 0.8; } 14% { opacity: 0.1; } 30% { opacity: 0.15; } 36% { opacity: 1; } 44% { opacity: 0.45; } 60% { opacity: 0.95; } 70% { opacity: 0.75; } 100% { opacity: 1; } }
+@keyframes reel-leader { 0%, 12% { opacity: 0; } 16%, 92% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes reel-sweep  { from { --sweep: 0deg; } to { --sweep: 360deg; } }
+@keyframes reel-count  { to { transform: translateY(-100%); } }
+// Past sharp and back again, the way a hand finds focus.
+@keyframes reel-focus {
+  0% { opacity: 0; filter: blur(16px); transform: translateY(3px) scale(1.03); }
+  35% { opacity: 0.9; filter: blur(5px); transform: translateY(-2px) scale(1.01); }
+  55% { opacity: 1; filter: blur(0); transform: translateY(1px); }
+  72% { filter: blur(2.5px); transform: none; }
+  100% { opacity: 1; filter: blur(0); transform: none; }
+}
+@keyframes reel-gate { 0%, 40% { translate: 0 0; } 40.6% { translate: 0 -2px; } 41.4% { translate: 0 1px; } 42%, 100% { translate: 0 0; } }
+@keyframes reel-scratch {
+  0%, 39.9% { opacity: 0; left: 31%; } 40% { opacity: 0.5; left: 31%; } 41% { opacity: 0.35; left: 31.3%; } 42% { opacity: 0; left: 31.3%; }
+  71.9% { opacity: 0; left: 64%; } 72% { opacity: 0.4; left: 64%; } 72.8% { opacity: 0; left: 64%; } 100% { opacity: 0; }
+}
+
+@media (max-width: 560px) {
+  .reel { --reel-h: 92px; --reel-pad: 20px; }
+  .reel__title { font-size: 48px; }
+  .reel--small { --reel-h: 74px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reel::after, .reel .reel__light, .reel .reel__title { animation: none; }
+  .reel__leader { display: none; }
+}
+
 // ── The theatres ───────────────────────────────────────────────────────────
 // Full width under both columns, one panel each: the place on the left, what
 // it's showing on the right.
 
 .houses { grid-column: 1 / -1; display: grid; gap: var(--s-6); min-width: 0; margin-top: var(--s-6); scroll-margin-top: calc(var(--bar) + var(--s-6)); }
-.houses__title {
-  margin: 0; font-family: var(--f-display); font-size: clamp(30px, 3.2vw, 52px); font-weight: 600;
-  line-height: 1; letter-spacing: -0.035em; color: var(--text);
-}
-.houses__say { margin: var(--s-3) 0 0; font-family: var(--f-read); font-size: var(--t-lg); line-height: 1.5; color: var(--text-2); }
+.houses__say { margin: 0; padding: var(--s-4) clamp(20px, 2.4vw, 40px); font-family: var(--f-read); font-size: var(--t-lg); line-height: 1.5; color: var(--text-2); }
 
 .house { display: grid; grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr); min-height: 480px; }
 .house--bare { grid-template-columns: minmax(0, 1fr); min-height: 0; }

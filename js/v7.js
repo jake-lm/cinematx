@@ -910,6 +910,22 @@
     document.addEventListener('visibilitychange', function () { run(seen && !document.hidden); });
   }
 
+  // ══ Projected titles ═════════════════════════════════════════════════════
+  // CSS does the projecting. Each strip is held on its first frame until it's
+  // properly on screen, plays once, and stops flickering whenever it's off it.
+
+  function initReels() {
+    var reels = $$('.reel');
+    if (!reels.length || !window.IntersectionObserver || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (e.intersectionRatio >= 0.6) e.target.classList.remove('reel--wait');
+        e.target.classList.toggle('is-off', !e.isIntersecting);
+      });
+    }, { threshold: [0, 0.6] });
+    reels.forEach(function (r) { r.classList.add('reel--wait'); io.observe(r); });
+  }
+
   // ══ Overlays ═════════════════════════════════════════════════════════════
 
   function initOverlays() {
@@ -2607,7 +2623,7 @@
   }
 
   function boot() {
-    initWelcome(); initTheme(); initThemeSwitcher(); initStackMenu(); initForecastCard(); initRail(); initList(); initFinder(); initProjector();
+    initWelcome(); initTheme(); initThemeSwitcher(); initStackMenu(); initForecastCard(); initRail(); initList(); initFinder(); initProjector(); initReels();
     initOverlays(); initComposer(); initNotes(); initJoin();
     initCopyLink(); initDirectory(); initTheatre(); initScreening();
     initHovercard(); initImageCycle(); initCustomSelect();

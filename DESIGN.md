@@ -136,13 +136,17 @@ Settled across sessions. Do not relitigate without a reason.
   room, members. Also stated three times.
 
 **Content model**
-- **The front page explains itself** (2026-12-30). The list opens with a heading,
+- **The front page explains itself** (2026-12-30). The list opens with its title,
   a sentence and one row of controls, not a labelled strip. Below both columns,
   **one full-width panel per theatre**: its photo, a line or two about it, and its
   next five films (words and photos in `v7/_theatres.php`; a photo we don't yet have
   the right to publish shows on localhost only). **Film
   Spotlight** chooses itself from today's listings; `ctx_film_spotlight()` holds
   the rules, and the reason it gives has to be true of that film.
+- **Section titles are projected** (2026-12-30): Screenings, Film Spotlight,
+  Director Spotlight, Community. A dark strip in both themes, lit by the landing's
+  lamp; it plays once on arrival, then only flickers. Grand Hotel is for these
+  titles and nothing else, so the script stays special (`.reel` in `v7.scss`).
 - **Director Spotlight holds the Journal's place on the front page**, for now
   (2026-12-30). The Journal card is parked in `v7/index.php`, not removed; who
   the spotlight is on lives in `v7/_spotlight.php`.

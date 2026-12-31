@@ -89,6 +89,19 @@ $hero = ctx_next_up($conn, $now, $today);
 
 $pick = ctx_film_spotlight($today['raw'], $upcoming, $now, $hero['films'][0]['display_title'] ?? null);
 
+/**
+ * A section's title, projected: see "Projected titles" in v7.scss, and
+ * initReels() in v7.js. $link is [text, href]. A small one skips the countdown.
+ */
+$reel = function ($title, $link = null, $small = false) use (&$e) { ?>
+          <div class="reel<?php echo $small ? ' reel--small' : ''; ?>">
+            <span class="reel__light" aria-hidden="true"></span>
+            <?php if (!$small): ?><span class="reel__leader" aria-hidden="true"><span class="reel__count"><span>3<br>2<br>1</span></span></span><?php endif; ?>
+            <h2 class="reel__title"><?php echo $e($title); ?></h2>
+            <?php if ($link): ?><a class="reel__more" href="<?php echo $e($link[1]); ?>"<?php echo $link[1][0] === '/' ? '' : ' target="_blank" rel="noopener"'; ?>><?php echo $e($link[0]); ?> &rarr;</a><?php endif; ?>
+          </div>
+<?php };
+
 $theatres = [];
 foreach (require __DIR__ . '/_theatres.php' as $name => $t) {
     if ($next = ctx_theatre_next($name, $today['raw'], $upcoming, $now)) $theatres[$name] = $t + ['next' => $next];
@@ -162,11 +175,8 @@ require __DIR__ . '/_chrome.php';
 
       <!-- ── THE LIST — rank 1 ───────────────────────────────────────── -->
       <section class="card">
+        <?php $reel('Screenings', ['The full list', '/list']); ?>
         <header class="lister">
-          <div class="lister__top">
-            <h2 class="lister__title">Tonight in Austin</h2>
-            <a class="card__more" href="/list">The full list &rarr;</a>
-          </div>
           <p class="lister__say">Everything on at the theatres we follow, straight from their own calendars. Pick a theatre to narrow it down, or a poster to go to its page.</p>
 
           <div class="lister__bar">
@@ -233,17 +243,14 @@ require __DIR__ . '/_chrome.php';
         <?php if ($pick): ?>
         <!-- Film Spotlight — chosen by ctx_film_spotlight() -->
         <section class="card">
-          <div class="card__head">
-            <span class="card__title">Film Spotlight</span>
-            <a class="card__more" href="<?php echo $e($pick['url'] ?: '/list'); ?>" target="_blank" rel="noopener"><?php echo $e($pick['venue']); ?> &rarr;</a>
-          </div>
+          <?php $reel('Film Spotlight', [$pick['venue'], $pick['url'] ?: '/list'], true); ?>
           <article class="spot">
             <div class="spot__top">
               <a class="spot__poster" href="<?php echo $e($pick['url'] ?: '/list'); ?>" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
                 <img src="<?php echo $e(str_replace('/t/p/w300/', '/t/p/w500/', $pick['poster'])); ?>" alt="" /></a>
               <div>
                 <p class="spot__when">Today, <?php echo $e(ctx_showing_line($pick['showings'])); ?></p>
-                <h2 class="spot__name<?php echo mb_strlen($pick['display_title']) > 18 ? ' spot__name--long' : ''; ?>"><?php echo $e($pick['display_title']); ?></h2>
+                <h3 class="spot__name<?php echo mb_strlen($pick['display_title']) > 18 ? ' spot__name--long' : ''; ?>"><?php echo $e($pick['display_title']); ?></h3>
                 <p class="spot__deck"><?php echo $e(implode(', ', array_filter([$pick['director'], $pick['year'], $pick['mpa'] ? 'rated ' . $pick['mpa'] : null]))); ?></p>
                 <?php if ($pick['why']): ?><p class="spot__why"><?php echo $e($pick['why']); ?></p><?php endif; ?>
               </div>
@@ -255,17 +262,14 @@ require __DIR__ . '/_chrome.php';
 
         <!-- Director Spotlight — the words live in v7/_spotlight.php -->
         <section class="card">
-          <div class="card__head">
-            <span class="card__title">Director Spotlight</span>
-            <a class="card__more" href="<?php echo $e($spot['link'][1]); ?>" target="_blank" rel="noopener"><?php echo $e($spot['link'][0]); ?> &rarr;</a>
-          </div>
+          <?php $reel('Director Spotlight', $spot['link'], true); ?>
           <div class="card__body">
             <article class="spot">
               <div class="spot__top">
                 <div class="spot__photo" role="img" aria-label="<?php echo $e($spot['name']); ?>"
                      style="background-image:url('<?php echo $e($spot['photo']); ?>');background-size:<?php echo $e($spot['crop'][0]); ?>;background-position:<?php echo $e($spot['crop'][1]); ?>"></div>
                 <div>
-                  <h2 class="spot__name"><?php echo $e($spot['name']); ?></h2>
+                  <h3 class="spot__name"><?php echo $e($spot['name']); ?></h3>
                   <p class="spot__deck"><?php echo $e($spot['deck']); ?></p>
                 </div>
               </div>
@@ -439,11 +443,11 @@ require __DIR__ . '/_chrome.php';
       </div>
 
       <?php if ($theatres): ?>
-      <!-- ── THE THEATRES — words and photos live in v7/_theatres.php ─── -->
-      <section class="houses" id="theatres">
-        <header class="houses__head">
-          <h2 class="houses__title">The theatres</h2>
-          <p class="houses__say">Who we follow, and what each one has coming up next.</p>
+      <!-- ── COMMUNITY: the theatres — words and photos live in v7/_theatres.php ─── -->
+      <section class="houses" id="community">
+        <header class="card">
+          <?php $reel('Community'); ?>
+          <p class="houses__say">The theatres and film clubs we follow, and what each one has coming up next.</p>
         </header>
 
         <?php foreach ($theatres as $name => $t):
