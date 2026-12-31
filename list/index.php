@@ -128,7 +128,7 @@ function ctx_screening($s, $view) {
                 : ctx_venue_short($s['venue']);
           ?>
           <?php if ($member): ?><span class="shot__by">&#9679; By a member</span>
-          <?php else: ?><?php echo $e(implode(' · ', array_merge([$venue_label], ctx_bits($s, false)))); ?><?php endif; ?>
+          <?php else: ?><?php echo $e(implode(' · ', array_merge([$venue_label], ctx_bits($s, false, false)))); ?><?php endif; ?>
         </span>
       </a>
     <?php } else { ?>

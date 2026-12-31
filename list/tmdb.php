@@ -23,7 +23,7 @@
 //  the next read refetches rather than serving a row that predates it.
 // ═══════════════════════════════════════════════════════════════════════════
 
-const TMDB_CACHE_V = 9;
+const TMDB_CACHE_V = 10;
 
 const TMDB_EMPTY = [
     'v'        => TMDB_CACHE_V,
@@ -43,6 +43,9 @@ const TMDB_EMPTY = [
     // The film's IMDb id ("tt0103064"), for list/imdb.php. Movies only,
     // same as wikidata above.
     'imdb'     => null,
+    // MPA rating: G, PG, PG-13, R or NC-17. Null for anything unrated.
+    // Movies only. See tmdb_mpa().
+    'mpa'      => null,
 ];
 
 // Exhibition format is how a venue is showing a film, never part of its title,
@@ -118,6 +121,10 @@ function tmdb_known_director_hint($title) {
 const TMDB_KNOWN_YEAR_HINTS = [
     // Jeremy Saulnier's debut at Alamo; TMDB ranks a 2022 French comedy first.
     'murder party' => 2007,
+    // Walter Hill's thriller at Alamo, not the 2001 documentary.
+    'southern comfort' => 1981,
+    // Stewart Thorndike's horror film at Alamo, not a 2017 short.
+    'bad things' => 2023,
     // "Friday the 13th" (1980, Sean S. Cunningham) — the original slasher,
     // Paramount's Oct. 2 Panic double feature. Popularity picks the 2009
     // remake instead.
@@ -217,6 +224,25 @@ function tmdb_get($url) {
 }
 
 /**
+ * The US rating out of a TMDB release_dates block. A film can hold several: THE
+ * DEVILS was an R in 1971 and its director's cut an NC-17 in 2026, and Midnight
+ * Cowboy went the other way. The newest cinema release wins, being the likeliest
+ * version on a screen now; home video only counts when no cinema release has one.
+ */
+function tmdb_mpa($release_dates) {
+    $best = null; $at = '';
+    foreach ($release_dates['results'] ?? [] as $country) {
+        if (($country['iso_3166_1'] ?? '') !== 'US') continue;
+        foreach ($country['release_dates'] ?? [] as $d) {
+            if (!in_array($d['certification'] ?? '', ['G', 'PG', 'PG-13', 'R', 'NC-17'], true)) continue;
+            $rank = (in_array($d['type'] ?? 0, [1, 2, 3], true) ? '1' : '0') . ($d['release_date'] ?? '');
+            if ($rank > $at) { $at = $rank; $best = $d['certification']; }
+        }
+    }
+    return $best;
+}
+
+/**
  * Everything we know about a title. Returns the TMDB_EMPTY shape on a miss, so
  * callers can read ['year'] without checking for null first.
  *
@@ -237,6 +263,24 @@ function fetch_tmdb($title, $year = null, $director_hint = null) {
     // the very first build stored — reads as a miss.
     $have = $cache[$cache_key] ?? null;
     if (is_array($have) && ($have['v'] ?? 0) === TMDB_CACHE_V) return $have + TMDB_EMPTY;
+
+    // Version 10 only added the rating, so an older row is topped up with that
+    // one field instead of being looked up from scratch. Only from the command
+    // line (the cron warmer): a visitor gets the row without its rating rather
+    // than waiting on hundreds of requests. No IMDb or Wikidata id can mean a
+    // TV show, whose id would fetch some unrelated movie's rating.
+    if (is_array($have) && ($have['v'] ?? 0) === 9) {
+        if (PHP_SAPI !== 'cli') return $have + TMDB_EMPTY;
+        if (!empty($have['id']) && (!empty($have['imdb']) || !empty($have['wikidata']))) {
+            $dates = tmdb_get('https://api.themoviedb.org/3/movie/' . $have['id'] . '/release_dates?api_key=' . TMDB_API_KEY);
+            if (!isset($dates['results'])) return $have + TMDB_EMPTY;   // try again next run
+            $have['mpa'] = tmdb_mpa($dates);
+        }
+        $have['v'] = TMDB_CACHE_V;
+        $cache[$cache_key] = $have + TMDB_EMPTY;
+        file_put_contents($cache_file, json_encode($cache));
+        return $cache[$cache_key];
+    }
 
     $search = tmdb_get(
         'https://api.themoviedb.org/3/search/movie?api_key=' . TMDB_API_KEY
@@ -275,7 +319,7 @@ function fetch_tmdb($title, $year = null, $director_hint = null) {
 
         if ($out['id']) {
             $detail = tmdb_get('https://api.themoviedb.org/3/movie/' . $out['id']
-                             . '?api_key=' . TMDB_API_KEY . '&append_to_response=credits,external_ids');
+                             . '?api_key=' . TMDB_API_KEY . '&append_to_response=credits,external_ids,release_dates');
 
             // A runtime of 0 means TMDB has no figure, not a zero-length film.
             if (!empty($detail['runtime']))  $out['runtime']  = (int)$detail['runtime'];
@@ -303,6 +347,7 @@ function fetch_tmdb($title, $year = null, $director_hint = null) {
 
             $out['wikidata'] = $detail['external_ids']['wikidata_id'] ?? null;
             $out['imdb']     = $detail['external_ids']['imdb_id'] ?? null;
+            $out['mpa']      = tmdb_mpa($detail['release_dates'] ?? []);
             $out['wiki']     = wikidata_article($out['wikidata']);
         }
     }

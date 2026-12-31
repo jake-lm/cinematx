@@ -277,7 +277,7 @@ require __DIR__ . '/_chrome.php';
               <div>
                 <p class="spot__when">Today, <?php echo $e(ctx_showing_line($pick['showings'])); ?></p>
                 <h2 class="spot__name<?php echo mb_strlen($pick['display_title']) > 18 ? ' spot__name--long' : ''; ?>"><?php echo $e($pick['display_title']); ?></h2>
-                <p class="spot__deck"><?php echo $e(implode(', ', array_filter([$pick['director'], $pick['year']]))); ?></p>
+                <p class="spot__deck"><?php echo $e(implode(', ', array_filter([$pick['director'], $pick['year'], $pick['mpa'] ? 'rated ' . $pick['mpa'] : null]))); ?></p>
                 <?php if ($pick['why']): ?><p class="spot__why"><?php echo $e($pick['why']); ?></p><?php endif; ?>
               </div>
             </div>

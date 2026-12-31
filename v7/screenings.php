@@ -250,6 +250,7 @@ function ctx_enrich(array $films) {
         $f['display_title'] = $displayTitle;
         $f['year']          = $f['year']     ?? null;
         $f['runtime']       = $f['runtime']  ?? null;
+        $f['mpa']           = $f['mpa']      ?? null;
         $f['overview']      = $f['overview'] ?? null;
         $f['genres']        = $f['genres']   ?? null;
         $f['director']      = $f['director'] ?? null;
@@ -295,7 +296,7 @@ function ctx_enrich(array $films) {
             }
             // The cleaned lookup is the one that matched, so its metadata is
             // the metadata for this film.
-            foreach (['year', 'runtime', 'overview', 'genres', 'director', 'cast', 'wiki', 'wikidata', 'imdb'] as $k) {
+            foreach (['year', 'runtime', 'overview', 'genres', 'director', 'cast', 'wiki', 'wikidata', 'imdb', 'mpa'] as $k) {
                 if (!empty($tmdb[$k])) $f[$k] = $tmdb[$k];
             }
         }
@@ -326,13 +327,15 @@ function ctx_enrich(array $films) {
 }
 
 /**
- * The quiet metadata cluster under a title: year, runtime, venue.
+ * The quiet metadata cluster under a title: year, rating, runtime, venue.
+ * Poster cards pass $mpa false: at their width it pushes the line onto two.
  * Anything TMDB had no answer for is simply absent — a listing should never
  * show a dash standing in for a fact nobody has.
  */
-function ctx_bits($s, $venue = true) {
+function ctx_bits($s, $venue = true, $mpa = true) {
     $bits = [];
     if (!empty($s['year']))    $bits[] = (string)$s['year'];
+    if ($mpa && !empty($s['mpa'])) $bits[] = $s['mpa'];
     if (!empty($s['runtime'])) $bits[] = (int)$s['runtime'] . 'm';
     if (!empty($s['billing'])) $bits[] = $s['billing'];
     if ($venue && !empty($s['venue'])) {
@@ -791,6 +794,7 @@ function ctx_deep_card($s, $now) {
 
     $bits = [];
     if (!empty($s['year']))     $bits[] = (string)$s['year'];
+    if (!empty($s['mpa']))      $bits[] = $s['mpa'];
     if (!empty($s['runtime']))  $bits[] = (int)$s['runtime'] . 'm';
     if (!empty($s['billing']))  $bits[] = $s['billing'];
     if (!empty($s['director'])) $bits[] = $s['director'];
@@ -974,7 +978,7 @@ function ctx_day_section($day, $now) {
       <span class="shot__title"><?php echo $e($s['display_title']); ?><?php if (!empty($s['series'])): ?><span class="shot__series"><?php echo $e($s['series']); ?></span><?php endif; ?></span>
       <span class="shot__venue">
         <?php if (($s['source'] ?? '') === 'user'): ?><span class="shot__by">&#9679; By a member</span>
-        <?php else: ?><?php echo $e(implode(' · ', array_merge([ctx_venue_short($s['venue'])], ctx_bits($s, false)))); ?><?php endif; ?>
+        <?php else: ?><?php echo $e(implode(' · ', array_merge([ctx_venue_short($s['venue'])], ctx_bits($s, false, false)))); ?><?php endif; ?>
       </span>
     </a>
     <?php endforeach; ?>

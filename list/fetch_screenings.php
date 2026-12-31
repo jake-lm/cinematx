@@ -105,6 +105,7 @@ function fetch_all_screenings($conn, $now, $end, $force = false) {
                 // worse than none.
                 $film['wikidata'] = !empty($tmdb['poster']) ? $tmdb['wikidata'] : null;
                 $film['imdb']     = !empty($tmdb['poster']) ? $tmdb['imdb']     : null;
+                $film['mpa']      = !empty($tmdb['poster']) ? $tmdb['mpa']      : null;
 
                 // TMDB found genuinely nothing — not a wrong match to
                 // correct (that's TMDB_KNOWN_DIRECTOR_HINTS's job), a real
