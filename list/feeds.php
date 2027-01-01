@@ -224,7 +224,7 @@ function ctx_news_img($u) {
     $u = preg_replace('#^http://#i', 'https://', trim((string)$u));
     if (!preg_match('#^https://[^\s"\'<>()\\\\]+$#', $u)) return '';
     $u = preg_replace('#^(https://i\d\.wp\.com/[^?]+)\?.*$#', '$1?w=800&ssl=1', $u);
-    if (strpos($u, 'https://img.texasmonthly.com/') === 0 && !preg_match('#[?&]w=#', $u)) $u .= (strpos($u, '?') ? '&' : '?') . 'w=800';
+    if (preg_match('#^https://(img\.texasmonthly|www\.dallasobserver)\.com/#', $u) && !preg_match('#[?&]w=#', $u)) $u .= (strpos($u, '?') ? '&' : '?') . 'w=800';
     return preg_replace('#([?&]format)=\d+w#', '$1=750w', $u);
 }
 
