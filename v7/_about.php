@@ -39,7 +39,7 @@ $about_goal = [
         </div>
         <div class="colophon__say">
           <p>The home base for film culture in Austin, Texas.</p>
-          <p>We follow the calendars of the city&rsquo;s theatres and film clubs, from the Alamo Drafthouse to one run by teenagers, and put everything they&rsquo;re showing in one place. We don&rsquo;t sell tickets. The posters lead to the people who do.</p>
+          <p>We follow the calendars of the city&rsquo;s theatres and film clubs, from the Alamo Drafthouse to an outdoor film club, and put everything they&rsquo;re showing in one place. We don&rsquo;t sell tickets. The posters lead to the people who do.</p>
           <p>Showing something yourself? <a href="/#submit" data-open="submit">Submit a screening</a>. Anyone can, and we look over each one before it goes on The List.</p>
           <div class="tell" id="contact">
             <p>Did we miss a screening, a film club, somewhere that rents lights?</p>
