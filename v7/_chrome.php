@@ -74,12 +74,12 @@ $ctx_link = function ($l, $class, $inner, $more = '') use ($on, $ctx_pages) {
 <header class="bar">
   <?php // First name only — "Welcome to the Cinema, Jake Martinez" reads like
         // a form letter. Absent when signed out, and the rotator omits the
-        // comma entirely rather than trailing one.
-  $first = $me && !empty($me['name']) ? preg_split('/\s+/', trim($me['name']))[0] : ''; ?>
+        // comma entirely rather than trailing one. Pages have a $first of their own.
+  $ctx_first = $me && !empty($me['name']) ? preg_split('/\s+/', trim($me['name']))[0] : ''; ?>
   <?php if (!empty($ctx_admin_nav)): ?>
   <button class="ibtn rail__toggle" id="rail-toggle" title="Collapse"><i class="fa-solid fa-bars"></i></button>
   <a class="bar__mark" href="<?php echo CTX_HOME; ?>">Cinema Texas</a>
-  <span class="welcome" id="welcome"<?php echo $first ? ' data-name="' . ctx_e($first) . '"' : ''; ?>>Welcome to the Cinema<?php echo $first ? ', ' . ctx_e($first) : ''; ?></span>
+  <span class="welcome" id="welcome"<?php echo $ctx_first ? ' data-name="' . ctx_e($ctx_first) . '"' : ''; ?>>Welcome to the Cinema<?php echo $ctx_first ? ', ' . ctx_e($ctx_first) : ''; ?></span>
   <?php else: ?>
   <a class="bar__mark" href="<?php echo CTX_HOME; ?>" aria-label="Cinema Texas"><?php // Logo no. 8 (brand/logos/), since 2026-12-31; the old face is /img/iconimg.png at 26x26. ?><img class="on-dark" src="/img/logo/3d-name-on-dark.svg" alt="" width="49" height="44" /><img class="on-light" src="/img/logo/3d-name-on-light.svg" alt="" width="49" height="44" /><span>Cinema Texas</span></a>
   <nav class="bar__nav" aria-label="Site">
@@ -133,7 +133,7 @@ $ctx_link = function ($l, $class, $inner, $more = '') use ($on, $ctx_pages) {
     </div>
     <?php endif; ?>
     <?php if ($full && empty($ctx_admin_nav)): // Their own pages. On phones they're in _menu.php. ?>
-    <button class="you" type="button" data-you aria-haspopup="true" aria-expanded="false"><?php echo ctx_e($first ?: 'You'); ?> <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
+    <button class="you" type="button" data-you aria-haspopup="true" aria-expanded="false"><?php echo ctx_e($ctx_first ?: 'You'); ?> <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
     <div class="you-menu" id="you-menu">
       <a class="you-menu__link<?php echo $on('profile'); ?>" href="<?php echo ctx_member_url($me['id'], $me['name']); ?>">
         <i class="fa-solid fa-user"></i><span>Profile</span></a>
