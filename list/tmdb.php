@@ -243,6 +243,36 @@ function tmdb_mpa($release_dates) {
 }
 
 /**
+ * Every film looked up so far, out of cache_tmdb.json. Read from disk once per page and
+ * kept: the front page asks about 300-odd screenings, and reading the file for each of
+ * them was most of the time it took to build. With a key and a row, saves that one film.
+ *
+ * Saving adds to what's on disk at that moment, under a lock, not to the copy in memory:
+ * the cron warmer runs for minutes, and would otherwise drop whatever a visitor's page
+ * saved meanwhile. Written in place, never renamed over, so the file keeps its owner.
+ */
+function tmdb_cache($key = null, $row = null) {
+    static $all = null;
+    $file = __DIR__ . '/cache_tmdb.json';
+    if ($key === null && $all !== null) return $all;
+
+    $f = @fopen($file, $key === null ? 'r' : 'c+');
+    if ($f) {
+        flock($f, $key === null ? LOCK_SH : LOCK_EX);
+        $disk = json_decode(stream_get_contents($f), true);
+        if (is_array($disk)) $all = $disk;      // unreadable: keep what we had
+    }
+    $all = $all ?? [];
+    if ($key !== null) {
+        $all[$key] = $row;
+        $json = json_encode($all);
+        if ($f && $json !== false) { rewind($f); ftruncate($f, 0); fwrite($f, $json); fflush($f); }
+    }
+    if ($f) { flock($f, LOCK_UN); fclose($f); }
+    return $all;
+}
+
+/**
  * Everything we know about a title. Returns the TMDB_EMPTY shape on a miss, so
  * callers can read ['year'] without checking for null first.
  *
@@ -255,13 +285,11 @@ function fetch_tmdb($title, $year = null, $director_hint = null) {
     if (!defined('TMDB_API_KEY') || !TMDB_API_KEY) return TMDB_EMPTY;
 
     $title      = tmdb_query($title);
-    $cache_file = __DIR__ . '/cache_tmdb.json';
     $cache_key  = $title . '|' . ($year ?: '');   // normalised, so formats share an entry
-    $cache      = file_exists($cache_file) ? (json_decode(file_get_contents($cache_file), true) ?: []) : [];
 
     // Anything older than the current shape — including the bare poster URLs
     // the very first build stored — reads as a miss.
-    $have = $cache[$cache_key] ?? null;
+    $have = tmdb_cache()[$cache_key] ?? null;
     if (is_array($have) && ($have['v'] ?? 0) === TMDB_CACHE_V) return $have + TMDB_EMPTY;
 
     // Version 10 only added the rating, so an older row is topped up with that
@@ -277,9 +305,8 @@ function fetch_tmdb($title, $year = null, $director_hint = null) {
             $have['mpa'] = tmdb_mpa($dates);
         }
         $have['v'] = TMDB_CACHE_V;
-        $cache[$cache_key] = $have + TMDB_EMPTY;
-        file_put_contents($cache_file, json_encode($cache));
-        return $cache[$cache_key];
+        tmdb_cache($cache_key, $have + TMDB_EMPTY);
+        return $have + TMDB_EMPTY;
     }
 
     $search = tmdb_get(
@@ -302,8 +329,7 @@ function fetch_tmdb($title, $year = null, $director_hint = null) {
     if (!$hit) {
         $tv = fetch_tmdb_tv($title, $year);
         if ($tv) {
-            $cache[$cache_key] = $tv;
-            file_put_contents($cache_file, json_encode($cache));
+            tmdb_cache($cache_key, $tv);
             return $tv;
         }
     }
@@ -352,8 +378,7 @@ function fetch_tmdb($title, $year = null, $director_hint = null) {
         }
     }
 
-    $cache[$cache_key] = $out;
-    file_put_contents($cache_file, json_encode($cache));
+    tmdb_cache($cache_key, $out);
 
     return $out;
 }
