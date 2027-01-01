@@ -80,6 +80,7 @@ $tmrw_key  = (new DateTime('tomorrow', $tz))->format('Ymd');
 
 // Shell
 $ctx_title  = 'The List — Cinema Texas';
+$ctx_share  = ['url' => '/list', 'title' => 'The List: every screening in Austin', 'text' => 'What’s on at the theatres and film clubs we follow, day by day.'];
 $ctx_active = 'list';
 $ctx_scroll = true;
 $ctx_video  = false;

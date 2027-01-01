@@ -118,6 +118,9 @@ $ctx_active  = 'index';
 $ctx_scroll  = true;           // the landing sits above the cards
 $ctx_video   = true;
 $ctx_theatre = $theatre;
+$ctx_share   = ['url' => '/'];
+// The page as bin/share-picture.php photographs it: without what's wrong by tomorrow.
+if (isset($_GET['picture'])) $ctx_shell = 'app--picture';
 
 $e = 'ctx_e';
 

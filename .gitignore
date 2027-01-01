@@ -49,3 +49,6 @@ uploads/flyers/
 
 # Stills for the films members add to their profiles.
 uploads/films/
+
+# The link preview picture, retaken each morning by bin/share-picture.php
+uploads/share/

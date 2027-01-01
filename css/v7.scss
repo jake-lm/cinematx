@@ -5897,3 +5897,11 @@ html.glides { scroll-behavior: smooth; }
   .you-menu { display: none; }
 }
 @media (max-width: 350px) { .app--top > .rail .rail__link .txt { font-size: 11px; } }
+
+// ── The link preview ───────────────────────────────────────────────────────
+// The front page at /?picture=1, photographed at 1200 by 630 (bin/share-picture.php).
+// People see it for days, so no dates, times or what's next.
+.app--picture {
+  .hero__date, .hero__next, .hero__n, .hero__poster .shot__time, .join { visibility: hidden; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

@@ -33,6 +33,7 @@ conversion is complete. Don't edit it.
 | `mail.php` `confirm/` | Sending email over SMTP, and the link that confirms a new member. No mail settings on a `CTX_DEBUG` machine: messages go to `data/outbox/` |
 | `v7/_ticket.php` `reset/` | The ticket on every sign-in and sign-up step, and setting a new password from an emailed link (`ctx_send_reset()` in `mail.php`). A changed password signs out every other device (`ctx_session_check()`) |
 | `v7/_menu.php` | The phone menu, the last of the five tabs along the bottom. `$ctx_tabs` in `_chrome.php` picks the other four; everything else goes in here |
+| `bin/share-picture.php` | Link previews: the tags are `ctx_share_tags()` in `v7/_lib.php` (a page sets `$ctx_share`), and the picture is the front page at `/?picture=1`, photographed by Chrome. Never put a member's name in them |
 | `v7/_email.php` `assets/mail/` | What our emails look like: the ticket as tables, with two pictures packed inside. `mail.php` holds the words and the sending |
 | `users/profile.php` `v7/_edit.php` | A member's profile, and the popup that edits it (saved by `updateprof` in `dashboard/signup.php`) |
 | `v7/member_films.php` `dashboard/films.php` | Films members made; an admin picks one for the front page at `/_admin/member_films.php` |

@@ -49,6 +49,37 @@ function ctx_url($path = '/') {
     return rtrim(CTX_SITE_URL, '/') . '/' . ltrim((string)$path, '/');
 }
 
+/**
+ * The tags texts, Instagram, Discord and the rest read to draw a link's preview. A page
+ * that writes some of its own in $ctx_meta (a screening with a poster, say) keeps those,
+ * and gets the site's for whatever it left out. $share: 'title', 'text', 'url'.
+ *
+ * The <title> is never used, so nothing private can slip out through it: a profile
+ * previews as Cinema Texas. The picture is the front page, retaken each morning by
+ * bin/share-picture.php; until it has run, the one in img/share/.
+ */
+function ctx_share_tags(array $share, $meta = '') {
+    $tags = [
+        'og:site_name'   => 'Cinema Texas',
+        'og:type'        => 'website',
+        'og:url'         => isset($share['url']) ? ctx_url($share['url']) : null,
+        'og:title'       => $share['title'] ?? 'Cinema Texas',
+        'og:description' => $share['text'] ?? 'What’s playing in Austin, who’s showing it, and where to go to make your own.',
+    ];
+    if (strpos($meta, '"og:image"') === false) {
+        $pic = '/uploads/share/front-page.jpg';
+        if (!is_file(dirname(__DIR__) . $pic)) $pic = '/img/share/front-page.jpg';
+        // The date on the end makes each morning's a new address, so apps don't reuse the last one.
+        $tags += ['og:image' => ctx_url($pic) . '?v=' . @filemtime(dirname(__DIR__) . $pic), 'og:image:width' => 1200, 'og:image:height' => 630,
+                  'og:image:alt' => 'The front page of Cinema Texas'];
+    }
+    $out = strpos($meta, 'name="description"') === false ? '<meta name="description" content="' . ctx_e($tags['og:description']) . "\" />\n" : '';
+    foreach ($tags as $k => $v) {
+        if ($v !== null && strpos($meta, '"' . $k . '"') === false) $out .= '<meta property="' . $k . '" content="' . ctx_e($v) . "\" />\n";
+    }
+    return $out . '<meta name="twitter:card" content="summary_large_image" />';
+}
+
 /** Canonical post URL. Mirrors the rewrite rule in router.php / .htaccess. */
 function ctx_post_url($id, $title) {
     $slug = trim(preg_replace('/[^a-z0-9]+/', '-', mb_strtolower((string)$title)), '-');

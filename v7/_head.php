@@ -9,6 +9,8 @@
 //    $ctx_video   bool     load video.js and expose the theatre sync globals
 //    $ctx_theatre array    from ctx_theatre(); required when $ctx_video
 //    $ctx_meta    string   extra <head> markup — Open Graph, canonical, etc.
+//    $ctx_share   array    what a link to this page looks like when it's sent to someone:
+//                          'title', 'text', 'url'. Without it, the site's own (ctx_share_tags()).
 //    $ctx_shell   string   extra class on .app — the screening rooms use this
 //                          to take the whole shell dark, chrome included
 // ═══════════════════════════════════════════════════════════════════════════
@@ -26,7 +28,8 @@ $root       = dirname(__DIR__);
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="theme-color" content="#0E0E10" />
 <title><?php echo ctx_e($ctx_title); ?></title>
-<?php if (!empty($ctx_meta)) echo $ctx_meta; ?>
+<?php if (!empty($ctx_meta)) echo $ctx_meta, "\n"; ?>
+<?php echo ctx_share_tags($ctx_share ?? [], $ctx_meta ?? ''); ?>
 <?php // The theme, set before first paint. Notes stay in PHP so visitors don't see them.
       // Dark is the default, set on <html> above so it holds even without this
       // script. Only a stored choice changes it. Choices saved while light was the

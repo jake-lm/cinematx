@@ -24,7 +24,7 @@ $ctx_extra_sheets = '';
 if ($member) { ob_start(); require dirname(__DIR__) . '/v7/_job.php'; $ctx_extra_sheets = ob_get_clean(); }
 
 $ctx_title  = 'Film jobs in Austin — Cinema Texas';
-$ctx_meta   = '<meta name="description" content="Crew calls, casting and film work around Austin, posted by the people hiring." />';
+$ctx_share  = ['url' => '/jobs/', 'title' => 'Film jobs in Austin', 'text' => 'Crew calls, casting and film work around Austin, posted by the people hiring.'];
 $ctx_active = 'jobs';
 $ctx_scroll = true;
 $ctx_video  = false;

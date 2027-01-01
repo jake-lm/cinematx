@@ -145,6 +145,16 @@ everyone, including you.
 */30 * * * * /usr/bin/php /var/www/cinematx/bin/warm-cache.php >> /var/log/cinematx-warm.log 2>&1
 ```
 
+The picture in link previews is a photo of the front page (`bin/share-picture.php`).
+To retake it each morning the server needs `chrome-headless-shell` in `/opt/`, and a
+line in **www-data's** crontab, never root's (11:00 UTC is 5am in winter, 6am in summer):
+
+```cron
+0 11 * * * /usr/bin/php /var/www/cinematx/bin/share-picture.php
+```
+
+Without it, previews use `img/share/front-page.jpg`.
+
 Without this the caches refill lazily, and whichever visitor happens to arrive
 after a TTL expires waits on three venue scrapes plus a TMDB lookup for every
 unfamiliar title.
