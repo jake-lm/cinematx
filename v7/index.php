@@ -314,7 +314,7 @@ require __DIR__ . '/_chrome.php';
               <div class="spot__films">
                 <?php foreach ($spot['films'] as [$page, $title, $year, $line, $poster]): ?>
                 <a class="spot__film" href="https://en.wikipedia.org/wiki/<?php echo $e($page); ?>" target="_blank" rel="noopener">
-                  <img src="https://image.tmdb.org/t/p/w154/<?php echo $e($poster); ?>.jpg" alt="" loading="lazy" />
+                  <img src="<?php echo $e($poster[0] === '/' ? $poster : "https://image.tmdb.org/t/p/w154/$poster.jpg"); ?>" alt="" loading="lazy" />
                   <span>
                     <span class="spot__title"><?php echo $e($title); ?> <span class="spot__year"><?php echo (int)$year; ?></span></span>
                     <span class="spot__line"><?php echo $e($line); ?></span>
