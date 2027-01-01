@@ -314,12 +314,21 @@ button, input, select, textarea {
   gap: 9px;
 }
 .app.app--top .bar__mark img {
-  width: 26px;
-  height: 26px;
-  border-radius: 5px;
+  width: 49px;
+  height: 44px;
+}
+.app.app--top .bar__mark .on-light {
+  display: none;
 }
 .app.app--top .bar__mark:hover {
   color: var(--text);
+}
+
+:root:not([data-theme=dark]) .app:not(.app--screening) > .bar .bar__mark .on-light {
+  display: block;
+}
+:root:not([data-theme=dark]) .app:not(.app--screening) > .bar .bar__mark .on-dark {
+  display: none;
 }
 
 @media (min-width: 761px) {

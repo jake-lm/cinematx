@@ -59,6 +59,8 @@ $about_goal = [
           </ul>
         </div>
 
+        <?php // The nonprofit part is off for now (2026-12-31). To bring it back, change false to true.
+        if (false): ?>
         <section class="goal" id="nonprofit" aria-labelledby="goal-title">
           <div class="goal__say">
             <h3 class="people__title" id="goal-title">Not a nonprofit yet</h3>
@@ -71,6 +73,7 @@ $about_goal = [
             <?php endforeach; ?>
           </ol>
         </section>
+        <?php endif; ?>
 
         <p class="colophon__fine">Very few cookies are used on this site. Passwords are one-way encrypted. Visits are counted anonymously. Ask for more info, though there is none.</p>
       </section>

@@ -306,8 +306,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .app.app--top {
   grid-template-columns: minmax(0, 1fr);
   .bar, .canvas { grid-column: 1; }
-  .bar__mark { display: flex; align-items: center; gap: 9px; img { width: 26px; height: 26px; border-radius: 5px; } &:hover { color: var(--text); } }
+  .bar__mark { display: flex; align-items: center; gap: 9px; img { width: 49px; height: 44px; } .on-light { display: none; } &:hover { color: var(--text); } }
 }
+:root:not([data-theme="dark"]) .app:not(.app--screening) > .bar .bar__mark { .on-light { display: block; } .on-dark { display: none; } }
 @media (min-width: 761px) { .app--top > .rail { display: none; } }
 
 .bar__nav { display: flex; align-items: center; height: 100%; margin-left: var(--s-3); }
