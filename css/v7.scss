@@ -17,7 +17,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 @use "sass:math";
-@import url("https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..900&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&family=Anton&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,400..900;1,400..900&family=Newsreader:opsz,wght@6..72,500&family=Anton&display=swap");
 // The section titles' lettering ("Section titles"), only the letters they use.
 @import url("https://fonts.googleapis.com/css2?family=Grand+Hotel&family=Limelight&family=Permanent+Marker&family=Saira+Stencil+One&text=InstagramDirectorCommunityFeaturedMemberResources&display=swap");
 
@@ -49,11 +49,12 @@
   --dark-red:  #C4494E;
 
   // ── Type ─────────────────────────────────────────────────────────────────
-  // One plain sans for everything but reading. The name has its own token so it
-  // can be changed alone.
+  // One plain sans for everything. The name and the longer text have tokens of
+  // their own so either can be changed alone. Newsreader is still loaded for two
+  // letters on the Community board and the paper style of In the News.
   --f-name:    'Hanken Grotesk', system-ui, sans-serif;
   --f-display: 'Hanken Grotesk', system-ui, sans-serif;
-  --f-read:    'Newsreader', Georgia, serif;
+  --f-read:    'Hanken Grotesk', system-ui, sans-serif;
   --f-ui:      'Hanken Grotesk', system-ui, sans-serif;
   // Card/row/theatre titles only — Marquee overrides this to Anton, but
   // long-form headings (essays, modal titles) stay on --f-display even

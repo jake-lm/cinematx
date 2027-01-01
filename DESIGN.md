@@ -113,8 +113,9 @@ Settled across sessions. Do not relitigate without a reason.
   2026-12-30, with the landing's projector light. v7 had shipped with paper
   first.) A visitor's own choice wins, except
   that choices saved before the change were cleared once.
-- **Hanken Grotesk for everything, Newsreader for reading.** (2026-12-30,
-  replacing Fraunces and Instrument Sans.) The type should be simple. The landing's name is in capitals. Fraunces was
+- **Hanken Grotesk for everything.** (2026-12-30, replacing Fraunces and
+  Instrument Sans; longer text too since 2027-01-01, when the serif, Newsreader,
+  was turned down as not modern.) The type should be simple. The landing's name is in capitals. Fraunces was
   never liked, and Bevan was tried for the name and rejected as too stylized and
   too heavy.
 - The **theatre is always dark**, in both modes, on tokens that never flip.
