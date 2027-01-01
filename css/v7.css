@@ -313,22 +313,60 @@ button, input, select, textarea {
   align-items: center;
   gap: 9px;
 }
-.app.app--top .bar__mark img {
-  width: 49px;
-  height: 44px;
-}
-.app.app--top .bar__mark .on-light {
-  display: none;
-}
 .app.app--top .bar__mark:hover {
   color: var(--text);
 }
 
-:root:not([data-theme=dark]) .app:not(.app--screening) > .bar .bar__mark .on-light {
+.mark {
+  --p: 27;
+  --q: 0;
+  --r: #FF4B45;
+  --b: #22C3D6;
+  --w: #F4F1EB;
+  --ink: #1A1813;
+  flex: none;
   display: block;
+  width: 49px;
+  height: 44px;
+  overflow: visible;
 }
-:root:not([data-theme=dark]) .app:not(.app--screening) > .bar .bar__mark .on-dark {
-  display: none;
+
+:root:not([data-theme=dark]) .app:not(.app--screening) .mark {
+  --r: #E4423C;
+  --b: #2FA9B8;
+  --w: #1A1813;
+  --ink: #F4F1EB;
+}
+
+.mark__r {
+  fill: var(--r);
+  transform: translate(calc((27 - var(--p)) * 1px), calc(var(--q) * -1px));
+}
+
+.mark__b {
+  fill: var(--b);
+  transform: translate(calc((27 + var(--p)) * 1px), calc(var(--q) * 1px));
+}
+
+.mark__w {
+  --cp: clamp(0, var(--p), 27);
+  transform: translate(calc((27 - var(--cp)) * 1px), calc(var(--q) * -1px));
+}
+.mark__w use {
+  fill: var(--w);
+  transform: translate(calc(var(--cp) * 2px), calc(var(--q) * 2px));
+}
+
+.mark__tb {
+  fill: var(--b);
+}
+
+.mark__tr {
+  fill: var(--r);
+}
+
+.mark__ink {
+  fill: var(--ink);
 }
 
 @media (min-width: 761px) {

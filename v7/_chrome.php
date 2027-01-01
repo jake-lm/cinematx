@@ -81,7 +81,7 @@ $ctx_link = function ($l, $class, $inner, $more = '') use ($on, $ctx_pages) {
   <a class="bar__mark" href="<?php echo CTX_HOME; ?>">Cinema Texas</a>
   <span class="welcome" id="welcome"<?php echo $ctx_first ? ' data-name="' . ctx_e($ctx_first) . '"' : ''; ?>>Welcome to the Cinema<?php echo $ctx_first ? ', ' . ctx_e($ctx_first) : ''; ?></span>
   <?php else: ?>
-  <a class="bar__mark" href="<?php echo CTX_HOME; ?>" aria-label="Cinema Texas"><?php // Logo no. 8 (brand/logos/), since 2026-12-31; the old face is /img/iconimg.png at 26x26. ?><img class="on-dark" src="/img/logo/3d-name-on-dark.svg" alt="" width="49" height="44" /><img class="on-light" src="/img/logo/3d-name-on-light.svg" alt="" width="49" height="44" /><span>Cinema Texas</span></a>
+  <a class="bar__mark" href="<?php echo CTX_HOME; ?>" aria-label="Cinema Texas"><?php require __DIR__ . '/_mark.php'; ?><span>Cinema Texas</span></a>
   <nav class="bar__nav" aria-label="Site">
     <?php foreach (array_merge(array_slice($ctx_links, 0, -2), [end($ctx_links), $ctx_links[count($ctx_links) - 2]]) as $l) echo $ctx_link($l, 'bar__link' . ($l[3] === 'list' ? ' bar__link--page' : ''), $l[0]), "\n    ";
           if ($full) echo $ctx_link(['Directory', 'users', '/directory', 'directory'], 'bar__link', 'Directory'), "\n"; ?>

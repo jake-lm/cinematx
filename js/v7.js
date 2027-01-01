@@ -2471,6 +2471,28 @@
     });
   }
 
+  // The logo's colors glitch a little, for as long as the page is open (v7/_mark.php): a hum
+  // too small to see as movement, and every few seconds a twitch of two or three quick jumps.
+  function initMark() {
+    var m = $('.mark');
+    if (!m || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var rnd = function (a, b) { return a + Math.random() * (b - a); };
+    function put(p, q) { m.style.setProperty('--p', p.toFixed(1)); m.style.setProperty('--q', q.toFixed(1)); }
+    function twitch(n, side) {
+      if (!n) { put(27, 0); return; }
+      if (side) put(27 + rnd(-3, 3), (n % 2 ? 1 : -1) * rnd(5, 9));
+      else put(n % 2 ? rnd(33, 42) : rnd(14, 18), 0);
+      setTimeout(function () { twitch(n - 1, side); }, 90);
+    }
+    var next = Date.now() + 1500;
+    setInterval(function () {
+      if (document.hidden) return;
+      if (Date.now() < next) { put(27 + rnd(-4, 4), 0); return; }
+      next = Date.now() + rnd(1600, 4600);
+      twitch(Math.random() < 0.5 ? 2 : 3, Math.random() < 0.35);
+    }, 280);
+  }
+
   function initResend() {
     $$('[data-resend]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -3625,7 +3647,7 @@
     initOverlays(); initComposer(); initNotes(); initTicket(); initJoin(); initFolds();
     initCopyLink(); initDirectory(); initTheatre(); initScreening();
     initHovercard(); initImageCycle(); initCustomSelect();
-    initEdit(); initFaves(); initCopy(); initFilms(); initJobs(); initLeave(); initResend(); initLetterboxdConnect(); initYouMenu();
+    initEdit(); initFaves(); initCopy(); initFilms(); initJobs(); initLeave(); initMark(); initResend(); initLetterboxdConnect(); initYouMenu();
     initRoles(); initPosterCrop(); initForecastVideoUpload(); initForecastProgress(); initForecastTimeline();
   }
 
