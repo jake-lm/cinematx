@@ -7501,6 +7501,21 @@ a.seg__btn {
   transform: translateX(-50%) rotate(-8deg) scale(0.92);
 }
 
+.hero__fan[data-n="2"] .hero__poster:nth-of-type(1) {
+  transform: translateX(-21%);
+}
+.hero__fan[data-n="2"] .hero__poster:nth-of-type(2) {
+  transform: translateX(17%) rotate(8deg) scale(0.92);
+}
+@media (max-width: 760px) {
+  .hero__fan[data-n="2"] .hero__poster:nth-of-type(1) {
+    transform: translateX(-28%);
+  }
+  .hero__fan[data-n="2"] .hero__poster:nth-of-type(2) {
+    transform: translateX(23%) rotate(8deg) scale(0.92);
+  }
+}
+
 @media (hover: hover) {
   .hero__fan:hover .hero__poster:nth-of-type(1) {
     transform: scale(0.95);
@@ -7510,6 +7525,12 @@ a.seg__btn {
   }
   .hero__fan:hover .hero__poster:nth-of-type(3) {
     transform: translateX(-76%) rotate(-11deg) scale(0.92);
+  }
+  .hero__fan[data-n="2"]:hover .hero__poster:nth-of-type(1) {
+    transform: translateX(-41%) scale(0.95);
+  }
+  .hero__fan[data-n="2"]:hover .hero__poster:nth-of-type(2) {
+    transform: translateX(31%) rotate(11deg) scale(0.92);
   }
 }
 .hero__next {

@@ -4414,6 +4414,15 @@ a.seg__btn { text-decoration: none; }
   &:nth-of-type(2) { z-index: 2; transform: translateX(50%) rotate(8deg) scale(0.92); .shot__time { left: auto; right: var(--s-2); } }
   &:nth-of-type(3) { z-index: 1; transform: translateX(-50%) rotate(-8deg) scale(0.92); }
 }
+// Only two: the pair sits in the middle, rather than leaving a gap where the third would be.
+.hero__fan[data-n="2"] .hero__poster {
+  &:nth-of-type(1) { transform: translateX(-21%); }
+  &:nth-of-type(2) { transform: translateX(17%) rotate(8deg) scale(0.92); }
+  @media (max-width: 760px) {   // smaller posters: room for the second one's time
+    &:nth-of-type(1) { transform: translateX(-28%); }
+    &:nth-of-type(2) { transform: translateX(23%) rotate(8deg) scale(0.92); }
+  }
+}
 
 // Hovered, they come nearly clear of the front poster, which eases back to make
 // room. The spread and the fan's width are tuned together so the outer edges
@@ -4423,6 +4432,10 @@ a.seg__btn { text-decoration: none; }
     .hero__poster:nth-of-type(1) { transform: scale(0.95); }
     .hero__poster:nth-of-type(2) { transform: translateX(76%) rotate(11deg) scale(0.92); }
     .hero__poster:nth-of-type(3) { transform: translateX(-76%) rotate(-11deg) scale(0.92); }
+  }
+  .hero__fan[data-n="2"]:hover {
+    .hero__poster:nth-of-type(1) { transform: translateX(-41%) scale(0.95); }
+    .hero__poster:nth-of-type(2) { transform: translateX(31%) rotate(11deg) scale(0.92); }
   }
 }
 
