@@ -14,5 +14,12 @@ if (preg_match('#^/posts/[a-z0-9-]+-(\d+)/?$#', $uri, $m)) {
     return true;
 }
 
+// /users/jakemartinez-22 → /users/profile.php?id=22
+if (preg_match('#^/users/(?:[^/]*-)?(\d+)/?$#', $uri, $m)) {
+    $_GET['id'] = $m[1];
+    require __DIR__ . '/users/profile.php';
+    return true;
+}
+
 // Everything else — let the built-in server handle it normally
 return false;

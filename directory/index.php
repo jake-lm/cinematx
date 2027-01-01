@@ -88,7 +88,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
             <?php endif; ?>
           </div>
           <div class="who__txt">
-            <h2 class="who__name"><a href="/users/profile.php?id=<?php echo (int)$m['id']; ?>"><?php echo $e($m['name']); ?></a><?php if ($is_me): ?> <span>You</span><?php endif; ?></h2>
+            <h2 class="who__name"><a href="<?php echo ctx_member_url($m['id'], $m['name']); ?>"><?php echo $e($m['name']); ?></a><?php if ($is_me): ?> <span>You</span><?php endif; ?></h2>
             <p class="who__roles"><?php echo $e(implode(', ', array_map(fn($rg) => $rg['name'] . ($rg['subs'] ? ' (' . mb_strtolower(implode(', ', $rg['subs'])) . ')' : ''), $m['roles']))); ?></p>
             <?php if ($m['bio']): ?><p class="who__bio"><?php echo $e($m['bio']); ?></p><?php endif; ?>
           </div>

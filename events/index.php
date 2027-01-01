@@ -124,13 +124,13 @@ require dirname(__DIR__) . '/v7/_chrome.php';
 
       <?php if ($member && !empty($event['author_name'])): ?>
       <div class="reading__share">
-        <a class="face" href="/users/profile.php?id=<?php echo (int)$event['uid']; ?>" title="<?php echo $e($event['author_name']); ?>">
+        <a class="face" href="<?php echo ctx_member_url($event['uid'], $event['author_name']); ?>" title="<?php echo $e($event['author_name']); ?>">
           <?php if (!empty($event['author_photo'])): ?>
           <img src="/uploads/profiles/<?php echo $e($event['author_photo']); ?>" alt="" />
           <?php else: ?><?php echo $e(mb_substr($event['author_name'], 0, 1)); ?><?php endif; ?>
         </a>
         <span class="reading__share-label">Submitted by</span>
-        <a class="reading__link" href="/users/profile.php?id=<?php echo (int)$event['uid']; ?>"><?php echo $e($event['author_name']); ?></a>
+        <a class="reading__link" href="<?php echo ctx_member_url($event['uid'], $event['author_name']); ?>"><?php echo $e($event['author_name']); ?></a>
       </div>
       <?php endif; ?>
 

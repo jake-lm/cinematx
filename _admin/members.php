@@ -39,7 +39,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
           <?php foreach ($all as $m): $named = trim((string)$m['name']) !== ''; ?>
           <div class="adm-row">
             <span class="adm-row__text">
-              <span class="adm-row__title"><?php if ($m['active'] && $named): ?><a href="/users/profile.php?id=<?php echo (int)$m['id']; ?>" target="_blank"><?php echo $e($m['name']); ?></a><?php else: echo $named ? $e($m['name']) : 'No name yet'; endif; ?></span>
+              <span class="adm-row__title"><?php if ($m['active'] && $named): ?><a href="<?php echo ctx_member_url($m['id'], $m['name']); ?>" target="_blank"><?php echo $e($m['name']); ?></a><?php else: echo $named ? $e($m['name']) : 'No name yet'; endif; ?></span>
               <span class="adm-row__sub"><?php echo $e($m['email']), ' · joined ', $m['sign_date'] ? date('M j, Y', $m['sign_date']) : 'a while ago'; ?></span>
             </span>
             <form class="adm-row__end" action="/_admin/members.php" method="post">

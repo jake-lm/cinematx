@@ -2273,14 +2273,14 @@
         .then(function (r) { return r.json(); })
         .then(function (r) {
           if (!r.success) { say.textContent = WHY[r.error] || 'That didn\u2019t work. Try again.'; return; }
-          location.href = location.pathname + location.search.replace(/&(edit|error|welcome)=\w*/g, '') + '&edit=1';
+          location.href = location.pathname + '?edit=1';
         }).catch(function () { say.textContent = 'That didn\u2019t work. Try again.'; });
     }
     $$('[data-pic]', sheet).forEach(function (i) { i.addEventListener('change', function () { if (i.files[0]) send(i.getAttribute('data-pic'), i.files[0]); }); });
     $$('[data-unpic]', sheet).forEach(function (b) { b.addEventListener('click', function () { send(b.getAttribute('data-unpic')); }); });
     if (sheet.hasAttribute('data-now')) {
       openSheet('edit');
-      history.replaceState(null, '', location.pathname + location.search.replace(/&(edit|error)=\w*/g, ''));   // so a reload doesn't open it again
+      history.replaceState(null, '', location.pathname);   // so a reload doesn't open it again
     }
   }
 

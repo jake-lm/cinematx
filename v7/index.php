@@ -362,7 +362,7 @@ require __DIR__ . '/_chrome.php';
               <?php endif; ?>
               <div class="lead__by">
                 <?php if (!empty($lead['author_name'])): ?>
-                <a href="/users/profile.php?id=<?php echo (int)$lead['uid']; ?>"><?php echo $e($lead['author_name']); ?></a>
+                <a href="<?php echo ctx_member_url($lead['uid'], $lead['author_name']); ?>"><?php echo $e($lead['author_name']); ?></a>
                 <?php endif; ?>
               </div>
               <div class="lead__wrap">
@@ -449,7 +449,7 @@ require __DIR__ . '/_chrome.php';
           <div class="card__body">
             <?php if ($signed): ?>
             <?php foreach ($dir['members'] as $m): ?>
-            <a class="dir-row" href="/users/profile.php?id=<?php echo (int)$m['id']; ?>">
+            <a class="dir-row" href="<?php echo ctx_member_url($m['id'], $m['name']); ?>">
               <span class="member__face">
                 <?php if (!empty($m['photo'])): ?>
                 <img src="/uploads/profiles/<?php echo $e($m['photo']); ?>" alt="" />

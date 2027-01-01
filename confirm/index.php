@@ -17,7 +17,7 @@ $mine  = $who && $me && (int)$who['id'] === (int)$me['id'];
 $done  = false;
 if ($who && ($mine || $_SERVER['REQUEST_METHOD'] === 'POST')) {
     ctx_confirm($conn, $who['id']);
-    if ($mine) { header('Location: ' . (trim((string)$me['name']) === '' ? '/' : '/users/profile.php?id=' . (int)$me['id'] . '&welcome=1')); exit; }
+    if ($mine) { header('Location: ' . (trim((string)$me['name']) === '' ? '/' : ctx_member_url($me['id'], $me['name'], 'welcome=1'))); exit; }
     $done = true;
 }
 

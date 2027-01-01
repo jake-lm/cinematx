@@ -105,7 +105,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
             <span class="adm-row__text">
               <span class="adm-row__title adm-row__title--full"><?php echo $e($m['title']); ?></span>
               <span class="adm-row__sub"><?php echo $e(date('D, M j, g:ia', $m['screentime']) . ' · ' . $m['location'] . ($m['address'] ? ', ' . $m['address'] : '')); ?></span>
-              <span class="adm-row__sub"><?php if ($m['who']): ?>From <a href="/users/profile.php?id=<?php echo (int)$m['uid']; ?>" target="_blank"><?php echo $e($m['who']); ?></a><?php else: ?>From a visitor<?php endif; ?></span>
+              <span class="adm-row__sub"><?php if ($m['who']): ?>From <a href="<?php echo ctx_member_url($m['uid'], $m['who']); ?>" target="_blank"><?php echo $e($m['who']); ?></a><?php else: ?>From a visitor<?php endif; ?></span>
             </span>
             <form class="adm-row__end" action="/_admin/event_review.php" method="post">
               <?php echo admin_csrf_field(); ?>
@@ -138,7 +138,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
               <span class="adm-row__title adm-row__title--full"><?php echo $e($c['title']); ?></span>
               <span class="adm-row__sub"><?php echo $e(date('D, M j, g:ia', $c['starts']) . ' · ' . $c['teacher'] . ' · ' . $c['location']); ?></span>
               <span class="adm-row__sub"><a href="<?php echo $e($c['url']); ?>" target="_blank" rel="noopener noreferrer nofollow"><?php echo $e($c['url']); ?></a></span>
-              <span class="adm-row__sub"><?php if ($c['who']): ?>From <a href="/users/profile.php?id=<?php echo (int)$c['uid']; ?>" target="_blank"><?php echo $e($c['who']); ?></a><?php else: ?>From a visitor<?php endif; ?></span>
+              <span class="adm-row__sub"><?php if ($c['who']): ?>From <a href="<?php echo ctx_member_url($c['uid'], $c['who']); ?>" target="_blank"><?php echo $e($c['who']); ?></a><?php else: ?>From a visitor<?php endif; ?></span>
             </span>
             <form class="adm-row__end" action="/_admin/event_review.php" method="post">
               <?php echo admin_csrf_field(); ?>
@@ -171,7 +171,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
             <span class="adm-row__text">
               <span class="adm-row__title adm-row__title--full"><?php echo $e($j['title']); ?></span>
               <span class="adm-row__sub"><?php echo $e(implode(' · ', array_filter([JOB_KINDS[$j['kind']] ?? 'Other', $j['paid'] ? ($j['rate'] ?: 'Paid') : 'Unpaid', $j['place'], $j['dates'], 'down after ' . date('M j', $j['until'])]))); ?></span>
-              <span class="adm-row__sub">From <a href="/users/profile.php?id=<?php echo (int)$j['uid']; ?>" target="_blank"><?php echo $e($j['who']); ?></a>, replies to <?php echo $e($j['reach']); ?></span>
+              <span class="adm-row__sub">From <a href="<?php echo ctx_member_url($j['uid'], $j['who']); ?>" target="_blank"><?php echo $e($j['who']); ?></a>, replies to <?php echo $e($j['reach']); ?></span>
               <details class="adm-row__read"><summary>Read it</summary><p><?php echo nl2br($e($j['body'])); ?></p></details>
             </span>
             <form class="adm-row__end" action="/_admin/event_review.php" method="post">
@@ -204,7 +204,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
           <div class="adm-row">
             <span class="adm-row__text">
               <span class="adm-row__title adm-row__title--full"><?php echo $e($p['title'] ?: 'Untitled'); ?></span>
-              <span class="adm-row__sub"><?php echo $e(ucfirst($p['type'] ?: 'post')); ?> by <a href="/users/profile.php?id=<?php echo (int)$p['uid']; ?>" target="_blank"><?php echo $e($p['who']); ?></a></span>
+              <span class="adm-row__sub"><?php echo $e(ucfirst($p['type'] ?: 'post')); ?> by <a href="<?php echo ctx_member_url($p['uid'], $p['who']); ?>" target="_blank"><?php echo $e($p['who']); ?></a></span>
               <details class="adm-row__read"><summary>Read it</summary>
                 <?php if ($p['subtitle']): ?><p><b><?php echo $e($p['subtitle']); ?></b></p><?php endif; ?>
                 <?php foreach (ctx_post_images($p) as $img): ?><img src="/uploads/posts/<?php echo $e($img['file']); ?>" alt="" loading="lazy" /><?php endforeach; ?>

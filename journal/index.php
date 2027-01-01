@@ -96,7 +96,7 @@ function journal_byline(array $p, $link = false) {
             ? '<img class="jav" src="/uploads/profiles/' . ctx_e($p['author_photo']) . '" alt="" />'
             : '<span class="jav jav--i">' . ctx_e(mb_strtoupper(mb_substr($name, 0, 1))) . '</span>';
         $by = $link
-            ? '<a href="/users/profile.php?id=' . (int)$p['uid'] . '">' . ctx_e($name) . '</a>'
+            ? '<a href="' . ctx_member_url($p['uid'], $p['author_name']) . '">' . ctx_e($name) . '</a>'
             : ctx_e($name);
         $h .= '<span>By ' . $by . '</span><span class="jby__dot">&middot;</span>';
     }

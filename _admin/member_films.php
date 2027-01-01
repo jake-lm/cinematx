@@ -49,7 +49,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
             <?php if ($m['still']): ?><img class="adm-row__still" src="/uploads/films/<?php echo $e($m['still']); ?>" alt="" loading="lazy" /><?php endif; ?>
             <span class="adm-row__text">
               <span class="adm-row__title adm-row__title--full"><?php echo $e($m['title']), $m['year'] ? ' (' . (int)$m['year'] . ')' : ''; ?></span>
-              <span class="adm-row__sub"><a href="/users/profile.php?id=<?php echo (int)$m['uid']; ?>" target="_blank"><?php echo $e($m['who']); ?></a><?php echo $m['did'] ? ', ' . $e($m['did']) : ''; ?><?php if ($url): ?> · <a href="<?php echo $e($url); ?>" target="_blank" rel="noopener">watch it</a><?php endif; ?></span>
+              <span class="adm-row__sub"><a href="<?php echo ctx_member_url($m['uid'], $m['who']); ?>" target="_blank"><?php echo $e($m['who']); ?></a><?php echo $m['did'] ? ', ' . $e($m['did']) : ''; ?><?php if ($url): ?> · <a href="<?php echo $e($url); ?>" target="_blank" rel="noopener">watch it</a><?php endif; ?></span>
               <?php if ($m['about']): ?><span class="adm-row__sub adm-row__sub--full"><?php echo $e($m['about']); ?></span><?php endif; ?>
             </span>
             <form class="adm-row__end" action="/_admin/member_films.php" method="post">

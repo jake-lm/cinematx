@@ -12,7 +12,7 @@ if (!$star) return;
 [$star_lb, $star_fresh] = lb_saved($star['lb']);
 $star_roles = array_column(ctx_roles_grouped(ctx_user_roles($conn, $star['id'])), 'name');
 $star_site  = ctx_site($star['website']);
-$star_page  = $state === 'member' ? '/users/profile.php?id=' . (int)$star['id'] : null;
+$star_page  = $state === 'member' ? ctx_member_url($star['id'], $star['name']) : null;
 ?>
         <?php /* Featured Member */ ?>
         <section class="card">

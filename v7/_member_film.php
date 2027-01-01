@@ -4,7 +4,7 @@
 require_once __DIR__ . '/member_films.php';
 $mfilm = ctx_picked_film($conn);
 if (!$mfilm) return;
-$mfilm_by = 'By ' . ($state === 'member' ? '<a href="/users/profile.php?id=' . (int)$mfilm['uid'] . '">' . ctx_e($mfilm['who']) . '</a>' : ctx_e($mfilm['who']));
+$mfilm_by = 'By ' . ($state === 'member' ? '<a href="' . ctx_member_url($mfilm['uid'], $mfilm['who']) . '">' . ctx_e($mfilm['who']) . '</a>' : ctx_e($mfilm['who']));
 ?>
         <section class="card">
           <?php $reel('Member Film', 'finder'); ?>

@@ -21,6 +21,14 @@ $q->execute([':id' => (int)($_GET['id'] ?? $me['id'])]);
 $who = $q->fetch(PDO::FETCH_ASSOC);
 if (!$who) { header('Location: /directory'); exit; }
 
+// One address each. Old links, and ones from before they changed their name, come here.
+$here = ctx_member_url($who['id'], $who['name']);
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && rawurldecode((string)parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH)) !== $here) {
+    $rest = http_build_query(array_diff_key($_GET, ['id' => 1]));
+    header('Location: ' . $here . ($rest === '' ? '' : '?' . $rest));
+    exit;
+}
+
 $is_me = (int)$who['id'] === (int)$me['id'];
 $first = preg_split('/\s+/', trim($who['name']))[0];
 $who_roles = ctx_roles_grouped(ctx_user_roles($conn, $who['id']));

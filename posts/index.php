@@ -77,7 +77,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
 
       <div class="reading__by">
         <?php if (!empty($post['author_name'])): ?>
-        <a href="/users/profile.php?id=<?php echo (int)$post['uid']; ?>"><?php echo $e($post['author_name']); ?></a>
+        <a href="<?php echo ctx_member_url($post['uid'], $post['author_name']); ?>"><?php echo $e($post['author_name']); ?></a>
         <span>&middot;</span>
         <?php endif; ?>
         <span>Cinema Texas</span>

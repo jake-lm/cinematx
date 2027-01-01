@@ -84,7 +84,7 @@ $post_btn = $member ? '<button class="btn dir__do" type="button" data-open="job"
             <div class="job__foot">
               <span class="job__who">
                 <span class="job__face"><?php if ($j['photo']): ?><img src="/uploads/profiles/<?php echo $e($j['photo']); ?>" alt="" loading="lazy" /><?php else: echo $e(mb_strtoupper(mb_substr(trim($j['who']), 0, 1))); endif; ?></span>
-                <span><?php echo $member ? '<a href="/users/profile.php?id=' . (int)$j['uid'] . '">' . $e($j['who']) . '</a>' : $e($j['who']); ?>
+                <span><?php echo $member ? '<a href="' . ctx_member_url($j['uid'], $j['who']) . '">' . $e($j['who']) . '</a>' : $e($j['who']); ?>
                   <small><?php echo $e(JOB_KINDS[$j['kind']] ?? 'Other'); ?>, posted <?php echo ctx_ago($j['stamp'], $now); ?></small></span>
               </span>
               <?php if (!$member): ?>

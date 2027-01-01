@@ -135,9 +135,9 @@ $ctx_link = function ($l, $class, $inner, $more = '') use ($on, $ctx_pages) {
     <?php if ($full && empty($ctx_admin_nav)): // Their own pages. On phones they're in _menu.php. ?>
     <button class="you" type="button" data-you aria-haspopup="true" aria-expanded="false"><?php echo ctx_e($first ?: 'You'); ?> <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
     <div class="you-menu" id="you-menu">
-      <a class="you-menu__link<?php echo $on('profile'); ?>" href="/users/profile.php?id=<?php echo (int)$me['id']; ?>">
+      <a class="you-menu__link<?php echo $on('profile'); ?>" href="<?php echo ctx_member_url($me['id'], $me['name']); ?>">
         <i class="fa-solid fa-user"></i><span>Profile</span></a>
-      <a class="you-menu__link" href="/users/profile.php?id=<?php echo (int)$me['id']; ?>&amp;edit=1">
+      <a class="you-menu__link" href="<?php echo ctx_member_url($me['id'], $me['name'], 'edit=1'); ?>">
         <i class="fa-solid fa-gear"></i><span>Edit profile</span></a>
     </div>
     <?php endif; ?>

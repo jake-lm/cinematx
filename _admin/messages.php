@@ -44,7 +44,7 @@ require dirname(__DIR__) . '/v7/_chrome.php';
             <span class="adm-row__text">
               <span class="adm-row__note"><?php echo nl2br($e($n['body'])); ?></span>
               <span class="adm-row__sub"><?php echo date('D, M j, g:ia', $n['stamp']), ' · ';
-                if ($n['who']): ?><a href="/users/profile.php?id=<?php echo (int)$n['uid']; ?>" target="_blank"><?php echo $e($n['who']); ?></a><?php else: ?>A visitor<?php endif;
+                if ($n['who']): ?><a href="<?php echo ctx_member_url($n['uid'], $n['who']); ?>" target="_blank"><?php echo $e($n['who']); ?></a><?php else: ?>A visitor<?php endif;
                 if ($n['email']): ?> · <a href="mailto:<?php echo $e($n['email']); ?>"><?php echo $e($n['email']); ?></a><?php else: ?> · no email left<?php endif; ?></span>
             </span>
             <form class="adm-row__end" action="/_admin/messages.php" method="post">

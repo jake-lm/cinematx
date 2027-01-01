@@ -10,7 +10,7 @@ if ($full) $menu[] = ['Directory', 'users', '/directory', 'directory'];
 <section class="sheet sheet--menu" id="sheet-menu" role="dialog" aria-modal="true" aria-label="Menu">
   <div class="menu__top">
     <?php if ($full): $face = trim((string)($me['photo'] ?? '')); ?>
-    <a class="menu__me" href="/users/profile.php?id=<?php echo (int)$me['id']; ?>">
+    <a class="menu__me" href="<?php echo ctx_member_url($me['id'], $me['name']); ?>">
       <span class="menu__face"><?php if ($face !== ''): ?><img src="/uploads/profiles/<?php echo ctx_e(basename($face)); ?>" alt="" /><?php else: echo ctx_e(mb_strtoupper(mb_substr(trim($me['name']), 0, 1))); endif; ?></span>
       <span><b><?php echo ctx_e($me['name']); ?></b><small>Your profile</small></span></a>
     <?php elseif ($signed): ?>

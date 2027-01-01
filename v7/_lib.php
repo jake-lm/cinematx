@@ -56,6 +56,16 @@ function ctx_post_url($id, $title) {
 }
 
 /**
+ * A member's profile: /users/jakemartinez-22. Only the number finds them (.htaccess, router.php),
+ * so a link still works after they change their name; profile.php then puts the address right.
+ */
+function ctx_member_url($id, $name, $query = '') {
+    $plain = preg_replace('/&([a-z]{1,2})(?:acute|breve|caron|cedil|circ|dot|grave|lig|macr|ogon|ring|slash|strok|tilde|uml);/i', '$1', htmlentities((string)$name, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    $slug  = preg_replace(['/&[^;]+;/', '/[^a-z0-9]+/'], '', strtolower($plain));
+    return '/users/' . ($slug === '' ? 'member' : $slug) . '-' . (int)$id . ($query === '' ? '' : '?' . $query);
+}
+
+/**
  * A post's images, in slot order, each with whatever credit belongs to it.
  * Slots are independent — an author can fill 1 and 3 and leave 2 empty — so
  * this compacts them rather than leaving gaps a caller would have to check
