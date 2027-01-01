@@ -2451,6 +2451,26 @@
   }
 
   // "Send it again", for the link that confirms an email.
+  // Deleting your account (v7/_leave.php). The button wakes up once the word is typed.
+  function initLeave() {
+    var form = $('#leave-form');
+    if (!form) return;
+    var word = $('#leave-word'), pw = $('#leave-pw'), err = $('#leave-err'), go = $('[type="submit"]', form), busy = false;
+    function ready() { go.disabled = busy || word.value.trim().toLowerCase() !== 'delete' || !pw.value; }
+    function no(t) { err.textContent = t; err.hidden = !t; }
+    form.addEventListener('input', function () { no(''); ready(); });
+    $('#sheet-leave').addEventListener('ctx:open', function () { form.reset(); no(''); ready(); });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (go.disabled) return;
+      busy = true; ready(); go.textContent = 'Deleting\u2026';
+      var back = function (t) { busy = false; ready(); go.textContent = 'Delete my account'; no(t); };
+      post('/dashboard/leave.php', { word: word.value, pw: pw.value })
+        .then(function (r) { if (r.ok) location.replace('/?bye=1'); else back(r.say); })
+        .catch(function () { back('That didn\u2019t work. Try again.'); });
+    });
+  }
+
   function initResend() {
     $$('[data-resend]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -3605,7 +3625,7 @@
     initOverlays(); initComposer(); initNotes(); initTicket(); initJoin(); initFolds();
     initCopyLink(); initDirectory(); initTheatre(); initScreening();
     initHovercard(); initImageCycle(); initCustomSelect();
-    initEdit(); initFaves(); initCopy(); initFilms(); initJobs(); initResend(); initLetterboxdConnect(); initYouMenu();
+    initEdit(); initFaves(); initCopy(); initFilms(); initJobs(); initLeave(); initResend(); initLetterboxdConnect(); initYouMenu();
     initRoles(); initPosterCrop(); initForecastVideoUpload(); initForecastProgress(); initForecastTimeline();
   }
 

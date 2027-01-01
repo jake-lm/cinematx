@@ -12280,6 +12280,62 @@ a.wire__item:hover b, a.wire__item:focus-visible b {
   accent-color: var(--red);
 }
 
+.edit__leave {
+  margin: var(--s-4) 0 0;
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+
+.leave__say {
+  margin: 0 0 var(--s-4);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.leave__say strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.sheet--leave .field {
+  margin-bottom: var(--s-4);
+}
+
+.sheet--leave .field__label {
+  font-family: var(--f-ui);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-2);
+}
+.sheet--leave .field__label b {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.sheet--leave .field__input {
+  min-height: 48px;
+  font-size: 16px;
+}
+
+.leave__go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  margin-top: var(--s-5);
+}
+.leave__go .btn {
+  flex: 1 1 180px;
+  justify-content: center;
+  min-height: 46px;
+}
+.leave__go .btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .notice {
   grid-column: 1;
   margin: 0;

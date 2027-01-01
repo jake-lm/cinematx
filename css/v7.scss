@@ -5491,6 +5491,14 @@ a.wire__item:hover b, a.wire__item:focus-visible b { text-decoration: underline;
   input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--red); }
 }
 
+// Deleting an account (v7/_leave.php).
+.edit__leave { margin: var(--s-4) 0 0; padding-top: var(--s-3); border-top: 1px solid var(--line); text-align: center; }
+.leave__say { margin: 0 0 var(--s-4); font-size: 15px; line-height: 1.5; color: var(--text-2); strong { font-weight: 600; color: var(--text); } }
+.sheet--leave .field { margin-bottom: var(--s-4); }
+.sheet--leave .field__label { font-family: var(--f-ui); font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text-2); b { font-weight: 700; color: var(--text); } }
+.sheet--leave .field__input { min-height: 48px; font-size: 16px; }
+.leave__go { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-5); .btn { flex: 1 1 180px; justify-content: center; min-height: 46px; } .btn:disabled { opacity: 0.4; cursor: default; } }
+
 // Until they've confirmed their email: a line under the bar, in the page's own row.
 .notice { grid-column: 1; margin: 0; padding: 10px var(--s-6); background: #F6D77A; font-size: 14px; line-height: 1.45; text-align: center; color: #241C08; button { padding: 0; background: none; border: 0; font: inherit; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; &:disabled { opacity: 0.5; cursor: default; } } }
 .app--top:has(> .notice) { grid-template-rows: var(--bar) auto minmax(0, 1fr) auto; > .notice { grid-row: 2; } > .canvas { grid-row: 3; } > .rail { grid-row: 4; } }

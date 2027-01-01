@@ -54,7 +54,7 @@ $e = 'ctx_e';
 require dirname(__DIR__) . '/v7/_reel.php';
 
 ob_start();
-if ($is_me) { require dirname(__DIR__) . '/v7/_edit.php'; require dirname(__DIR__) . '/v7/_film.php'; }
+if ($is_me) { require dirname(__DIR__) . '/v7/_edit.php'; require dirname(__DIR__) . '/v7/_film.php'; require dirname(__DIR__) . '/v7/_leave.php'; }
 $ctx_extra_sheets = ob_get_clean();
 
 $ctx_title  = $who['name'] . ' — Cinema Texas';

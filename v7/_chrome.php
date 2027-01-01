@@ -159,4 +159,6 @@ $ctx_link = function ($l, $class, $inner, $more = '') use ($on, $ctx_pages) {
 <?php // Until they've followed the link we emailed. $ctx_quiet: this page already says so. ?>
 <?php if (empty($ctx_admin_nav) && empty($ctx_quiet) && ctx_state($conn) === 'gated' && !$me['confirmed']): ?>
 <p class="notice"><span>Confirm your email to finish signing up. The link went to <b><?php echo ctx_e($me['email']); ?></b>.</span> <button type="button" data-resend>Send it again</button> <span class="resend__say" role="status"></span></p>
+<?php elseif (isset($_GET['bye']) && !$me): // from dashboard/leave.php ?>
+<p class="notice" role="status">Your account is deleted. Thanks for being here. We&rsquo;ll see you at the movies.</p>
 <?php endif; ?>

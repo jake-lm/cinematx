@@ -2,7 +2,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 //  Edit your profile: a popup, on your own profile only (users/profile.php). The
 //  one place any of this is changed; saved by updateprof in dashboard/signup.php.
-//  Needs $me, $roles, $lb.
+//  Needs $me, $roles, $lb. Deleting the account is _leave.php.
 // ═══════════════════════════════════════════════════════════════════════════
 $edit_roles = ctx_user_roles($conn, $me['id']);
 $edit_err   = ['106' => 'Add your name and tick at least one box.', '111' => 'That website doesn’t look right.', '112' => 'Everything is saved except a favorite we couldn’t look up. Try adding it again.'][$_GET['error'] ?? ''] ?? null;
@@ -58,5 +58,6 @@ $edit_err   = ['106' => 'Add your name and tick at least one box.', '111' => 'Th
         <button class="btn btn--block submit-form__go" type="submit">Save</button>
       </div>
     </form>
+    <p class="edit__leave"><button class="edit__off" type="button" data-open="leave">Delete my account</button></p>
   </div>
 </section>
