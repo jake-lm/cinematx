@@ -12,6 +12,7 @@
 //  make Instagram posts from.
 //
 //  only / not  keep or drop a story by the site's own categories
+//  skip        drop a story by its title: a day's whole radio show, say
 //  texas       it has to mention somewhere or something here (NEWS_TEXAS)
 //  film        it has to be about film (NEWS_FILM), for sites that cover everything
 //  first       gets one of its side's places whenever it has something recent
@@ -33,6 +34,8 @@ const NEWS_FEEDS = [
         ['San Antonio Current',  'https://www.sacurrent.com/category/arts/movies/feed/', 'texas' => true],
         ['Houston Public Media', 'https://www.houstonpublicmedia.org/tag/film/feed/', 'not' => '/^full show$/i', 'texas' => true],
         ['Texas Public Radio',   'https://www.tpr.org/tags/film.rss', 'texas' => true],
+        ['Texas Standard',       'https://www.texasstandard.org/?s=film&feed=rss2', 'film' => true, 'skip' => '/^texas standard for /i'],     // its stories are all Texas; this is its own search, since it has no film section
+        ['Dallas Observer',      'https://www.dallasobserver.com/feed/', 'film' => true],
         ['CultureMap Dallas',    'https://dallas.culturemap.com/feeds/feed.rss',     'only' => '/^(film|movies)$/i', 'not' => '/^event-?planner$/i', 'texas' => true],
         ['CultureMap Houston',   'https://houston.culturemap.com/feeds/feed.rss',    'only' => '/^(film|movies)$/i', 'not' => '/^event-?planner$/i', 'texas' => true],
         ['CultureMap San Antonio', 'https://sanantonio.culturemap.com/feeds/feed.rss', 'only' => '/^(film|movies)$/i', 'not' => '/^event-?planner$/i', 'texas' => true],
@@ -297,6 +300,8 @@ function ctx_news_parse($xml, array $feed) {
         $at    = strtotime((string)($x->pubDate ?: $x->published ?: $x->updated));
         $title = ctx_news_plain((string)$x->title);
         if ($title === '' || !$at || !preg_match('#^https?://[^\s"<>]+$#i', $url)) continue;
+
+        if (isset($feed['skip']) && preg_match($feed['skip'], $title)) continue;
 
         $tags = [];
         foreach ($x->category as $c) $tags[] = trim((string)($c['term'] ?? '') ?: (string)$c);
