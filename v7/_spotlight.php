@@ -15,7 +15,7 @@ return [
     'name'  => 'David and Nathan Zellner',
     'photo' => 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5d/Sasquatch_Sunset_%28Berlinale_2024%29_Titania-Palast%2C_David_und_Nathan_Zellner_2.jpg/960px-Sasquatch_Sunset_%28Berlinale_2024%29_Titania-Palast%2C_David_und_Nathan_Zellner_2.jpg',
     'crop'  => ['178% auto', '43% 4%'],   // zoom, position
-    'deck'  => 'Brothers who’ve been making films together since they were kids.',
+    'deck'  => 'Legendary Austin duo who’ve been making films their whole lives.',
     'link'  => ['An interview with them', 'https://www.sundance.org/blogs/give-me-the-backstory-get-to-know-david-and-nathan-zellner-the-filmmakers-behind-sasquatch-sunset/'],
     'body'  => 'David studied film at UT, and the two have been based in Austin for more than 20 years. They write, direct and turn up in their own films, going back to <a href="https://en.wikipedia.org/wiki/Plastic_Utopia" target="_blank" rel="noopener"><em>Plastic Utopia</em></a> in 1997. Their latest, <em>Alpha Gang</em>, had its Texas premiere at Fantastic Fest in 2026.',
     // [Wikipedia page, title, year, line, poster: TMDB's name for it, or a file of ours starting with /]

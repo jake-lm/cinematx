@@ -285,7 +285,7 @@ require __DIR__ . '/_chrome.php';
                 <h3 class="spot__name<?php echo mb_strlen($pick['display_title']) > 18 ? ' spot__name--long' : ''; ?>"><?php echo $e($pick['display_title']); ?></h3>
                 <p class="spot__deck"><?php echo $e(implode(', ', array_filter([$pick['director'], $pick['year'], $pick['mpa'] ? 'rated ' . $pick['mpa'] : null]))); ?></p>
                 <?php echo ctx_scores($pick); ?>
-                <?php if ($pick['why']): ?><p class="spot__why"><?php echo $e($pick['why']); ?></p><?php endif; ?>
+                <p class="spot__why"><?php echo $e(ctx_spot_line($pick)); ?></p>
               </div>
             </div>
             <p class="spot__body spot__body--clip"><?php echo $e($pick['overview']); ?></p>

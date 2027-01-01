@@ -1401,7 +1401,7 @@ const CTX_SPOT_REST = 7;
  */
 function ctx_spot_choose(array $today_raw, $now, array $resting = []) {
     $from = strtotime('today ' . CTX_SPOT_FROM . ':00', $now);
-    $best = null; $top = -INF; $rested = -INF;
+    $best = null; $top = -INF;
     foreach (ctx_still_to_come($today_raw, $from - 1) as $f) {
         if (($f['source'] ?? '') === 'user' || empty($f['poster']) || empty($f['director'])) continue;
         if (in_array($f['poster'], [HYPERREAL_LOGO, WELUVVIDEO_LOGO], true)) continue;
@@ -1411,16 +1411,18 @@ function ctx_spot_choose(array $today_raw, $now, array $resting = []) {
 
         $rank  = ctx_acclaim($f);
         $score = $rank ?? -99;                              // unrated only wins if nothing is rated
-        if (in_array(ctx_spot_key($f), $resting, true)) { $rested = max($rested, $score); continue; }
+        if (in_array(ctx_spot_key($f), $resting, true)) continue;
         if ($score <= $top) continue;
         $top  = $score;
         $best = $f + ['rank' => $rank];
     }
     if (!$best) return null;
-    $print = preg_match('/\b(16|35|70)\s?mm\b/i', (string)($best['format'] ?? ''), $m) ? "showing on $m[1]mm" : null;
-    $best['why'] = $best['rank'] === null ? ($print ? ucfirst($print) . '.' : null)
-                 : ($rested > $top ? 'One of the highest rated films' : 'The highest rated film') . ' tonight' . ($print ? ", $print" : '') . '.';
     return $best;
+}
+
+/** The line under it. It's our pick; how it's picked we leave out. */
+function ctx_spot_line(array $pick) {
+    return 'Our pick for tonight' . (preg_match('/\b(16|35|70)\s?mm\b/i', (string)($pick['format'] ?? ''), $m) ? ", showing on $m[1]mm" : '') . '.';
 }
 
 /** A film by its title, whatever a listing adds in brackets: a year, "Dubbed", "35mm". */
