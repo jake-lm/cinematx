@@ -4620,6 +4620,8 @@ a.seg__btn { text-decoration: none; }
   span { margin-top: 3px; font-size: 15px; font-weight: 600; color: rgba(255, 243, 220, 0.8); }
 }
 .tix__brand { font-size: 14px; font-weight: 600; color: rgba(255, 243, 220, 0.82); }
+.tix__logo { position: absolute; right: 16px; bottom: 15px; width: 76px; height: 68px; @media (max-width: 420px) { right: 12px; width: 67px; height: 60px; } }
+.tix__title, .tix__for, .tix__also { max-width: calc(100% - 78px); @media (max-width: 420px) { max-width: calc(100% - 64px); } }   // clear of the logo
 .tix__title { margin: auto 0 0; padding-top: 14px; font-family: var(--f-name); font-size: clamp(31px, 8.6vw, 38px); font-weight: 700; line-height: 0.98; letter-spacing: -0.04em; text-wrap: balance; }
 .tix__for  { margin-top: 10px; overflow: hidden; font-size: 16px; font-weight: 600; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
 .tix__also { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 14px; line-height: 1.35; color: rgba(255, 243, 220, 0.8); &:empty { display: none; } }
@@ -5069,7 +5071,9 @@ a.seg__btn { text-decoration: none; }
 }
 .colophon__title {
   margin: 0; font-family: var(--f-name); font-size: clamp(44px, 7.2vw, 124px); font-weight: 500; line-height: 0.92; letter-spacing: -0.045em; text-transform: uppercase; text-wrap: balance;
+  &--long { font-size: clamp(36px, 5.2vw, 88px); line-height: 0.95; }
 }
+.colophon__cite { margin: var(--s-5) 0 0; font-family: var(--f-read); font-size: var(--t-lg); line-height: 1.4; color: var(--text-2); cite { font-style: italic; color: var(--text); } }
 .colophon__say {
   font-family: var(--f-read); font-size: var(--t-lg); line-height: 1.55; color: var(--text-2);
   p { margin: 0 0 var(--s-4); }

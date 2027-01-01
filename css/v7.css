@@ -8224,6 +8224,30 @@ a.seg__btn {
   color: rgba(255, 243, 220, 0.82);
 }
 
+.tix__logo {
+  position: absolute;
+  right: 16px;
+  bottom: 15px;
+  width: 76px;
+  height: 68px;
+}
+@media (max-width: 420px) {
+  .tix__logo {
+    right: 12px;
+    width: 67px;
+    height: 60px;
+  }
+}
+
+.tix__title, .tix__for, .tix__also {
+  max-width: calc(100% - 78px);
+}
+@media (max-width: 420px) {
+  .tix__title, .tix__for, .tix__also {
+    max-width: calc(100% - 64px);
+  }
+}
+
 .tix__title {
   margin: auto 0 0;
   padding-top: 14px;
@@ -9930,6 +9954,22 @@ a.seg__btn {
   letter-spacing: -0.045em;
   text-transform: uppercase;
   text-wrap: balance;
+}
+.colophon__title--long {
+  font-size: clamp(36px, 5.2vw, 88px);
+  line-height: 0.95;
+}
+
+.colophon__cite {
+  margin: var(--s-5) 0 0;
+  font-family: var(--f-read);
+  font-size: var(--t-lg);
+  line-height: 1.4;
+  color: var(--text-2);
+}
+.colophon__cite cite {
+  font-style: italic;
+  color: var(--text);
 }
 
 .colophon__say {

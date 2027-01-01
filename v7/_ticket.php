@@ -15,6 +15,7 @@ function ctx_ticket($title, $for = '', $also = '', $tag = 'h1', $torn = false) {
           <<?php echo $tag; ?> class="tix__title" data-tix-title><?php echo ctx_e($title); ?></<?php echo $tag; ?>>
           <span class="tix__for" data-tix-for data-blank="Admit one"><?php echo ctx_e($for !== '' ? $for : 'Admit one'); ?></span>
           <span class="tix__also" data-tix-also><?php echo ctx_e($also); ?></span>
+          <img class="tix__logo" src="/img/logo/3d-name-on-dark.svg" alt="" width="76" height="68" />
         </div>
         <div class="tix__stub" aria-hidden="true"><b><?php echo date('j', $now); ?></b><span><?php echo date('M', $now); ?></span></div>
       </div>

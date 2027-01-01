@@ -12,6 +12,16 @@ $about_people = [
 ];
 $about_board = ['Richard Linklater', 'Courtney Thomas', 'Chale Nafus', 'Fernando Andres', 'Wil Kelly', 'Guillaume Kosmala', 'Parker Rouse', 'Jake Binstock'];
 
+// The big line: one of these each time the page loads, from Texas films or films by Texans.
+// Check the wording before adding one. [line, who says it, film, year]. On this machine ?line=2 shows the second.
+$about_lines = [
+    ['What’s the meaning of this sh*t?', 'Dmitri', 'The Grand Budapest Hotel', 2014],
+    ['What would you say you do here?', 'Bob Slydell', 'Office Space', 1999],
+    ['The ride does not require an explanation. Just occupants.', 'Boat Car Guy', 'Waking Life', 2001],
+];
+$about_n    = CTX_DEBUG && isset($_GET['line']) ? (int)$_GET['line'] - 1 : -1;
+$about_line = $about_lines[$about_n] ?? $about_lines[array_rand($about_lines)];
+
 // What it takes to become a nonprofit, each with the office that handles it: [what, who, link]
 $about_goal = [
     ['Form a nonprofit corporation', 'Texas Secretary of State', 'https://www.sos.texas.gov/business/start-a-texas-business'],
@@ -19,12 +29,13 @@ $about_goal = [
     ['Apply for exemption from state taxes', 'Texas Comptroller of Public Accounts', 'https://comptroller.texas.gov/taxes/exempt/'],
 ];
 ?>
-      <section class="colophon" id="about" aria-labelledby="about-title">
+      <section class="colophon" id="about" aria-label="About">
         <?php // The hero's projector light, mirrored: the page ends lit from the other corner. ?>
         <div class="beam beam--end" aria-hidden="true"><div class="beam__cone"></div><div class="beam__cone beam__cone--b"></div><canvas class="beam__dust" data-dust></canvas></div>
         <div>
           <p class="welcome" id="welcome"<?php echo $about_first ? ' data-name="' . ctx_e($about_first) . '"' : ''; ?>>Welcome to the Cinema<?php echo $about_first ? ', ' . ctx_e($about_first) : ''; ?></p>
-          <h2 class="colophon__title" id="about-title">What the f#ck is this sh*t?</h2>
+          <h2 class="colophon__title<?php echo mb_strlen($about_line[0]) > 45 ? ' colophon__title--long' : ''; ?>"><?php echo ctx_e($about_line[0]); ?></h2>
+          <p class="colophon__cite"><?php echo ctx_e($about_line[1]); ?>, <cite><?php echo ctx_e($about_line[2]); ?></cite> (<?php echo $about_line[3]; ?>)</p>
         </div>
         <div class="colophon__say">
           <p>The home base for film culture in Austin, Texas.</p>
