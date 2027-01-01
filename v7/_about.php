@@ -8,7 +8,7 @@ $about_first = $signed && ($about_me = ctx_me($conn)) && !empty($about_me['name'
 
 // [role, name, bio, photo in /img/people/ or null, Instagram username or null]
 $about_people = [
-    ['Editor in Chief', 'Jake Martinez', 'Jake has been a filmmaker and web developer for most of his life, and has been thinking about this project for a while. It started as a virtual theatre, inspired by the summer of 2020, and gathered years of ideas on the way to becoming this site. His hope is to connect the Austin film scene like never before.', 'jake-martinez.jpg', 'jake_lm'],
+    ['Editor in Chief', 'Jake Martinez', 'Jake has been a filmmaker and web developer for most of his life, and has been thinking about this project for a while. It started as a virtual theatre, inspired by the summer of 2020, and gathered years of ideas on the way to becoming this site. His hope is to connect the Texas film scene like never before.', 'jake-martinez.jpg', 'jake_lm'],
 ];
 $about_board = ['Richard Linklater', 'Courtney Thomas', 'Chale Nafus', 'Fernando Andres', 'Wil Kelly', 'Guillaume Kosmala', 'Parker Rouse', 'Jake Binstock'];
 
@@ -39,7 +39,7 @@ $about_goal = [
         </div>
         <div class="colophon__say">
           <p>The home base for film culture in Austin, Texas.</p>
-          <p>We follow the calendars of the city&rsquo;s theatres and film clubs, from the Alamo Drafthouse to an outdoor film club, and put everything they&rsquo;re showing in one place. We don&rsquo;t sell tickets. The posters lead to the people who do.</p>
+          <p>We follow the city&rsquo;s art houses and film clubs, like Austin Film Society, Hyperreal Film Club and We Luv Video, and put everything they&rsquo;re showing in one place. We don&rsquo;t sell tickets. The posters lead to the people who do.</p>
           <p>Showing something yourself? <a href="/#submit" data-open="submit">Submit a screening</a>. Anyone can, and we look over each one before it goes on The List.</p>
           <div class="tell" id="contact">
             <p>Did we miss a screening, a film club, somewhere that rents lights?</p>
