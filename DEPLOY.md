@@ -150,8 +150,12 @@ To retake it each morning the server needs `chrome-headless-shell` in `/opt/`, a
 line in **www-data's** crontab, never root's (11:00 UTC is 5am in winter, 6am in summer):
 
 ```cron
-0 11 * * * /usr/bin/php /var/www/cinematx/bin/share-picture.php
+0 11 * * * /usr/bin/php /var/www/cinematx/bin/share-picture.php >> /var/www/cinematx/data/share-picture.log 2>&1
 ```
+
+Installed 2027-01-01, with the four packages it lacked (`libatk1.0-0 libatspi2.0-0
+libatk-bridge2.0-0 libxdamage1`). It doesn't update itself: fetch a new one from
+Chrome for Testing now and then.
 
 Without it, previews use `img/share/front-page.jpg`.
 

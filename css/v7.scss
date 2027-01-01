@@ -5903,5 +5903,6 @@ html.glides { scroll-behavior: smooth; }
 // People see it for days, so no dates, times or what's next.
 .app--picture {
   .hero__date, .hero__next, .hero__n, .hero__poster .shot__time, .join { visibility: hidden; }
+  #tonight .card > :not(:first-child) { visibility: hidden; }   // only the cards' titles reach into the picture
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

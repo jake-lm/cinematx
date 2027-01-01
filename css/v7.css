@@ -13653,6 +13653,9 @@ html.glides {
 .app--picture .hero__date, .app--picture .hero__next, .app--picture .hero__n, .app--picture .hero__poster .shot__time, .app--picture .join {
   visibility: hidden;
 }
+.app--picture #tonight .card > :not(:first-child) {
+  visibility: hidden;
+}
 .app--picture *, .app--picture *::before, .app--picture *::after {
   animation: none !important;
   transition: none !important;
