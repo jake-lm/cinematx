@@ -5,10 +5,11 @@
 //  plain-text version beside it.
 //
 //  Email programs are fussy: tables, and styles on every tag. The notches and
-//  dots are two pictures (assets/mail/) that travel inside the message, so
-//  they show without anything being fetched. Everything else is real text, so
-//  it still reads with pictures off. The red behind each picture's inner edge
-//  hides the seam when a phone shrinks it.
+//  dots are two pictures and the logo is a third (assets/mail/). They travel
+//  inside the message, so they show without anything being fetched. Everything
+//  else is real text, so it still reads with pictures off. The red behind the
+//  two edge pictures hides the seam when a phone shrinks them. A long address
+//  breaks at its @.
 //
 //  title, for      on the ticket
 //  peek            the grey line beside the subject in an inbox
@@ -18,7 +19,8 @@
 //  small           the small print
 // ═══════════════════════════════════════════════════════════════════════════
 
-const CTX_EMAIL_PICS = ['ticket-top' => 'assets/mail/ticket-top.png', 'ticket-end' => 'assets/mail/ticket-end.png'];
+const CTX_EMAIL_PICS = ['ticket-top' => 'assets/mail/ticket-top.png', 'ticket-end' => 'assets/mail/ticket-end.png',
+                        'logo' => 'assets/mail/logo.png'];     // img/logo/3d-name-on-dark.svg at three times the size
 
 /**
  * A name as it goes in an email, or '' if it could be read as a web address: anyone can
@@ -50,6 +52,7 @@ function ctx_email_html(array $m) {
 <meta name="supported-color-schemes" content="dark" />
 <meta name="format-detection" content="telephone=no, date=no, address=no, email=no" />
 <title><?php echo $e($m['title']); ?></title>
+<style>@media (max-width: 420px) { .t-title { font-size: 30px !important; line-height: 32px !important; } .t-logo { width: 66px !important; } .t-logo-box { width: 74px !important; } }</style>
 </head>
 <body style="margin:0;padding:0;background-color:#0E0E10;-webkit-text-size-adjust:100%;">
 <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#0E0E10;"><?php echo $e($m['peek']), str_repeat('&#8199;&#847; ', 60); ?></div>
@@ -63,8 +66,13 @@ function ctx_email_html(array $m) {
 <tr><td colspan="2" style="padding:0;font-size:0;line-height:0;background-image:linear-gradient(transparent 60%,#922E32 60%);"><img src="cid:ticket-top" width="480" alt="Cinema Texas" style="display:block;width:100%;height:auto;border:0;<?php echo $font; ?>font-size:17px;line-height:40px;color:#F6DFC6;" /></td></tr>
 <tr>
 <td width="82.5%" bgcolor="#922E32" valign="top" style="width:82.5%;background-color:#922E32;padding:0 12px 2px 4.6%;">
-<h1 style="margin:0;<?php echo $font; ?>font-size:36px;line-height:38px;font-weight:700;letter-spacing:-1.2px;color:#FFF3DC;"><?php echo $e($m['title']); ?></h1>
-<p style="margin:10px 0 0;<?php echo $font; ?>font-size:16px;line-height:22px;font-weight:600;color:#FFF3DC;word-break:break-word;"><a style="color:#FFF3DC;text-decoration:none;"><?php echo $e($m['for']); ?></a></p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td valign="top" style="padding:0;">
+<h1 class="t-title" style="margin:0;<?php echo $font; ?>font-size:36px;line-height:38px;font-weight:700;letter-spacing:-1.2px;color:#FFF3DC;"><?php echo $e($m['title']); ?></h1>
+<p style="margin:10px 0 0;<?php echo $font; ?>font-size:16px;line-height:22px;font-weight:600;color:#FFF3DC;word-break:break-word;"><a style="color:#FFF3DC;text-decoration:none;"><?php echo str_replace('@', '<wbr />@', $e($m['for'])); ?></a></p>
+</td>
+<td class="t-logo-box" width="92" align="right" valign="bottom" style="width:92px;padding:0;font-size:0;line-height:0;"><img class="t-logo" src="cid:logo" width="84" alt="" style="display:inline-block;width:84px;height:auto;border:0;" /></td>
+</tr></table>
 </td>
 <td width="17.5%" bgcolor="#922E32" align="center" valign="top" style="width:17.5%;background-color:#922E32;border-left:2px dashed #BF8279;padding:0;">
 <p style="margin:0;<?php echo $font; ?>font-size:38px;line-height:38px;font-weight:700;letter-spacing:-1.5px;color:#FFF3DC;"><?php echo date('j', $now); ?></p>
