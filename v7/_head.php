@@ -56,7 +56,10 @@ $root       = dirname(__DIR__);
 <?php if ($ctx_video): ?>
 <link rel="stylesheet" href="https://vjs.zencdn.net/7.8.3/video-js.css" />
 <?php endif; ?>
-<link rel="icon" href="/img/iconimg.png" type="image/x-icon" />
+<?php // The tab gets Texas without the name, which is a smudge that small; a phone's home screen gets the whole logo.
+foreach ([['icon', '32x32', 'icon/32.png'], ['icon', '48x48', 'icon/48.png'], ['icon', '192x192', 'icon/192.png'], ['apple-touch-icon', '180x180', 'icon/home-180.png']] as [$rel, $size, $pic]): ?>
+<link rel="<?php echo $rel; ?>" sizes="<?php echo $size; ?>" href="/img/<?php echo $pic, '?v=', @filemtime(dirname(__DIR__) . '/img/' . $pic); ?>" type="image/png" />
+<?php endforeach; ?>
 <script src="https://kit.fontawesome.com/7ea7b5f42f.js" crossorigin="anonymous"></script>
 <?php if ($ctx_video): ?>
 <script src="https://vjs.zencdn.net/7.8.3/video.js"></script>
